@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>まちぐらし</title>
+<link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<header id="hud" hidden>
+  <div class="row">
+    <div class="when"><b id="hTime">7:00</b><span id="hDay"></span></div>
+    <div class="money"><span id="hRank"></span><b id="hMoney"></b></div>
+  </div>
+  <div class="bars">
+    <div class="bar"><span>体力</span><i><em id="bSta" style="background:#d9573f"></em></i></div>
+    <div class="bar"><span>気分</span><i><em id="bMood" style="background:#e2a11d"></em></i></div>
+    <div class="bar"><span>経験</span><i><em id="bExp" style="background:#3f7fb5"></em></i></div>
+  </div>
+</header>
+
+<footer id="foot" hidden>
+  <p id="goal"></p>
+  <div class="btns">
+    <button id="btnEnter" class="main" hidden></button>
+    <button id="btnFast" hidden>はやおくり</button>
+    <button id="btnView">町をながめる</button>
+  </div>
+</footer>
+
+<div id="toast" role="status"></div>
+
+<section id="title">
+  <h1>まちぐらし</h1>
+  <p>働いて、寄り道して、帰って寝る。<br>小さな町のSIer暮らし。</p>
+  <button id="btnCont" class="main" hidden>つづきから</button>
+  <button id="btnNew" class="main">はじめる</button>
+</section>
+
+<div id="back" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script src="js/data.js?v=3"></script>
+<script src="js/state.js?v=3"></script>
+<script src="js/town.js?v=3"></script>
+<script src="js/draw.js?v=3"></script>
+<script src="js/ui.js?v=3"></script>
+<script src="js/work.js?v=3"></script>
+<script src="js/places.js?v=3"></script>
+<script src="js/main.js?v=3"></script>
+</body>
+</html>

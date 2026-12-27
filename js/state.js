@@ -1,0 +1,42 @@
+// いまの状態（日付・お金・体力など）とセーブ
+const SAVE_KEY = 'machigurashi-v1';
+const WEEK = ['月', '火', '水', '木', '金', '土', '日'];
+let S = null;
+
+function newState() {
+  return { day: 1, t: 7 * 60, money: 3000, sta: 80, mood: 70, exp: 0, town: 0, leave: 3, rain: false,
+    worked: false, food: 0, items: [], visited: {}, talked: {}, friends: {}, log: [], earn: 0, spend: 0 };
+}
+// 朝だけセーブする（途中で閉じたら、その日の朝から）
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 保存できなくても遊べる */ } }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return d && d.day ? Object.assign(newState(), d) : null;
+  } catch (e) { return null; }
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const yen = n => n.toLocaleString('ja-JP') + '円';
+const clockText = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+
+const weekIdx = () => (S.day - 1) % 7;
+const isHoliday = () => weekIdx() >= 5;
+const has = id => S.items.includes(id);
+
+function levelOf(value, steps) { let n = 0; steps.forEach((s, i) => { if (value >= s) n = i; }); return n; }
+const rankIdx = () => levelOf(S.exp, RANKS.map(r => r.exp));
+const townLv = () => levelOf(S ? S.town : 0, TOWN_LEVELS) + 1;
+
+function addSta(n) { S.sta = clamp(S.sta + n, 0, 100); }
+function addMood(n) { S.mood = clamp(S.mood + n, 0, 100); }
+function pay(n) { S.money -= n; S.spend += n; }
+function earn(n) { S.money += n; S.earn += n; }
+// 気分がいいほど、よく身につく（0.7〜1.3倍）
+function addExp(n) {
+  const got = Math.round(n * (0.7 + S.mood / 100 * 0.6) * (has('pc') ? 1.2 : 1));
+  S.exp += got;
+  return got;
+}
