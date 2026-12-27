@@ -21,27 +21,30 @@ function goalInfo() {
   if (S.t > WORK_START) return ['遅刻です！ いそいで会社へ！', byId('office')];
   return ['9:00までに会社へ（あと' + Math.ceil(WORK_START - S.t) + '分）', byId('office')];
 }
-const nearDoor = () => { const t = tileOf(me); return BUILDINGS.find(b => built(b) && b.kind !== 'house' && b.id !== 'mansion' && doorOf(b).x === t.x && doorOf(b).y === t.y); };
+const nearDoor = () => { const t = tileOf(me); return BUILDINGS.find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
 function setText(e, s) { if (e.textContent !== s) e.textContent = s; }
 function updateFoot() {
   const n = !overview && !me.path.length && nearDoor();
-  setText($('goal'), overview ? '町をながめています。住人をタップすると様子がわかります。（町レベル' + townLv() + '・住人' + npcs.length + '人）' : goalInfo()[0]);
+  setText($('goal'), overview ? '町をながめています。横になぞると町が回ります。住人をタップすると様子がわかります。（町レベル' + townLv() + '・住人' + npcs.length + '人）' : goalInfo()[0]);
   $('btnEnter').hidden = !n; if (n) setText($('btnEnter'), n.id === 'home' ? '家に入る' : n.id === 'office' ? '会社に入る' : '店に入る');
   $('btnFast').hidden = !overview; $('btnFast').classList.toggle('on', fast);
   setText($('btnView'), overview ? '自分にもどる' : '町をながめる');
 }
 
+let spin = 0;           // ながめる画面で町を回した角度
 function moveCamera(dt) {
-  let s, x, y; const all = Math.min(vw / MAP_W, (vh - HEAD - FOOT) / MAP_H);
-  if (!playing) { s = Math.max(vw / MAP_W, vh / MAP_H); x = MAP_W / 2; y = MAP_H / 2; }
-  else if (overview) { s = all; x = MAP_W / 2; y = MAP_H / 2 + (FOOT - HEAD) / 2 / s; }
-  else {
-    s = clamp(Math.min(vw, vh) / 9, 40, 64);
-    const hw = vw / 2 / s, hh = vh / 2 / s, fit = (v, a, b) => a > b ? (a + b) / 2 : clamp(v, a, b);
-    x = fit(me.x + 0.5, hw, MAP_W - hw); y = fit(me.y + 0.5, hh - HEAD / s, MAP_H - hh + FOOT / s);
+  let s, x, z, pitch, yaw = 0;
+  if (!playing) { s = Math.max(vw / 17, 24); x = 14.5; z = 15; pitch = 0.74; yaw = Math.sin(lastT / 9000) * 0.22; }
+  else if (overview) {
+    pitch = 0.86; yaw = spin; const c = Math.abs(Math.cos(yaw)), n = Math.abs(Math.sin(yaw));
+    s = Math.min(vw / (MAP_W * c + MAP_H * n + 1), (vh - HEAD - FOOT) / ((MAP_H * c + MAP_W * n) * Math.sin(pitch) + 4)); x = MAP_W / 2; z = MAP_H / 2;
+    const off = (FOOT - HEAD) / 2 / s; x += Math.sin(yaw) * off; z += Math.cos(yaw) * off;
+  } else {
+    s = clamp(Math.min(vw, vh) / 8.4, 42, 66); pitch = 0.78;
+    const hw = vw / 2 / s - 1.2; x = hw * 2 > MAP_W ? MAP_W / 2 : clamp(me.x + 0.5, hw, MAP_W - hw); z = clamp(me.y + 0.2 + 14 / s, 3, MAP_H - 1);
   }
-  const k = 1 - Math.exp(-dt * 7);
-  cam.s += (s - cam.s) * k; cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k;
+  const k = 1 - Math.exp(-dt * 6);
+  cam.s *= Math.pow(s / cam.s, k); cam.x += (x - cam.x) * k; cam.z += (z - cam.z) * k; cam.pitch += (pitch - cam.pitch) * k; cam.yaw += (yaw - cam.yaw) * k;
 }
 
 function tick(dt) {
@@ -54,42 +57,53 @@ function tick(dt) {
     updateHud(); updateFoot();
   } else if (!playing) stepPeople(dt, S.t);
 }
+// 重い機械では、絵の細かさを自動で下げてなめらかさを守る
+let slow = 0, frames = 0, lastAvg = 0, speedDone = false;
+function watchSpeed(ms) {
+  if (speedDone || ms > 200) return;
+  slow += ms; if (++frames < 90) return;
+  const avg = slow / frames; slow = frames = 0;
+  if (lastAvg && avg > lastAvg * 0.85) { quality = 2; speedDone = true; resize(); return; }   // 下げても速くならない＝絵のせいではない
+  if (avg > 40 && quality > 1) { lastAvg = avg; quality = quality > 1.5 ? 1.5 : 1; resize(); } else lastAvg = 0;
+}
 function loop(now) {
-  const dt = Math.min(0.05, (now - lastT) / 1000 || 0); lastT = now;
-  tick(dt); moveCamera(dt);
+  const ms = now - lastT, dt = Math.min(0.05, ms / 1000 || 0); lastT = now;
+  tick(dt); moveCamera(dt); watchSpeed(ms);
   const b = playing && !overview ? goalInfo()[1] : null;
-  drawWorld(now, playing ? me : null, b && doorOf(b), overview);
+  if (!gl.isContextLost()) drawWorld(now, dt, playing ? me : null, b && doorOf(b), overview);
   requestAnimationFrame(loop);
 }
 
 // ---- 操作 ----
 function tapAt(px, py) {
   if (!playing || sheetOpen) return;
-  const wx = (px - vw / 2) / cam.s + cam.x, wy = (py - vh / 2) / cam.s + cam.y, x = Math.floor(wx), y = Math.floor(wy);
-  const reach = overview ? 1.5 : 0.8;
-  const n = npcs.filter(o => !o.inside).map(o => ({ o, d: Math.hypot(o.x + 0.5 - wx, o.y + 0.3 - wy) })).filter(o => o.d < reach).sort((a, b) => a.d - b.d)[0];
-  if (overview) { if (n) watchPerson(n.o); return; }
+  const n = npcs.filter(o => !o.inside).map(o => { const p = project(o.x + 0.5, 0.5, o.y + 0.6); return { o, d: Math.hypot(p.x - px, p.y - py) }; }).filter(o => o.d < (overview ? 20 : 34)).sort((a, b) => a.d - b.d)[0];
+  const b = pickBuilding(px, py);
+  if (overview) { if (n) watchPerson(n.o); else if (b) toast(b.kind === 'house' ? livesText(b) : b.name); return; }
   wantPlace = null;
   if (n && Math.hypot(n.o.x - me.x, n.o.y - me.y) < 5) { me.path = []; talkTo(n.o); return; }
-  const b = buildingAt(x, y);
   if (b) { const d = doorOf(b); if (walkTo(me, d.x, d.y)) wantPlace = b; return; }
-  walkTo(me, x, y);
+  const t = groundAt(px, py); walkTo(me, t.x, t.y);
 }
-let held = false;
-cv.addEventListener('pointerdown', e => { held = true; tapAt(e.clientX, e.clientY); });
-cv.addEventListener('pointermove', e => {   // 押したまま動かすと、指の方へ歩き続ける
-  if (!held || overview || sheetOpen || !playing) return;
-  const x = Math.floor((e.clientX - vw / 2) / cam.s + cam.x), y = Math.floor((e.clientY - vh / 2) / cam.s + cam.y);
-  if (walkable(x, y)) { wantPlace = null; walkTo(me, x, y); }
+let held = null;
+cv.addEventListener('pointerdown', e => { held = { x: e.clientX, y: e.clientY, spin, moved: false }; if (!overview) tapAt(e.clientX, e.clientY); });
+cv.addEventListener('pointermove', e => {
+  if (!held || sheetOpen || !playing) return;
+  if (Math.hypot(e.clientX - held.x, e.clientY - held.y) > 9) held.moved = true;
+  if (!held.moved) return;
+  if (overview) { spin = held.spin - (e.clientX - held.x) / 130; return; }
+  const t = groundAt(e.clientX, e.clientY);       // 押したまま動かすと、指の方へ歩き続ける
+  if (walkable(t.x, t.y)) { wantPlace = null; walkTo(me, t.x, t.y); }
 });
-['pointerup', 'pointercancel'].forEach(k => addEventListener(k, () => { held = false; }));
+cv.addEventListener('pointerup', e => { if (held && overview && !held.moved) tapAt(e.clientX, e.clientY); });
+['pointerup', 'pointercancel'].forEach(k => addEventListener(k, () => { held = null; }));
 addEventListener('keydown', e => {
   const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
   if (!d || !playing || sheetOpen || overview) return;
   e.preventDefault(); if (me.path.length > 1) me.path = []; if (me.path.length) return;
   const t = tileOf(me); wantPlace = null; walkTo(me, t.x + d[0], t.y + d[1]);
 });
-$('btnView').onclick = () => { overview = !overview; fast = false; updateFoot(); };
+$('btnView').onclick = () => { overview = !overview; fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); updateFoot(); };
 $('btnFast').onclick = () => { fast = !fast; updateFoot(); };
 $('btnEnter').onclick = () => { const b = nearDoor(); if (b) enterPlace(b); };
 $('btnCont').onclick = () => startGame(load() || newState());
@@ -100,6 +114,8 @@ $('btnNew').onclick = () => {
 addEventListener('resize', resize);
 
 // 題名の画面では、うしろで町が動いている
-S = newState(); S.t = 17.6 * 60; resize(); refreshTown(); syncPeople(true);
+S = newState(); S.t = 17.3 * 60; S.town = 400; resize();
+if (!gl) { $('title').querySelector('p').textContent = 'このブラウザでは3Dの町を表示できません。ChromeやSafariの新しい版で開いてください。'; $('btnNew').hidden = true; throw new Error('WebGL2 が使えない'); }
+refreshTown(); syncPeople(true);
 $('btnCont').hidden = !load();
 requestAnimationFrame(loop);

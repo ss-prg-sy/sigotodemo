@@ -1,12 +1,10 @@
 // 町の地面・道順さがし・住人の動き
 const byId = id => BUILDINGS.find(b => b.id === id);
-const built = b => b.lv <= townLv();
-const doorOf = b => ({ x: b.x + Math.floor(b.w / 2), y: b.y + b.h });
-const isRoad = (x, y) => (x === 6 || x === 7 || x === 14 || x === 15 || y === 6 || y === 7 || y === 14 || y === 15 || y === 22 || y === 23) && y < 30;
+const isWater = (x, y) => y >= RIVER[0] && y < RIVER[1] && !BRIDGES.includes(x);
 let solid = [];
 
 function rebuildSolid() {
-  solid = Array.from({ length: MAP_H }, (_, y) => Array(MAP_W).fill(y >= 30));
+  solid = Array.from({ length: MAP_H }, (_, y) => Array(MAP_W).fill(false).map((_, x) => isWater(x, y) || y >= MAP_H - 1));
   TREES.concat(POND).forEach(([x, y]) => { solid[y][x] = true; });
   BUILDINGS.filter(built).forEach(b => {
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true;
@@ -37,7 +35,7 @@ function findPath(sx, sy, gx, gy) {
   return null;
 }
 
-function makeWalker(x, y, speed) { return { x, y, speed, path: [], dir: 'down', step: 0, moving: false }; }
+function makeWalker(x, y, speed) { return { x, y, speed, path: [], dir: 'down', yaw: 0, step: 0, moving: false }; }
 const tileOf = w => ({ x: Math.round(w.x), y: Math.round(w.y) });
 
 function walkTo(w, gx, gy) {
@@ -72,6 +70,11 @@ function parkSpot() {
 }
 // その時間に、どこに居たいか
 function planOf(n, t) {
+  const plan = wishOf(n, t);
+  return plan === 'home' || placeDoor(plan) ? plan : 'park';
+}
+function wishOf(n, t) {
+  if (n.p.cat) return 'park';
   const o = n.off, fun = placeDoor(n.p.fun) || n.p.fun === 'park' ? n.p.fun : 'cafe';
   if (isHoliday()) {
     if (t < 540 + o) return 'home';
@@ -81,8 +84,9 @@ function planOf(n, t) {
     return 'home';
   }
   if (t < 430 + o) return 'home';
+  if (n.p.small) return t < 900 ? n.p.work : t < 1040 + o ? 'park' : 'home';
   if (t < 720) return n.p.work;
-  if (t < 780) return n.off % 2 ? 'cafe' : 'park';
+  if (t < 780) return ['cafe', 'park', 'bakery'][n.off % 3];
   if (t < 1050 + o) return n.p.work;
   if (t < 1170 + o) return fun;
   return 'home';

@@ -1,40 +1,55 @@
 // 町の地図・お店・住人・昇進などの「数字と文章」をまとめた場所。ゲームの味つけはここを変える。
-const MAP_W = 22, MAP_H = 32;
+const MAP_W = 30, MAP_H = 42;
+const RIVER = [30, 33];           // 川のはじまりと終わり（橋は BRIDGES の列だけ）
+const BRIDGES = [6, 7, 22, 23];
+const ROAD_X = [6, 14, 22], ROAD_Y = [6, 14, 22, 39];
 const MIN_PER_SEC = 2;            // 現実の1秒 = ゲームの2分
 const WORK_START = 9 * 60;
 
-// x,y,w,h はマス目。入口は下側の真ん中。lv = 町がそのレベルになると建つ
+// x,y,w,h はマス目。入口は下側（手前）の真ん中。lv = 町がそのレベルになると建つ。tall = 壁の高さ
 const BUILDINGS = [
-  { id: 'office', name: 'みなと情報システム', sign: 'みなと情報システム', x: 8, y: 0, w: 6, h: 5, kind: 'office', wall: '#c9d6de', roof: '#6d8494' },
-  { id: 'super', name: 'スーパーまるやす', sign: 'スーパー まるやす', x: 0, y: 9, w: 5, h: 4, kind: 'shop', wall: '#f7ead0', roof: '#4f9a63', open: [7, 23] },
-  { id: 'cafe', name: '喫茶こもれび', sign: '喫茶こもれび', x: 16, y: 10, w: 3, h: 3, kind: 'shop', wall: '#efd9b8', roof: '#8a5a3c', open: [7, 21] },
-  { id: 'furn', name: 'くらしの道具店', sign: '道具店', x: 19, y: 10, w: 3, h: 3, kind: 'shop', wall: '#e4e6ee', roof: '#4a6fa5', open: [10, 20] },
-  { id: 'home', name: 'わが家', sign: 'ひだまり荘', x: 0, y: 25, w: 5, h: 3, kind: 'apart', wall: '#f3dcc0', roof: '#b8553a' },
-  { id: 'sento', name: '銭湯 つるの湯', sign: 'つるの湯', x: 8, y: 17, w: 5, h: 4, kind: 'sento', wall: '#f4efe4', roof: '#3d5a73', open: [15, 24], lv: 2 },
-  { id: 'book', name: '本屋 しおり堂', sign: 'しおり堂', x: 16, y: 2, w: 3, h: 3, kind: 'shop', wall: '#f2e6cf', roof: '#7a4b7d', open: [10, 21], lv: 3 },
-  { id: 'izakaya', name: '居酒屋 よりみち', sign: 'よりみち', x: 19, y: 2, w: 3, h: 3, kind: 'shop', wall: '#d9b48a', roof: '#a33b2e', open: [17, 24], lv: 4 },
-  { id: 'mansion', name: '新しいマンション', sign: 'グランみなと', x: 16, y: 24, w: 5, h: 4, kind: 'office', wall: '#ecdccb', roof: '#a5715a', lv: 5 },
+  { id: 'office', name: 'みなと情報システム', x: 8, y: 0, w: 6, h: 5, kind: 'tower', tall: 5.2, wall: '#c9d6de', roof: '#6d8494' },
+  { id: 'station', name: 'みなと駅', x: 24, y: 1, w: 6, h: 4, kind: 'hall', tall: 2.3, wall: '#f1e4cf', roof: '#b5533c', open: [5, 24] },
+  { id: 'school', name: 'みなと小学校', x: 24, y: 8, w: 6, h: 5, kind: 'hall', tall: 3.1, wall: '#f5efe2', roof: '#7f98a8' },
+  { id: 'super', name: 'スーパーまるやす', x: 0, y: 9, w: 5, h: 4, kind: 'shop', tall: 2, wall: '#f7ead0', roof: '#4f9a63', open: [7, 23] },
+  { id: 'cafe', name: '喫茶こもれび', x: 16, y: 10, kind: 'shop', wall: '#efd9b8', roof: '#8a5a3c', open: [7, 21] },
+  { id: 'furn', name: 'くらしの道具店', x: 19, y: 10, kind: 'shop', wall: '#e4e6ee', roof: '#4a6fa5', open: [10, 20] },
+  { id: 'bakery', name: 'パン工房 むぎ', x: 24, y: 18, kind: 'shop', wall: '#fbeed3', roof: '#d08a3a', open: [7, 20] },
+  { id: 'home', name: 'わが家', sign: 'ひだまり荘', x: 0, y: 25, w: 5, h: 3, kind: 'apart', tall: 2.4, wall: '#f3dcc0', roof: '#b8553a' },
+  { id: 'sento', name: '銭湯 つるの湯', sign: 'つるの湯', x: 8, y: 17, w: 5, h: 4, kind: 'sento', tall: 1.9, wall: '#f4efe4', roof: '#3d5a73', open: [15, 24], lv: 2 },
+  { id: 'flower', name: '花屋 はなうた', x: 27, y: 18, kind: 'shop', wall: '#f6e9ee', roof: '#c9668a', open: [9, 20], lv: 2 },
+  { id: 'book', name: '本屋 しおり堂', x: 16, y: 2, kind: 'shop', wall: '#f2e6cf', roof: '#7a4b7d', open: [10, 21], lv: 3 },
+  { id: 'izakaya', name: '居酒屋 よりみち', x: 19, y: 2, kind: 'shop', wall: '#d9b48a', roof: '#a33b2e', open: [17, 24], lv: 4 },
+  { id: 'shrine', name: 'みなと神社', x: 1, y: 34, w: 4, h: 3, kind: 'shrine', tall: 1.4, wall: '#efe3cc', roof: '#4d6b5e', open: [5, 24], lv: 4 },
+  { id: 'mansion', name: 'グランみなと', x: 16, y: 24, w: 5, h: 4, kind: 'tower', tall: 5.6, wall: '#ecdccb', roof: '#a5715a', lv: 5 },
+  { id: 'library', name: '町の図書館', x: 8, y: 34, w: 6, h: 4, kind: 'hall', tall: 2.6, wall: '#dfe5dc', roof: '#5f7f6b', open: [9, 21], lv: 6 },
+  { id: 'game', name: 'ゲームセンター ピコ', x: 24, y: 35, kind: 'shop', tall: 2.4, wall: '#4d4a78', roof: '#e0607e', open: [10, 24], lv: 7 },
+  { id: 'tower', name: 'みなとタワー', x: 16, y: 34, w: 5, h: 4, kind: 'tower', tall: 9, wall: '#d5e2ea', roof: '#c9502c', open: [10, 23], lv: 8 },
   { id: 'h1', x: 0, y: 2, roof: '#c66a4a' }, { id: 'h2', x: 3, y: 2, roof: '#5b87a8' },
   { id: 'h3', x: 0, y: 18, roof: '#6a9a6d' }, { id: 'h4', x: 3, y: 18, roof: '#c98a3f' },
   { id: 'h5', x: 16, y: 18, roof: '#8b6fa0' }, { id: 'h6', x: 19, y: 18, roof: '#c66a4a' },
   { id: 'h7', x: 8, y: 25, roof: '#5b87a8' }, { id: 'h8', x: 11, y: 25, roof: '#c98a3f' },
-].map(b => Object.assign({ w: 3, h: 3, kind: 'house', name: '住人の家', wall: '#f6ecda', lv: 1 }, b));
+  { id: 'h9', x: 24, y: 25, roof: '#6a9a6d' }, { id: 'h10', x: 27, y: 25, roof: '#c66a4a' },
+  { id: 'h11', x: 27, y: 35, roof: '#5b87a8' },
+].map(b => Object.assign({ w: 3, h: 3, kind: 'house', name: '住人の家', wall: '#f6ecda', lv: 1, sign: b.name, tall: b.kind === 'shop' ? 1.8 : 1.45 }, b));
 
 const PARK = { x: 8, y: 8, w: 6, h: 6 };
 const POND = [[10, 10], [11, 10], [10, 11], [11, 11]];
-const TREES = [[8, 8], [10, 8], [12, 8], [13, 10], [8, 11], [13, 13], [8, 13],
-  [5, 0], [5, 9], [5, 11], [5, 17], [5, 20], [5, 25], [5, 27], [16, 8], [18, 8], [20, 8], [1, 16], [3, 16], [17, 16], [20, 16],
-  [13, 17], [13, 19], [21, 25], [21, 27], [1, 8], [3, 8], [1, 24], [3, 24], [8, 29], [12, 29], [17, 29], [20, 29]];
-const LAMPS = [[5, 5], [8, 5], [13, 5], [16, 5], [5, 13], [16, 13], [5, 21], [8, 21], [13, 21], [16, 21], [5, 28], [8, 28], [16, 28], [12, 12]];
+const LAMPS = [[5, 5], [8, 5], [13, 5], [16, 5], [21, 5], [24, 5], [5, 13], [16, 13], [21, 13], [24, 13], [5, 21], [8, 21], [13, 21], [16, 21], [21, 21], [24, 21],
+  [5, 28], [8, 28], [16, 28], [24, 28], [12, 12], [5, 38], [8, 38], [16, 38], [24, 38], [21, 38]];
+const TREES = [[8, 8], [10, 8], [12, 8], [13, 10], [8, 11], [13, 13], [8, 13], [5, 0], [5, 9], [5, 11], [5, 17], [5, 25], [5, 27],
+  [16, 8], [18, 8], [20, 8], [1, 16], [3, 16], [17, 16], [20, 16], [25, 16], [28, 16], [13, 17], [13, 19], [21, 25], [21, 27], [1, 8], [3, 8], [1, 24], [3, 24],
+  [8, 29], [12, 29], [17, 29], [20, 29], [26, 29], [29, 29], [25, 24], [29, 24], [16, 0], [18, 0], [21, 0],
+  [0, 33], [5, 33], [0, 35], [5, 35], [0, 37], [5, 37], [9, 33], [12, 33], [17, 33], [21, 35], [25, 33], [28, 33], [21, 33]];
 
-const TOWN_LEVELS = [0, 30, 100, 200, 340];   // にぎわいポイントの節目
+const TOWN_LEVELS = [0, 30, 90, 170, 270, 390, 530, 700];   // にぎわいポイントの節目
 
 const RANKS = [
   { name: '新人', exp: 0, pay: 8000 },
   { name: 'プログラマー', exp: 150, pay: 10000 },
-  { name: 'システムエンジニア', exp: 450, pay: 13000 },
-  { name: 'チームリーダー', exp: 950, pay: 17000 },
-  { name: 'プロジェクトマネージャー', exp: 1700, pay: 23000 },
+  { name: 'システムエンジニア', short: 'SE', exp: 450, pay: 13000 },
+  { name: 'チームリーダー', short: 'リーダー', exp: 950, pay: 17000 },
+  { name: 'プロジェクトマネージャー', short: 'PM', exp: 1700, pay: 23000 },
 ];
 
 const FURNITURE = [
@@ -49,7 +64,7 @@ const PEOPLE = [
   { name: 'げんさん', job: '魚つり名人', home: 'h2', work: 'park', fun: 'super', c: '#a07a3c', hair: '#c9c9c9', lines: ['池の魚は、せかすと逃げるんじゃ。', '若いの、ちゃんと寝とるか？', '昔はここ、ぜんぶ畑だったよ。'] },
   { name: 'みおさん', job: 'スーパーの店員', home: 'h3', work: 'super', fun: 'park', c: '#d0607a', hair: '#5a3524', lines: ['夕方のお惣菜、ねらい目ですよ。', '最近お客さんが増えてうれしいんです。', '自炊、えらいですね。'] },
   { name: 'マスター', job: '喫茶店の主人', home: 'h5', work: 'cafe', fun: 'park', c: '#5b4636', hair: '#8a8580', lines: ['いつもの席、空けてありますよ。', '雨の日のコーヒーも、いいものです。', '朝の一杯、寄っていきませんか。'] },
-  { name: 'そうた', job: '小学生', home: 'h4', work: 'park', fun: 'park', c: '#e08a2c', hair: '#2d2a33', small: 1, lines: ['パソコンのお仕事って、ゲームつくるの？', '池にカメがいるんだよ。', '大きくなったら、町長になる！'] },
+  { name: 'そうた', job: '小学生', home: 'h4', work: 'school', fun: 'park', c: '#e08a2c', hair: '#2d2a33', small: 1, lines: ['パソコンのお仕事って、ゲームつくるの？', '池にカメがいるんだよ。', '大きくなったら、町長になる！'] },
   { name: 'ゆうこさん', job: '道具店の店長', home: 'h6', work: 'furn', fun: 'cafe', c: '#4a6fa5', hair: '#6b4028', lines: ['ベッドは人生の3分の1ですからね。', '観葉植物は、水をやりすぎないこと。', '部屋がととのうと、朝が変わりますよ。'] },
   { name: '部長', job: 'あなたの上司', home: 'h7', work: 'office', fun: 'super', c: '#4b5063', hair: '#77736f', lines: ['進捗どう？ いや、急かしてないよ。', '無理な残業はしないでね。ほんとに。', 'お客さん、君の説明ほめてたよ。'] },
   { name: 'なつきさん', job: 'イラストレーター', home: 'h8', work: 'cafe', fun: 'park', c: '#9a6bb0', hair: '#b5673a', lines: ['しめきり？ 知らない言葉ですね。', 'この町の屋根の色、好きなんです。', '夕焼けの時間がいちばん描きたくなる。'] },
@@ -59,6 +74,20 @@ const PEOPLE = [
   { name: 'たけさん', job: '配達員', home: 'h4', work: 'super', fun: 'izakaya', c: '#c24f33', hair: '#2b2623', lv: 3, lines: ['この町の道は、ぜんぶ覚えたよ。', '荷物、置いといたからね。', '家が増えて、いそがしいのなんの。'] },
   { name: '大将', job: '居酒屋の店主', home: 'h2', work: 'izakaya', fun: 'super', c: '#2f4a6b', hair: '#262329', lv: 4, lines: ['お疲れさん！ 焼き鳥あるよ。', '愚痴はここに置いてきな。', '定時の日は早めにおいで。'] },
   { name: 'あやさん', job: 'お客さま企業の担当', home: 'mansion', work: 'office', fun: 'book', c: '#c98aa0', hair: '#4a2f27', lv: 5, lines: ['引っ越してきちゃいました。住みやすくて。', '先日の画面、使いやすかったです。', '仕様変更…は、今日は言いません。'] },
+  { name: 'かおり先生', job: '小学校の先生', home: 'h9', work: 'school', fun: 'bakery', c: '#5f8fc0', hair: '#4a3026', lines: ['子どもたちの自由研究、パソコンが人気なんです。', '廊下は走らない。大人もですよ。', '給食の揚げパン、最高でした。'] },
+  { name: 'ひな', job: '小学生', home: 'h9', work: 'school', fun: 'park', c: '#e88aa0', hair: '#6b4028', small: 1, lines: ['ミケ、見なかった？', 'かけ算、7の段がむずかしい。', 'お花屋さんになりたいな。'] },
+  { name: 'りょう', job: '小学生', home: 'h10', work: 'school', fun: 'park', c: '#4aa080', hair: '#2b2623', small: 1, lines: ['電車、先頭がいちばんかっこいい！', 'かけっこ、クラスで2番だった。', '橋の上から石なげちゃだめなんだよ。'] },
+  { name: '駅長さん', job: 'みなと駅の駅長', home: 'h10', work: 'station', fun: 'cafe', c: '#2f3f66', hair: '#55504e', lines: ['本日も時間どおりです。', 'お休みの日は、となり町までどうぞ。', '終電にはお気をつけて。'] },
+  { name: 'こむぎさん', job: 'パン職人', home: 'h11', work: 'bakery', fun: 'park', c: '#f0d9a8', hair: '#a5643a', lines: ['朝4時から焼いてます。', 'あんパンは、つぶあん派です。', '橋をわたって通勤してるんですよ。'] },
+  { name: 'とめさん', job: 'ご近所の物知り', home: 'h2', work: 'park', fun: 'bakery', c: '#8f7fa8', hair: '#e4e0dc', lines: ['この川で、むかしは泳いだもんだよ。', 'あんた、ごはん食べてるかい？', '町に人が増えて、うれしいねえ。'] },
+  { name: 'ミケ', job: '公園のねこ', home: 'h1', work: 'park', fun: 'park', c: '#f3ead8', hair: '#d08a3a', cat: 1, lines: ['にゃあ。', '……（こちらをじっと見ている）', 'ごろごろ、ごろごろ。'] },
+  { name: 'ハナさん', job: '花屋の店主', home: 'h8', work: 'flower', fun: 'cafe', c: '#c9668a', hair: '#7a4a34', lv: 2, lines: ['デスクに一輪、どうですか。', 'ひまわりは、朝がいちばん元気。', '花言葉？ お店でこっそり教えます。'] },
+  { name: '神主さん', job: 'みなと神社の神主', home: 'h7', work: 'shrine', fun: 'cafe', c: '#eef0f2', hair: '#3a3a42', lv: 4, lines: ['リリースの前に、お参りの人が多いんです。', '落ち葉は、掃いても掃いても。', '大吉は、わりと入ってますよ。'] },
+  { name: 'ゆきさん', job: 'デザイナー', home: 'mansion', work: 'office', fun: 'flower', c: '#6fb3b8', hair: '#8a5a3c', lv: 5, lines: ['ボタンの角、あと2ピクセル丸くしたい。', '部屋から川が見えるんです。', '余白は、サボってるんじゃないんですよ。'] },
+  { name: 'ふみさん', job: '図書館の司書', home: 'h6', work: 'library', fun: 'bakery', c: '#5f7f6b', hair: '#5a4a44', lv: 6, lines: ['返却は、ゆっくりでも必ず。', '静かに本をめくる音が好きです。', '町の昔の写真、見ていきますか。'] },
+  { name: 'カイくん', job: '大学生', home: 'mansion', work: 'library', fun: 'cafe', c: '#d9a03a', hair: '#3f2f2a', lv: 6, lines: ['就活、SIerも気になってます。', '卒論、まだ題名だけです。', 'レポートって、なんで前日に始まるんでしょうね。'] },
+  { name: 'レトロ店長', job: 'ゲームセンターの店長', home: 'mansion', work: 'game', fun: 'izakaya', c: '#7a4fc0', hair: '#e0607e', lv: 7, lines: ['ハイスコア、まだ破られてないよ。', 'レバーは、やさしく。', '仕事帰りの1回が、いちばん燃える。'] },
+  { name: '町長さん', job: '町長', home: 'h5', work: 'tower', fun: 'shrine', c: '#3b4256', hair: '#b9b4ae', lv: 8, lines: ['あなたが寄り道してくれたおかげです。', 'タワーから見る夕焼けは自慢です。', 'つぎは何を建てましょうかねえ。'] },
 ];
 
 // ---- 仕事ミニゲームの問題 ----

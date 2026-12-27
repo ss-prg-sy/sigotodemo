@@ -36,7 +36,7 @@ function updateHud() {
   $('hDay').textContent = S.day + '日目（' + WEEK[weekIdx()] + '）' + (S.rain ? '雨' : '晴れ');
   $('hMoney').textContent = yen(S.money);
   const r = rankIdx(), a = RANKS[r], b = RANKS[r + 1];
-  $('hRank').textContent = a.name;
+  $('hRank').textContent = a.short || a.name;
   $('bSta').style.width = S.sta + '%'; $('bMood').style.width = S.mood + '%';
   $('bExp').style.width = (b ? (S.exp - a.exp) / (b.exp - a.exp) * 100 : 100) + '%';
 }

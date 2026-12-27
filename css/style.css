@@ -5,7 +5,8 @@ html,body{height:100%;overflow:hidden;background:#86b35a;color:var(--ink);
   font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo",sans-serif;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #3f7fb5;outline-offset:2px}
-#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#view,#fx{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#fx{pointer-events:none}
 
 #hud,#foot{position:fixed;left:50%;transform:translateX(-50%);width:min(100% - 16px,460px);background:var(--paper);border-radius:14px;padding:9px 13px}
 #hud{top:calc(8px + env(safe-area-inset-top));pointer-events:none}
@@ -63,3 +64,5 @@ button.main{background:var(--go);color:#fff;font-weight:bold}
 .stars{font-size:34px;letter-spacing:.15em;color:#e2a11d;margin-top:8px}
 .stars s{text-decoration:none;color:#ddd2bd}
 @media(prefers-reduced-motion:reduce){#sheet{animation:none}}
+.gift{margin-top:10px;padding:12px 14px;border-radius:12px;background:#fbe3b4;font-size:15px;line-height:1.65;white-space:pre-line}
+.when,.money{white-space:nowrap}

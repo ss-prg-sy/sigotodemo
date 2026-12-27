@@ -13,11 +13,34 @@ const SHOPS = {
     { label: 'まんがを買う', price: 600, note: '気分+10', min: 10, town: 6, once: 1, do: () => { addMood(10); S.log.push('まんがで笑った'); } }] },
   izakaya: { lead: '赤ちょうちんの下、にぎやかな声。', items: [
     { label: '焼き鳥ていしょく', price: 1800, note: '体力+15 気分+22', min: 60, town: 14, once: 1, do: () => { addSta(15); addMood(22); S.log.push('居酒屋で焼き鳥を食べた'); } }] },
+  bakery: { lead: '焼きたての、いいにおい。', items: [
+    { label: 'つぶあんパン', price: 220, note: '体力+7 気分+3', town: 4, once: 1, do: () => { addSta(7); addMood(3); S.log.push('焼きたてのあんパンを食べた'); } },
+    { label: 'サンドイッチの箱', price: 700, note: '体力+14', min: 10, town: 7, once: 1, do: () => { addSta(14); S.log.push('サンドイッチを食べた'); } }] },
+  flower: { lead: '色とりどりの花が、店先まであふれている。', items: [
+    { label: '小さな花束を買う', price: 900, note: '気分+14', town: 9, once: 1, do: () => { addMood(14); S.log.push('部屋にかざる花を買った'); } }] },
+  shrine: { lead: '木かげがすずしい。鈴の音がする。', items: [
+    { label: 'お参りして、おみくじを引く', price: 100, note: '運だめし', min: 10, town: 4, once: 1, do: () => { const r = pick([['大吉', 22], ['吉', 12], ['小吉', 8], ['末吉', 4], ['凶', -3]]); addMood(r[1]); S.log.push('おみくじは「' + r[0] + '」だった'); return 'おみくじは「' + r[0] + '」！ 気分' + (r[1] > 0 ? '+' : '') + r[1]; } }] },
+  library: { lead: '静かな図書館。窓の外に川が見える。', items: [
+    { label: '勉強していく', price: 0, note: '経験 +14くらい 体力-6', min: 60, town: 5, once: 1, do: () => { addExp(14); addSta(-6); S.log.push('図書館で勉強した'); } },
+    { label: '町の写真集をながめる', price: 0, note: '気分+7', min: 30, town: 4, once: 1, do: () => { addMood(7); S.log.push('昔の町の写真を見た'); } }] },
+  game: { lead: 'ピコピコと、にぎやかな音。', items: [
+    { label: 'シューティングで遊ぶ', price: 300, note: '気分+12', min: 20, town: 5, once: 1, do: () => { addMood(12); S.log.push('ゲームセンターで熱くなった'); } },
+    { label: 'クレーンゲーム', price: 1000, note: '気分+8〜25', min: 20, town: 9, once: 1, do: () => { const ok = Math.random() < 0.45; addMood(ok ? 25 : 8); S.log.push(ok ? 'クレーンゲームでぬいぐるみが取れた！' : 'クレーンゲームは、あと少しだった'); return ok ? '取れた！ 気分+25' : 'あと少し！ 気分+8'; } }] },
+  tower: { lead: '町でいちばん高い場所。', items: [
+    { label: '展望台にのぼる', price: 600, note: '気分+20', min: 30, town: 10, once: 1, do: () => { addMood(20); S.log.push('タワーから町をながめた'); } }] },
+  station: { lead: 'ホームに電車が入ってくる。', items: [
+    { label: 'となり町へおでかけ', price: 3000, note: '気分+35 / 4時間', min: 240, town: 12, once: 1, off: () => !isHoliday() || S.t > 17 * 60, offNote: '休みの日の17時まで', do: () => { addMood(35); S.log.push('電車でとなり町へおでかけした'); } },
+    { label: '駅弁を買う', price: 1100, note: '体力+18 気分+5', town: 8, once: 1, do: () => { addSta(18); addMood(5); S.log.push('駅弁を食べた'); } }] },
 };
+const canEnter = b => !!SHOPS[b.id] || ['office', 'home', 'furn'].includes(b.id);
+function livesText(b) {
+  const who = npcs.filter(n => n.p.home === b.id).map(n => n.p.name).join('と');
+  return who ? who + 'が住んでいる' : '表札はまだない';
+}
 
 // お金を使う・話すと町がにぎわう。節目をこえたら新しい建物ができる
-function growTown(n) {
-  const a = townLv(); S.town += n; const b = townLv();
+function growTown(n, from) {
+  const a = from || townLv(); S.town += n; const b = townLv();
   if (b === a) return null;
   refreshTown();
   const names = BUILDINGS.filter(x => x.lv > a && x.lv <= b).map(x => x.name);
@@ -31,20 +54,17 @@ function showTownUp(names, then) {
 function enterPlace(b) {
   if (b.id === 'office') return enterOffice();
   if (b.id === 'home') return enterHome();
-  if (b.kind === 'house' || b.id === 'mansion') {
-    const who = npcs.filter(n => n.p.home === b.id).map(n => n.p.name).join('と');
-    return toast(who ? who + 'が住んでいる' : '表札はまだない');
-  }
+  if (!canEnter(b)) return toast(b.id === 'school' ? '子どもたちの声が聞こえる' : livesText(b));
   const h = S.t / 60;
   if (h < b.open[0] || h >= b.open[1]) return sheet(b.name, 'いまは閉まっています。\n営業時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
   if (b.id === 'furn') return enterFurniture(b);
   const shop = SHOPS[b.id];
   sheet(b.name, shop.lead, shop.items.map((it, i) => {
     const key = b.id + i, used = it.once && S.visited[key], no = it.off && it.off();
-    return { label: it.label, note: used ? '今日はもう満足' : no ? it.offNote : yen(it.price) + '\n' + it.note, off: used || no || S.money < it.price, on: () => {
-      pay(it.price); S.visited[key] = 1; it.do(); S.t += it.min || 5;
+    return { label: it.label, note: used ? '今日はもう満足' : no ? it.offNote : (it.price ? yen(it.price) : '無料') + '\n' + it.note, off: used || no || S.money < it.price, on: () => {
+      pay(it.price); S.visited[key] = 1; const said = it.do(); S.t += it.min || 5; if (it.min > 100) syncPeople(true);
       const up = growTown(it.town); updateHud();
-      if (up) showTownUp(up); else { toast(it.label + '：' + it.note.replace('\n', ' ')); enterPlace(b); }
+      if (up) showTownUp(up); else { toast(said || it.label + '：' + it.note); enterPlace(b); }
     } };
   }).concat({ label: '店を出る', on: closeSheet }));
 }
@@ -94,12 +114,21 @@ function nextDay() {
   toast(isHoliday() ? 'お休みの日。ゆっくり起きた' : S.rain ? '雨の朝。傘を持って出かけよう' : 'おはよう！ いい天気');
 }
 
+// 仲良し度の節目でおきること
+const GIFTS = {
+  3: ['「作りすぎちゃって」と、おかずをくれた。\n今夜は自炊できる！', () => { S.food = 1; }],
+  6: ['「がんばってるの、見てるよ」と、はげましてくれた。\n気分+20、やる気が出て経験もアップ！', () => { addMood(20); addExp(25); }],
+  10: ['もうすっかり親友。\n「この町に来てくれて、ありがとう」\n町のみんなにも話が広まった（にぎわい+25）', () => { S.town += 25; }],
+};
+const CAT_GIFTS = { 3: 'ミケが足もとに、すりすりしてきた。気分+15', 6: 'ミケがおなかを見せてくれた！ 気分+25', 10: 'ミケがひざの上でねむった。しあわせ。気分+40' };
 function talkTo(n) {
   const first = !S.talked[n.p.name], f = (S.friends[n.p.name] || 0) + (first ? 1 : 0);
-  let up = null;
-  if (first) { S.talked[n.p.name] = 1; S.friends[n.p.name] = f; addMood(3); S.log.push(n.p.name + 'と話した'); up = growTown(4); }
+  let up = null, gift = '';
+  if (first) { S.talked[n.p.name] = 1; S.friends[n.p.name] = f; addMood(3); S.log.push(n.p.name + (n.p.cat ? 'をなでた' : 'と話した'));
+    if (n.p.cat && CAT_GIFTS[f]) { gift = CAT_GIFTS[f]; addMood({ 3: 15, 6: 25, 10: 40 }[f]); } else if (!n.p.cat && GIFTS[f]) { gift = GIFTS[f][0]; }
+    const a = townLv(); if (gift && !n.p.cat) GIFTS[f][1](); if (gift) S.log.push(n.p.name + 'ともっと仲良くなった'); up = growTown(4, a); }
   updateHud();
-  const body = el('p', 'say', '「' + pick(n.p.lines) + '」');
+  const body = el('div'), line = pick(n.p.lines); body.append(el('p', 'say', n.p.cat ? line : '「' + line + '」')); if (gift) body.append(el('p', 'gift', gift));
   sheet(n.p.name, n.p.job + '　仲良し度 ' + f + (first ? '（+1）' : ''), [{ label: 'またね', main: 1, on: () => up ? showTownUp(up) : closeSheet() }], body);
 }
 function watchPerson(n) {
