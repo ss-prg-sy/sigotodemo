@@ -30,7 +30,7 @@ function recruit(c) {
   part('会社のこと', [['社員', c.people.toLocaleString('ja-JP') + '人'], ['立場（商流）', FLOW[c.flow]], ['担当する工程', PHASE[c.phase]], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)]]);
   part('大切にしていること', VALUE[c.type]);
   if (warn.length) part('入る前に知っておきたいこと', warn.map(w => '・' + w).join('\n'));
-  sheet(c.name + '　募集要項', CO_TYPES[c.type].name + (c === myCo() && !hunting() ? '（いまの会社）' : '') + '\n「' + c.catchy + '」', (offerPool().length + (hunting() ? 0 : 1) > 1 ? [{ label: 'ほかの会社とくらべる', main: 1, on: () => compareOffers(c) }] : []).concat(offerPool().includes(c) ? { label: hunting() ? 'この会社に入る' : '内定の返事をする', on: () => takeOffer(c) } : []), body);
+  sheet(c.name + '　募集要項', CO_TYPES[c.type].name + (c === myCo() && !hunting() ? '（いまの会社）' : '') + '\n「' + c.catchy + '」', (offerPool().length + (hunting() ? 0 : 1) > 1 ? [{ label: 'ほかの会社とくらべる', main: 1, on: () => compareOffers(c) }] : []).concat(offerPool().includes(c) ? { label: hunting() ? 'この会社に入る' : '内定の返事をする', on: () => takeOffer(c) } : []).concat(hunting() && offerPool().includes(c) ? declineOption(c) : []), body);
 }
 
 // 2社をならべてくらべる。3社以上あるときは、上の名前をタップして入れかえる

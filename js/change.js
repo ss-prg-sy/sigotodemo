@@ -159,7 +159,7 @@ function takeOff() { S.leave--; S.off = 1; S.worked = true; S.log.push('有休�
 function offerRows(c, a) { return [['職種', ROLES[a.role].name.replace(/（.*/, '')], ['年収', yearPay(myCo(), S.role, S.sal) + '万円 → ' + yearPay(c, a.role, a.sal) + '万円'], ['1日のきほん給', yen(dayPay(rankIdx())) + ' → ' + yen(dayPayAt(c, a.role, a.sal))]].concat(standRows(c), [['いそがしさ', dots(myCo().busy).replace(/○/g, '') + ' → ' + dots(c.busy).replace(/○/g, '')]]); }
 function chOffer(c) {
   const a = chOf(c);
-  sheet(c.name + 'の内定', '「ぜひ、いっしょに働きましょう」', [{ label: 'この条件で入社する', main: 1, on: () => chQuit(c) }, { label: '年収を交渉する', note: a.tried ? 'もう話し合った' : '1社につき1回', off: !!a.tried, on: () => haggle(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }, ...compareOption(), { label: 'おことわりする', on: () => sure('内定をことわる？', c.name + 'の内定は、なくなります。', 'ことわる', () => { a.st = 'no'; a.day = S.day; S.log.push(c.name + 'の内定をことわった'); chNote(); }) }, { label: 'もう少し考える', note: 'あと' + (a.day + CH_LIMIT - S.day) + '日', on: closeSheet }], listBox(offerRows(c, a)));
+  sheet(c.name + 'の内定', '「ぜひ、いっしょに働きましょう」', [{ label: 'この条件で入社する', main: 1, on: () => chQuit(c) }, { label: '年収を交渉する', note: a.tried ? 'もう話し合った' : '1社につき1回', off: !!a.tried, on: () => haggle(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }, ...compareOption(), { label: '内定を辞退する', on: () => sure('内定を辞退する？', c.name + 'の内定は、なくなります。', '辞退する', () => { a.st = 'no'; a.day = S.day; S.log.push(c.name + 'の内定を辞退した'); chNote(); }) }, { label: 'もう少し考える', note: 'あと' + (a.day + CH_LIMIT - S.day) + '日', on: closeSheet }], listBox(offerRows(c, a)));
 }
 // 会社には「ここまでなら出せる」上限 room がある。理由が強いほど、上限に近い額まで通る
 function haggle(c) {

@@ -61,11 +61,12 @@ function appState(c) {
   const a = S.hunt.apps[c.id];
   if (isNg(c)) return 'お見送り（もう応募できない）';
   if (!a) return canApply(c) ? '応募できる' : '実力あと' + (needOf(c) - STRETCH - power());
-  return { todo: 'ESを書こう', es: 'ESの結果待ち', iv1: IV_NAMES[ivNo(a)] + 'へ', wait: '面接の結果待ち', iv2: '最終面接へ', offer: '内定！' }[a.st];
+  return { todo: 'ESを書こう', es: 'ESの結果待ち', iv1: IV_NAMES[ivNo(a)] + 'へ', wait: '面接の結果待ち', iv2: '最終面接へ', offer: '内定！', dec: '内定を辞退した' }[a.st];
 }
 function huntOptions(c, b) {
   const a = S.hunt.apps[c.id], know = S.hunt.know[c.id] || 0, seen = S.visited['seminar' + c.id], again = !isNg(c) && (!a || a.st === 'todo'), opts = [];
-  if (a && a.st === 'offer') return [{ label: 'この会社に入る', note: '就活を終える', main: 1, on: () => decide(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }].concat(compareOption());
+  if (a && a.st === 'offer') return [{ label: 'この会社に入る', note: '就活を終える', main: 1, on: () => decide(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }].concat(compareOption(), declineOption(c));
+  if (a && a.st === 'dec') return [];
   if (b.web && onlineOk(c)) opts.push({ label: 'オンラインで' + ivName(c) + 'を受ける', note: officeHours() ? S.sta < 10 ? '体力が足りない' : '50分' : '平日9〜18時', main: 1, off: !officeHours() || S.sta < 10, on: () => interview(c) });
   else if (b.web && a && /^iv/.test(a.st)) opts.push({ label: ivName(c) + 'は会社で', note: c.bld.name + ' ' + c.floor + '階へ', off: true });
   else if (a && (a.st === 'iv1' || a.st === 'iv2')) opts.push({ label: '受付へ行く（' + ivName(c) + '）', note: officeHours() ? c.floor + '階' : '平日9〜18時', main: 1, off: !officeHours(), on: () => visitCompany(c) });
@@ -113,7 +114,7 @@ function mockInterview() {
 function huntNote() {
   const h = S.hunt, body = el('div'), left = HUNT_DAYS - S.day, apps = Object.keys(h.apps).map(i => COMPANIES[i]);
   body.append(listBox(Object.keys(STAT).map(k => [STAT[k], Math.round(h[k]) + ' / 100']).concat([['実力（3つの平均）', String(power())], ['応募できる会社', openCount() + ' / ' + COMPANIES.length + '社'], ['卒業まで', 'あと' + Math.max(0, left) + '日']])));
-  sheet('就活ノート', apps.length ? '応募した会社をタップすると、くわしく見られます。' : 'まだ応募していません。家のパソコンか、オフィス街のビルの案内板で、会社を選べます。\n\n・自己理解：家で自己分析\n・基礎力：喫茶店で勉強、本を読む\n・話す力：アルバイト、役場の模擬面接', compareOption(1).concat(esOption(offers().length > 1 ? 0 : 1), apps.map(c => ({ label: c.name, note: appState(c) + '\n' + c.bld.name + ' ' + c.floor + '階', main: h.apps[c.id].st === 'offer', on: () => sheet(c.name, CO_TYPES[c.type].name + '　' + c.bld.name + ' ' + c.floor + '階\n平均年収 ' + c.pay + '万円（1年目は ' + firstPay(c) + '万円）', (h.apps[c.id].st === 'offer' ? [{ label: 'この会社に入る', main: 1, note: '就活を終える', on: () => decide(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }] : []).concat({ label: 'ノートにもどる', on: huntNote }), listBox([['ようす', appState(c)], ['いそがしさ', dots(c.busy)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)]])) }))).concat({ label: 'とじる', on: closeSheet }), body);
+  sheet('就活ノート', apps.length ? '応募した会社をタップすると、くわしく見られます。' : 'まだ応募していません。家のパソコンか、オフィス街のビルの案内板で、会社を選べます。\n\n・自己理解：家で自己分析\n・基礎力：喫茶店で勉強、本を読む\n・話す力：アルバイト、役場の模擬面接', compareOption(1).concat(esOption(offers().length > 1 ? 0 : 1), apps.map(c => ({ label: c.name, note: appState(c) + '\n' + c.bld.name + ' ' + c.floor + '階', main: h.apps[c.id].st === 'offer', on: () => sheet(c.name, CO_TYPES[c.type].name + '　' + c.bld.name + ' ' + c.floor + '階\n平均年収 ' + c.pay + '万円（1年目は ' + firstPay(c) + '万円）', (h.apps[c.id].st === 'offer' ? [{ label: 'この会社に入る', main: 1, note: '就活を終える', on: () => decide(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }, declineOption(c)] : []).concat({ label: 'ノートにもどる', on: huntNote }), listBox([['ようす', appState(c)], ['いそがしさ', dots(c.busy)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)]])) }))).concat({ label: 'とじる', on: closeSheet }), body);
 }
 
 // ---- 朝：結果のメール ----
@@ -143,6 +144,14 @@ function graduation() {
   if (list.length) return sheet('卒業の日', '就活はここまで。どの会社に入る？', list.map(c => ({ label: c.name, note: CO_TYPES[c.type].name + '\n1年目 ' + firstPay(c) + '万円', on: () => sure(c.name + 'に入る？', 'ほかの会社の内定は、おことわりします。', 'この会社に入る', () => join(c)) })).concat(list.length > 1 ? compareOption(1) : { label: '募集要項を読む', note: list[0].name, on: () => recruit(list[0]) }));
   const c = COMPANIES[MY_FIRST];
   sheet('卒業の日', '内定はまだない。帰り道、よく見かける「部長」が声をかけてくれた。', [{ label: 'お世話になります！', note: c.name, main: 1, on: () => join(c) }], el('p', 'say', '「毎日がんばってるの、見てたよ。うちに来ないか？ 小さいけど、面倒見はいいんだ」'));
+}
+// 内定を辞退する。落ちたわけではないので、あとの転職では受けられる（st:'dec'）
+const declineOption = c => ({ label: '内定を辞退する', note: 'ほかの会社にしぼる', on: () => declineOffer(c) });
+function declineOffer(c) {
+  const rest = offers().length - 1;
+  sure(c.name + 'の内定を辞退する？', '辞退すると、取り消せません。この就活では、もう応募もできません。\n' + (rest ? '残りの内定は' + rest + '社です。' : 'これが、いまある唯一の内定です。'), '辞退する', () => {
+    S.hunt.apps[c.id] = { st: 'dec', day: S.day }; S.log.push(c.name + 'の内定を辞退した'); toast('ていねいにお礼を伝えて、辞退した'); updateHud(); huntNote();
+  });
 }
 function decide(c) { sheet(c.name + 'に決める？', '就活はここで終わり、つぎの月曜から働きはじめます。\nほかの会社の選考と内定は、おことわりします。', [{ label: 'この会社に入る', main: 1, on: () => join(c) }, { label: 'もう少し考える', on: () => goBack() }]); }
 function join(c) {
