@@ -38,15 +38,15 @@ function askDays(n, name) {
 
 // 1日ぶんの「おまかせ」
 function autoDay(sum, note, used, rate) {
-  const before = rankIdx(), lv = townLv();
+  const before = rankIdx(), lv = townLv(), grew = up => up && up.forEach(t => note(t, 1));
   if (hunting()) {
     if (!S.visited.self) { gain('self', 9); addSta(-5); } gain(S.day % 2 ? 'study' : 'talk', 7); addSta(-7);
   } else if (!isHoliday() && !S.worked) {
     const base = dayPay(before), jobs = Object.keys(roleJobs()); let stars = S.work ? S.work.stars.reduce((a, b) => a + b, 0) : 0;       // 仕事の途中からなら、つづきから
     for (let i = S.work ? S.work.slot : 0; i < SLOTS.length; i++) stars += autoSlot(jobs, 14);
-    earn(base + skillPay(base, stars)); S.worked = true; S.solo = 0; const pj = projDay(stars).text.trim(); if (S.biz ? pj : /炎上|リリース/.test(pj)) note(pj, 1); if (S.biz) { aplAuto(note); bizAuto(note); } sum.work++; sum.stars += stars;
+    earn(base + skillPay(base, stars)); S.worked = true; S.solo = 0; const pj = projDay(stars).text.trim(); if (S.biz ? pj : /炎上|リリース/.test(pj)) note(pj, 1); if (S.biz) { aplAuto(note); bizAuto(note); } sum.work++; sum.stars += stars; grew(growTown(2, lv));
     if (rankIdx() > before && !S.biz) { addMood(15); note(titleNow() + 'に昇進した！', 1); }
-  } else if (isHoliday()) { const n = Math.min(1500, Math.max(0, S.money)); pay(n); addMood(6); addSta(10); const up = growTown(3, lv); if (up) note('町に「' + up.join('、') + '」ができた', 1); }
+  } else if (isHoliday()) { const n = Math.min(1500, Math.max(0, S.money)); pay(n); addMood(6); addSta(10); grew(growTown(6, lv)); }
   const ev = dayEvent(used, rate); if (ev) note(ev);
   // 夜ごはんと睡眠
   if (S.food) { S.food = 0; addSta(16); } else if (S.money >= 700) { pay(700); addSta(12); addMood(3); }
@@ -67,6 +67,7 @@ function skipDays(n) {
     if (d.news.some(ok)) { why = '応募した会社から、知らせが来ました'; queue.push(() => chMails(d.news)); }
     if (d.changed) why = '新しい会社での、最初の日です';
     if (d.biz) { note(d.biz.t, 1); if (d.biz.stop) { why = '会社から、大事な知らせです'; queue.push(d.biz); } }
+    if (d.grow) d.grow.list.forEach(t => note(t, 1));
     if (d.baton) { why = why || '後輩たちが育ってきました'; queue.push(d.baton); }
     if (d.perk && S.money < 5000) { why = why || 'お金が少なくなっています'; queue.push(d.perk); }
     if (!hunting() && !why && chOpen().some(c => chOf(c).st === 'offer' && S.day >= chOf(c).day + CH_LIMIT - 1)) { why = '内定の返事は、今日までです'; queue.push(() => chNote()); }

@@ -58,7 +58,7 @@ function buildingCells(list) {
   list.filter(built).forEach(b => {
     cells.push({ key: b.id + 'F', w: b.w - WALL_IN * 2, h: b.tall, paint: (c, l, w, h) => paintWall(c, l, b, w, h, true) });
     cells.push({ key: b.id + 'S', w: b.h - WALL_IN * 2, h: b.tall, paint: (c, l, w, h) => paintWall(c, l, b, w, h, false) });
-    cells.push({ key: b.id + 'P', w: Math.min(b.w - 0.3, 4.4), h: 0.42, paint(c, l, w, h) {
+    cells.push({ key: b.id + 'P', w: Math.min(b.w - 0.3, 4.4), h: 0.42, sharp: 1, paint(c, l, w, h) {
       const dark = b.id === 'game';
       c.fillStyle = dark ? '#2a2750' : '#fffaf0'; c.fillRect(0, 0, w, h); label(c, b.sign, w / 2, h / 2 + 0.01, w - 0.2, 0.3, dark ? '#ffd65c' : shade(b.roof, 0.7));
       l.fillStyle = dark ? '#3a2f8a' : '#fff0c4'; l.fillRect(0, 0, w, h); label(l, b.sign, w / 2, h / 2 + 0.01, w - 0.2, 0.3, dark ? '#ffe27a' : shade(b.roof, 0.7));
@@ -68,27 +68,24 @@ function buildingCells(list) {
 }
 // 絵を台紙にすきまなく並べ、どこに置いたかを返す
 function makeAtlas(cells, ppu, H) {
-  const ATLAS_H = H || 4096;
+  const ATLAS_H = H || 4096, uv = {}; let p = ppu;
+  cells.sort((a, b) => b.h - a.h);
+  // 先に置き場所だけを決める。入りきらなければ少し小さく（名前の看板だけは、読めるように小さくしない）
+  const fit = () => { let x = 0, y = 16, row = 0; cells.forEach(o => { const k = o.sharp ? ppu : p, w = Math.ceil(o.w * k), h = Math.ceil(o.h * k); if (x + w + 6 > ATLAS_W) { x = 0; y += row + 6; row = 0; } row = Math.max(row, h); o.at = [x, y, w, h, k]; x += w + 6; }); return y + row; };
+  while ((uv.bottom = fit()) > ATLAS_H) p *= 0.96;
   const [cc, c] = canvasOf(ATLAS_W, ATLAS_H, 1), [lc, l] = canvasOf(ATLAS_W / 2, ATLAS_H / 2, 0.5);
   c.fillStyle = '#fff'; c.fillRect(0, 0, 32, 10); l.fillStyle = '#ffe2a0'; l.fillRect(14, 0, 18, 10);
-  cells.sort((a, b) => b.h - a.h);
-  const uv = {}; let x = 0, y = 16, row = 0;
   cells.forEach(o => {
-    const w = Math.ceil(o.w * ppu), h = Math.ceil(o.h * ppu);
-    if (x + w + 6 > ATLAS_W) { x = 0; y += row + 6; row = 0; }
-    row = Math.max(row, h);
-    [c, l].forEach(k => { k.save(); k.translate(x, y); k.beginPath(); k.rect(0, 0, w, h); k.clip(); k.scale(ppu, ppu); });
+    const [x, y, w, h, k] = o.at, e = 0.6; [c, l].forEach(q => { q.save(); q.translate(x, y); q.beginPath(); q.rect(0, 0, w, h); q.clip(); q.scale(k, k); });
     o.paint(c, l, o.w, o.h); c.restore(); l.restore();
-    const e = 0.6; uv[o.key] = [[(x + e) / ATLAS_W, (y + h - e) / ATLAS_H], [(x + w - e) / ATLAS_W, (y + h - e) / ATLAS_H], [(x + w - e) / ATLAS_W, (y + e) / ATLAS_H], [(x + e) / ATLAS_W, (y + e) / ATLAS_H]];
-    x += w + 6;
+    uv[o.key] = [[(x + e) / ATLAS_W, (y + h - e) / ATLAS_H], [(x + w - e) / ATLAS_W, (y + h - e) / ATLAS_H], [(x + w - e) / ATLAS_W, (y + e) / ATLAS_H], [(x + e) / ATLAS_W, (y + e) / ATLAS_H]];
   });
-  uv.bottom = y + row; if (uv.bottom > ATLAS_H) return makeAtlas(cells, ppu * 0.93, H);   // 入りきらなければ、少し小さく描きなおす
   return { color: cc, light: lc, uv };
 }
 
 const ONE = [1, 1, 1];
 function addBuilding(m, b, uv) {
-  const x0 = b.x + WALL_IN, x1 = b.x + b.w - WALL_IN, z0 = b.y + WALL_IN, z1 = b.y + b.h - WALL_IN, H = b.tall, F = uv[b.id + 'F'], D = uv[b.id + 'S'], dx = doorOf(b).x + 0.5;
+  const x0 = b.x + WALL_IN, x1 = b.x + b.w - WALL_IN, z0 = b.y + WALL_IN, z1 = b.y + b.h - WALL_IN, H = b.tall, G = b.tall0 || H, up = b.up || 0, F = uv[b.id + 'F'], D = uv[b.id + 'S'], dx = doorOf(b).x + 0.5;
   m.quad([x0, 0, z1], [x1, 0, z1], [x1, H, z1], [x0, H, z1], [0, 0, 1], ONE, F);
   m.quad([x1, 0, z0], [x0, 0, z0], [x0, H, z0], [x1, H, z0], [0, 0, -1], ONE, D);
   m.quad([x0, 0, z0], [x0, 0, z1], [x0, H, z1], [x0, H, z0], [-1, 0, 0], ONE, D);
@@ -102,21 +99,21 @@ function addBuilding(m, b, uv) {
     m.box(x0 - 0.06, H - 0.06, z0, x0 + 0.14, H + 0.24, z1, e); m.box(x1 - 0.14, H - 0.06, z0, x1 + 0.06, H + 0.24, z1, e);
   };
   const awning = () => {
-    const n = Math.round((x1 - x0) / 0.32), ya = H - 0.62, yb = ya - 0.24, zb = z1 + 0.42;
+    const n = Math.round((x1 - x0) / 0.32), ya = G - 0.62, yb = ya - 0.24, zb = z1 + 0.42;
     for (let i = 0; i < n; i++) { const a = x0 + i * (x1 - x0) / n, c = x0 + (i + 1) * (x1 - x0) / n, col = i % 2 ? [1, 0.98, 0.94] : rgb(b.roof, 1.05); m.quad([a, yb, zb], [c, yb, zb], [c, ya, z1], [a, ya, z1], [0, 0.87, 0.5], col); m.quad([a, yb - 0.1, zb], [c, yb - 0.1, zb], [c, yb, zb], [a, yb, zb], [0, 0, 1], col); }
   };
   if (b.kind === 'house' || b.kind === 'apart') {
-    m.roof(x0 - 0.11, z0 - 0.2, x1 + 0.11, z1 + 0.26, H, b.kind === 'apart' ? 1.2 : 1.05, slate(b.x + b.y), b.kind === 'apart', b.wall); step();
-    if (b.kind === 'house') { m.box(x0 + 0.35, H + 0.3, z0 + 0.5, x0 + 0.62, H + 1.25, z0 + 0.77, [0.68, 0.5, 0.42]); [[b.x + 0.12, 0.8], [b.x + b.w - 0.92, 0.8]].forEach(([hx, w]) => m.box(hx, 0, z1 + 0.12, hx + w, 0.28, z1 + 0.36, [0.36, 0.66, 0.2])); }
-    else { m.box(x0 - 0.02, H - 1.33, z1, x1 + 0.02, H - 1.23, z1 + 0.34, rgb(b.wall, 0.85)); m.box(x0, H - 1.23, z1 + 0.29, x1, H - 0.98, z1 + 0.34, rgb(b.roof, 0.85)); sign(H - 1.23, z1 + 0.39, 0.56); }
+    if (up >= 3) flat(); else m.roof(x0 - 0.11, z0 - 0.2, x1 + 0.11, z1 + 0.26, H, b.kind === 'apart' ? 1.2 : 1.05, slate(b.x + b.y), b.kind === 'apart', b.wall); step();
+    if (b.kind === 'house') { if (up < 2) m.box(x0 + 0.35, H + 0.3, z0 + 0.5, x0 + 0.62, H + 1.25, z0 + 0.77, [0.68, 0.5, 0.42]); [[b.x + 0.12, 0.8], [b.x + b.w - 0.92, 0.8]].forEach(([hx, w]) => m.box(hx, 0, z1 + 0.12, hx + w, 0.28, z1 + 0.36, [0.36, 0.66, 0.2])); }
+    else { for (let i = 0; i <= up; i++) { m.box(x0 - 0.02, H - 1.33 - i, z1, x1 + 0.02, H - 1.23 - i, z1 + 0.34, rgb(b.wall, 0.85)); m.box(x0, H - 1.23 - i, z1 + 0.29, x1, H - 0.98 - i, z1 + 0.34, rgb(b.roof, 0.85)); } sign(H - 1.23, z1 + 0.39, 0.56); }
   } else if (b.kind === 'shop') {
-    if (b.w > 3 || b.id === 'game') { flat(); m.box(x1 - 1.3, H, z0 + 0.5, x1 - 0.5, H + 0.45, z0 + 1.1, [0.82, 0.84, 0.86]); } else m.roof(x0 - 0.11, z0 - 0.14, x1 + 0.11, z1 + 0.16, H, 0.85, slate(b.x * 3 + b.y), true, b.wall);
-    awning(); sign(H - 0.5, z1 + 0.2, 1); step();
+    if (b.w > 3 || b.id === 'game' || up >= 2) { flat(); m.box(x1 - 1.3, H, z0 + 0.5, x1 - 0.5, H + 0.45, z0 + 1.1, [0.82, 0.84, 0.86]); } else m.roof(x0 - 0.11, z0 - 0.14, x1 + 0.11, z1 + 0.16, H, 0.85, slate(b.x * 3 + b.y), true, b.wall);
+    awning(); sign(G - 0.5, z1 + 0.2, 1); step();
     if (b.id === 'flower') [[-1.1, '#e06a7a'], [-0.75, '#f3c94e'], [0.75, '#b98ad6'], [1.1, '#f08a4a']].forEach(([o, c]) => { m.box(dx + o - 0.14, 0, z1 + 0.1, dx + o + 0.14, 0.22, z1 + 0.36, [0.65, 0.45, 0.32]); m.ball(dx + o, 0.34, z1 + 0.23, 0.19, 0.16, 0.17, rgb(c), 7, 4); });
     if (b.id === 'cafe') { m.tube(dx - 1, 0, z1 + 0.62, 0.36, 0.04, 0.04, [0.4, 0.3, 0.25], 5); m.tube(dx - 1, 0.36, z1 + 0.62, 0.4, 0.26, 0.26, [0.95, 0.9, 0.8], 9); }
   } else if (b.kind === 'sento') {
-    m.roof(x0 - 0.25, z0 - 0.25, x1 + 0.25, z1 + 0.3, H, 1.5, b.roof, true, b.wall); m.roof(dx - 1.1, z1 - 0.6, dx + 1.1, z1 + 0.75, H - 0.2, 0.55, b.roof, false, b.wall);
-    m.tube(x1 - 0.7, H, z0 + 0.6, H + 3, 0.26, 0.2, [0.75, 0.66, 0.57], 9); sign(H - 0.66, z1 + 0.82, 0.5); step();
+    m.roof(x0 - 0.25, z0 - 0.25, x1 + 0.25, z1 + 0.3, H, 1.5, b.roof, true, b.wall); m.roof(dx - 1.1, z1 - 0.6, dx + 1.1, z1 + 0.75, G - 0.2, 0.55, b.roof, false, b.wall);
+    m.tube(x1 - 0.7, H, z0 + 0.6, H + 3, 0.26, 0.2, [0.75, 0.66, 0.57], 9); sign(G - 0.66, z1 + 0.82, 0.5); step();
   } else if (b.kind === 'shrine') {
     m.roof(x0 - 0.5, z0 - 0.4, x1 + 0.5, z1 + 0.55, H, 1.5, b.roof, false, b.wall); step(); m.box(dx - 0.4, 0, z1 + 0.35, dx + 0.4, 0.4, z1 + 0.6, [0.5, 0.33, 0.22]);
     const z = b.y + b.h + 1.1, r = [0.83, 0.27, 0.17];
@@ -133,6 +130,19 @@ function addBuilding(m, b, uv) {
     if (b.id === 'school') { m.box(dx - 0.75, H, z1 - 0.9, dx + 0.75, H + 1.1, z1 + 0.02, rgb(b.wall)); m.roof(dx - 0.9, z1 - 1.05, dx + 0.9, z1 + 0.17, H + 1.1, 0.6, b.roof, true, b.wall); m.tube(dx, H + 0.55, z1 + 0.02, H + 0.56, 0.01, 0.01, ONE, 4); m.box(dx - 0.28, H + 0.27, z1 + 0.02, dx + 0.28, H + 0.83, z1 + 0.05, [1, 1, 0.97], true); m.box(dx - 0.02, H + 0.53, z1 + 0.05, dx + 0.02, H + 0.76, z1 + 0.07, [0.2, 0.2, 0.3]); m.box(dx, H + 0.53, z1 + 0.05, dx + 0.16, H + 0.57, z1 + 0.07, [0.2, 0.2, 0.3]); }
   }
 }
+// 育った建物のかざり：のぼり（1〜）・屋上の庭（3〜）・夜に光るふち（4）。工事中は足場をかける
+function addGrown(m, b) {
+  const x0 = b.x + WALL_IN, x1 = b.x + b.w - WALL_IN, z0 = b.y + WALL_IN, z1 = b.y + b.h - WALL_IN, H = b.tall, dx = doorOf(b).x + 0.5, up = b.up, flatTop = up >= 3 || b.kind === 'tower' || b.kind === 'hall' || b.kind === 'shop' && up >= 2;
+  if (b.work) {
+    const c = [0.93, 0.72, 0.26], s = [0.78, 0.82, 0.87], a = 0.3; for (let x = x0 - a, n = Math.round((x1 - x0) / 1.1), i = 0; i <= n; i++) { const X = x + (x1 - x0 + a * 2 - 0.06) * i / n; m.box(X, 0, z1 + a, X + 0.06, H + 0.7, z1 + a + 0.06, s); m.box(X, 0, z0 - a, X + 0.06, H + 0.7, z0 - a + 0.06, s); }
+    for (let y = 0.95; y < H + 0.7; y += 0.95) { m.box(x0 - a, y, z1 + a - 0.02, x1 + a, y + 0.05, z1 + a + 0.08, c); m.box(x0 - a, y, z0 - a, x1 + a, y + 0.05, z0 - a + 0.08, c); [x0 - a, x1 + a - 0.06].forEach(X => m.box(X, y, z0 - a, X + 0.06, y + 0.05, z1 + a, c)); }
+  }
+  if (!up) return;
+  if (b.kind === 'shop' || b.kind === 'sento') [-1, 1].forEach(s => { const X = dx + s * Math.min(1.15, b.w / 2 - 0.35), c = rgb(b.roof, 1.1); m.box(X - 0.015, 0, z1 + 0.55, X + 0.015, 1.25, z1 + 0.58, [0.9, 0.91, 0.93]); m.box(X, 0.4, z1 + 0.555, X + s * 0.26, 1.2, z1 + 0.575, c); });
+  if (b.kind === 'shrine') for (let i = 0; i < up; i++) [-1, 1].forEach(s => { const X = dx + s * (0.95 + i * 0.36), Z = z1 + 0.42; m.box(X - 0.05, 0, Z - 0.05, X + 0.05, 0.42, Z + 0.05, [0.62, 0.63, 0.65]); m.box(X - 0.1, 0.42, Z - 0.1, X + 0.1, 0.62, Z + 0.1, [1, 0.9, 0.66], true); m.box(X - 0.14, 0.62, Z - 0.14, X + 0.14, 0.68, Z + 0.14, [0.5, 0.52, 0.55]); });
+  if (flatTop && up >= 3) { const n = Math.max(2, Math.round(b.w * 0.7)); m.box(x0 + 0.25, H + 0.01, z1 - 0.75, x1 - 0.25, H + 0.06, z1 - 0.2, [0.45, 0.72, 0.26]); for (let i = 0; i < n; i++) { const X = x0 + 0.5 + (x1 - x0 - 1) * i / (n - 1); m.ball(X, H + 0.36, z1 - 0.47, 0.24, 0.26, 0.22, i % 2 ? [0.3, 0.62, 0.18] : [0.42, 0.74, 0.22], 7, 5); } }
+  if (up >= UP_MAX) { const n = Math.round((x1 - x0) / 0.42), y = flatTop ? H + 0.26 : H - 0.16, z = flatTop ? z1 + 0.02 : z1 + 0.3; for (let i = 0; i <= n; i++) { const X = x0 + (x1 - x0) * i / n; m.box(X - 0.045, y, z, X + 0.045, y + 0.09, z + 0.09, [1, 0.86, 0.45], true); } if (flatTop) { m.tube(dx, H, (z0 + z1) / 2, H + 1.1, 0.04, 0.03, [0.86, 0.7, 0.3], 6); m.ball(dx, H + 1.2, (z0 + z1) / 2, 0.16, 0.16, 0.16, [1, 0.82, 0.32], 8, 6); } }
+}
 function addTree(m, x, z, seed, round, cherry, low) {
   const s = 0.88 + rnd(seed, 5) * 0.35, g1 = cherry ? [0.95, 0.62, 0.74] : [0.24, 0.56, 0.12], g2 = cherry ? [1, 0.78, 0.86] : [0.42, 0.74, 0.18], g3 = cherry ? [1, 0.88, 0.93] : [0.56, 0.84, 0.26];
   m.tube(x, 0, z, 0.6 * s, 0.12, 0.09, [0.52, 0.35, 0.23], 6);
@@ -147,7 +157,7 @@ function addLamps(m, list) {
 function makeTownMesh(uv) {
   const m = new Mesh(), f = new Mesh();   // m = 影を落とすもの / f = 地面にはりつくもの（川・線路）
   BUILDINGS.forEach(b => {
-    if (built(b)) return addBuilding(m, b, uv);
+    if (built(b)) { addBuilding(m, b, uv); return addGrown(m, b); }
     const x = b.x + b.w / 2, z = b.y + b.h - 0.6; [-0.5, 0.5].forEach(o => m.box(x + o - 0.05, 0, z - 0.05, x + o + 0.05, 0.75, z + 0.05, [0.52, 0.35, 0.23]));
     m.box(x - 0.7, 0.35, z + 0.03, x + 0.7, 0.8, z + 0.1, [1, 0.97, 0.9]); [0.48, 0.6].forEach(y => m.box(x - 0.5, y, z + 0.1, x + 0.5, y + 0.05, z + 0.11, [0.6, 0.5, 0.4]));
   });

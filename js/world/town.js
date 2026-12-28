@@ -7,7 +7,7 @@ let solid = [];
 
 function rebuildSolid() {
   if (scene === 'office') { solid = Array.from({ length: MAP_H }, (_, y) => Array.from({ length: MAP_W }, (_, x) => officeSolid(x, y))); }
-  if (scene === 'city') { solid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false)); CITY_TREES.concat(FOUNTAIN).forEach(([x, y]) => { solid[y][x] = true; }); }
+  if (scene === 'city') { solid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false)); cityTrees().concat(FOUNTAIN).forEach(([x, y]) => { solid[y][x] = true; }); }
   if (scene === 'office') { OFFICE.filter(b => b.id !== 'board').forEach(b => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true; }); return; }
   if (scene === 'town') {
   solid = Array.from({ length: MAP_H }, (_, y) => Array(MAP_W).fill(false).map((_, x) => isWater(x, y) || y >= MAP_H - 1));

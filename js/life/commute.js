@@ -1,7 +1,7 @@
 // 場面の移動：電車、ビルの案内板、エレベーター
 const SIZE = { town: [TOWN_W, TOWN_H], city: [CITY_W, CITY_H], office: [24, 16] };
 OFFICE = FLOORS[2].at;
-function setScene(id) { scene = id; if (id === 'office') useFloor(); [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
+function setScene(id) { scene = id; if (id === 'office') useFloor(); shapeTown(); [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
 // 暗転してから場面を入れかえる
 function goScene(id, tile, then) {
   closeSheet(); sheetOpen = true; $('fade').classList.add('on');
@@ -89,8 +89,13 @@ function useElevator() {
   sheet('エレベーター', S.visit != null ? 'まだ面接が終わっていない。帰ってしまう？' : busy && !lunch ? 'まだ仕事が残っている。外の空気を吸いにいく？' : lunch ? 'お昼休み。外で食べる？ 13:00までにもどろう。' : 'おつかれさまでした。', [{ label: '1階へおりる', main: 1, on: () => { S.t += 2; const d = doorOf(officeCo().bld); S.visit = S.leaving = null; goScene('city', d); } }, { label: 'もどる', on: closeSheet }]);
 }
 function enterHall() {
-  const lv = townLv(), rows = BUILDINGS.filter(b => b.lv > 1).sort((a, b) => a.lv - b.lv).map(b => [b.name, b.lv <= lv ? 'できました' : 'レベル' + b.lv + 'で建つ']);
-  sheet('みなと町役場', '壁に「町のこれから」が貼ってある。\n' + (lv < TOWN_LEVELS.length ? 'つぎの発展まで、にぎわいあと ' + (TOWN_LEVELS[lv] - S.town) : '町は大きく育ちました'), (hunting() ? [{ label: '模擬面接をする', note: S.visited.mock ? '今日はもうやった' : '話す力アップ\n60分 / 体力-7', main: 1, off: !!S.visited.mock || S.sta < 7, on: mockInterview }] : []).concat(S.elders.length ? { label: '歴代の記録', note: S.elders.length + '人', on: () => album(enterHall) } : [], { label: 'もどる', main: hunting() ? 0 : 1, on: closeSheet }), listBox(rows));
+  const lv = townLv(), rows = BUILDINGS.filter(b => b.lv > lv).sort((a, b) => a.lv - b.lv).map(b => [b.name, 'レベル' + b.lv + 'で建つ']), o = [], info = [['町のレベル', lv + '（つぎまで あと' + townNext() + '）'], ['人口', people4().toLocaleString('ja-JP') + '人']];
+  if (gaveTitle()) info.push(['あなたの呼ばれ方', gaveTitle()]);
+  if (hunting()) o.push({ label: '模擬面接をする', note: S.visited.mock ? '今日はもうやった' : '話す力アップ\n60分 / 体力-7', main: 1, off: !!S.visited.mock || S.sta < 7, on: mockInterview });
+  if (canGive()) o.push({ label: '建物を大きくする', note: Object.keys(S.build).length ? '工事中 ' + Object.keys(S.build).length + 'けん' : '好きな建物に、お金を出す', main: 1, on: growList });
+  if (S.elders.length) o.push({ label: '歴代の記録', note: S.elders.length + '人', on: () => album(enterHall) });
+  sheet('みなと町役場', '壁に「町のこれから」が貼ってある。\n' + (rows.length ? '町がにぎわうと、空き地に新しい建物ができます。' + (lv >= TOWN_LEVELS.length ? 'いまある建物も、レベルが上がるたびに大きくなります。' : '') : 'これからは、レベルが上がるたびに、いまある建物が大きくなります。よく行く場所ほど、早く育ちます。'), o.concat({ label: 'もどる', main: o.some(x => x.main) ? 0 : 1, on: closeSheet }), listBox(info.concat(rows)));
 }
 const ACTS = { home: () => enterHome(), furn: b => enterFurniture(b), cityhall: enterHall, cstation: enterCityStation, elev: useElevator, desk: () => atSpot('desk'), meet: () => atSpot('meet'), board: () => atSpot('board'), server: () => atSpot('server') };
 CITY.filter(b => b.rooms).forEach(b => { ACTS[b.id] = enterBuilding; });
+byId('cown').co = []; ACTS.cown = b => b.co.length ? enterBuilding(b) : toast('自社ビルを建てています。できあがりまで、あと' + Math.max(1, S.biz.site.d - S.day) + '日');

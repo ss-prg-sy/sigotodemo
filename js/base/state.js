@@ -10,6 +10,7 @@ function newState() {
     biz: null, apl: null, did: [], role: 'dev', roleDay: 1, sk: {}, move: null, proj: null,
     home: 'apart', loan: null, car: null, carAt: 'home', owe: 0, drank: 0,
     cv: null, sal: 1, coDay: 1, hist: [], rec: { rel: 0, clean: 0, saved: 0 }, ch: { apps: {}, scouts: [], plan: null }, kept: 0, off: 0, elders: [], gone: [], lore: 0, gift: null, batonSaid: 0,
+    up: {}, fund: {}, build: {}, fav: {}, grown: TOWN_LEVELS.length, gave: 0,
     // いまの主人公。世代交代のときは、ここを同僚や後輩（office.js の STAFF）に入れかえる。町・友だち・会社はそのまま残る
     gen: 1, hero: { name: 'あなた', c: '#39466b', hair: '#33272a' } };
 }
@@ -41,7 +42,11 @@ const has = id => S.items.includes(id);
 
 function levelOf(value, steps) { let n = 0; steps.forEach((s, i) => { if (value >= s) n = i; }); return n; }
 const rankIdx = () => levelOf(S.exp, RANKS.map(r => r.exp));
-const townLv = () => levelOf(S ? S.town : 0, TOWN_LEVELS) + 1;
+// 町のレベル。9からは終わりがない（1つ上がるのにいる「にぎわい」は、160から少しずつふえて400まで）
+function levelNeed(n) { let v = TOWN_LEVELS[Math.min(n, TOWN_LEVELS.length) - 1]; for (let i = TOWN_LEVELS.length + 1; i <= n; i++) v += Math.min(400, 160 + 12 * (i - TOWN_LEVELS.length - 1)); return v; }
+let lvMemo = [null, 1];
+function townLv() { const t = S ? S.town : 0; if (t !== lvMemo[0]) { let n = levelOf(t, TOWN_LEVELS) + 1; if (n === TOWN_LEVELS.length) while (t >= levelNeed(n + 1)) n++; lvMemo = [t, n]; } return lvMemo[1]; }
+const townNext = () => Math.ceil(levelNeed(townLv() + 1) - S.town);
 
 function addSta(n) { S.sta = clamp(S.sta + n, 0, 100); }
 function addMood(n) { S.mood = clamp(S.mood + n, 0, 100); }

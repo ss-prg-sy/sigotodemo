@@ -53,12 +53,13 @@ function paintWall(c, l, b, w, h, front) {
     for (let i = 0; i < n; i++) { const x = 0.15 + i * cw; if (Math.abs(x + cw / 2 - dx) > 1.15) win(c, l, x + 0.1, h - 0.85, cw - 0.2, 0.5); }
     rr(c, dx - 0.72, h - 0.86, 1.44, 0.86, 0.04, dark); win(c, l, dx - 0.6, h - 0.74, 0.55, 0.7); win(c, l, dx + 0.05, h - 0.74, 0.55, 0.7);
   } else if (k === 'apart') {
-    if (!front) { win(c, l, w / 2 - 0.3, 0.45, 0.6, 0.5); win(c, l, w / 2 - 0.3, h - 0.95, 0.6, 0.5); return; }
-    for (let i = 0; i < 4; i++) win(c, l, 0.25 + i * 1.13, 0.35, 0.75, 0.5);
+    if (!front) { for (let y = 0.45; y < h - 1.8; y += 1) win(c, l, w / 2 - 0.3, y, 0.6, 0.5); win(c, l, w / 2 - 0.3, h - 0.95, 0.6, 0.5); return; }
+    for (let y = 0.35; y < h - 1.9 || y < 0.4; y += 1) for (let i = 0; i < 4; i++) win(c, l, 0.25 + i * 1.13, y, 0.75, 0.5);
     win(c, l, 0.25, h - 0.92, 0.75, 0.5); win(c, l, 1.28, h - 0.92, 0.6, 0.5); win(c, l, 3.6, h - 0.92, 0.75, 0.5);
     rr(c, dx - 0.34, h - 0.86, 0.68, 0.86, 0.04, '#7a4a34'); rr(c, dx - 0.26, h - 0.78, 0.52, 0.3, 0.03, '#9b6446'); c.fillStyle = '#f0d27a'; c.beginPath(); c.arc(dx + 0.22, h - 0.38, 0.045, 0, 7); c.fill();
   } else if (k === 'house' || k === 'shrine') {
-    if (!front) { win(c, l, w / 2 - 0.35, 0.42, 0.7, 0.5); return; }
+    if (k === 'house' && b.up) for (let y = h - 1.95; y > 0.1; y -= 0.9) for (const x of front ? [0.22, w / 2 - 0.31, w - 0.84] : [w / 2 - 0.35]) { win(c, l, x, y, 0.62, 0.5); if (front && b.up >= 3) rr(c, x - 0.08, y + 0.5, 0.78, 0.14, 0.02, shade(b.wall, 0.82)); }
+    if (!front) { win(c, l, w / 2 - 0.35, b.up ? h - 0.95 : 0.42, 0.7, 0.5); return; }
     if (k === 'shrine') {
       for (let i = 0; i < 8; i++) { c.fillStyle = '#8a4a35'; c.fillRect(i * w / 7.6, 0, 0.1, h); }
       rr(c, dx - 0.6, 0.3, 1.2, h - 0.3, 0.02, '#5f3a2a'); rr(l, dx - 0.5, 0.4, 1, h - 0.6, 0.02, '#ffcf80'); return;
@@ -66,6 +67,7 @@ function paintWall(c, l, b, w, h, front) {
     rr(c, dx - 0.3, h - 0.84, 0.6, 0.84, 0.04, '#8a5a3c'); rr(c, dx - 0.2, h - 0.74, 0.4, 0.26, 0.03, '#c9e0e6'); rr(l, dx - 0.2, h - 0.74, 0.4, 0.26, 0.03, '#ffd98a');
     win(c, l, 0.22, h - 0.98, 0.62, 0.52); win(c, l, w - 0.84, h - 0.98, 0.62, 0.52);
   } else {
+    if (b.up) { const n = Math.max(2, Math.round(w / 0.95)), cw = (w - 0.3) / n; for (let y = h - (b.tall0 || h) - 0.72; y > 0.1; y -= 0.95) for (let i = 0; i < n; i++) win(c, l, 0.15 + i * cw + 0.1, y, cw - 0.2, 0.55, rnd(i + b.x, y) > 0.2, b.up >= 3); }
     if (!front) { win(c, l, 0.4, h - 1.05, w - 0.8, 0.5); return; }
     const lw = dx - 0.95;
     win(c, l, 0.2, h - 0.84, Math.max(0.3, lw), 0.62, true, true); win(c, l, dx + 0.6, h - 0.84, Math.max(0.3, w - dx - 0.8), 0.62, true, true);

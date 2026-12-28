@@ -14,6 +14,7 @@ const CITY = [
   { id: 'cbook', name: '大型書店 本の海', x: 19, y: 10, kind: 'shop', wall: '#eef0ea', roof: '#a0483c', open: [10, 22] },
   { id: 'yakitori', name: '焼き鳥 けむり屋', x: 0, y: 18, kind: 'shop', wall: '#d2a877', roof: '#8f3126', open: [17, 24] },
   { id: 'ramen', name: 'らーめん 湯気', x: 3, y: 18, kind: 'shop', wall: '#f3e3c4', roof: '#c9502c', open: [11, 24] },
+  { id: 'cown', name: '自社ビル', x: 16, y: 17, w: 5, h: 4, kind: 'tower', tall: 5.6, wall: '#e8eef4', roof: '#1f66c1', rooms: 0, glass: 1, ant: 1.6, lv: 1e9 },       // 自社ビル。起業して建てるまでは広場（biz.js の syncBiz が lv を変える）
 ].map(b => Object.assign({ w: 3, h: 3, lv: 1, sign: b.name, tall: 1.8, verb: b.kind === 'tower' ? 'ビルに入る' : b.kind === 'hall' ? '駅に入る' : '店に入る' }, b));
 { // 会社をビルの階にわりふる
   const rest = COMPANIES.map(c => c.id).filter(i => i !== MY_FIRST); let k = 0;
@@ -24,6 +25,7 @@ const CITY = [
 const CITY_ROAD_X = [6, 14, 22], CITY_ROAD_Y = [6, 14, 22];
 const CITY_TREES = [[8, 8], [13, 8], [8, 13], [13, 13], [0, 8], [3, 8], [5, 8], [16, 8], [19, 8], [21, 8], [16, 17], [18, 17], [20, 17], [17, 19], [19, 19], [21, 19], [16, 21], [21, 21], [29, 9], [29, 12], [29, 17], [29, 20], [24, 24], [2, 24], [18, 24]];
 const CITY_LAMPS = [[5, 5], [8, 5], [13, 5], [16, 5], [21, 5], [24, 5], [5, 13], [16, 13], [21, 13], [24, 13], [5, 21], [8, 21], [13, 21], [18, 21], [24, 21], [10, 13], [10, 8]];
+const cityTrees = () => { const o = byId('cown'); return CITY_TREES.filter(([x, y]) => !(built(o) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)); };
 const FOUNTAIN = [[10, 10], [11, 10], [10, 11], [11, 11]];
 
 function paintCity(c, l) {
@@ -36,8 +38,8 @@ function paintCity(c, l) {
 }
 function makeCityMesh(uv) {
   const m = new Mesh(), f = new Mesh(), stone = [0.78, 0.75, 0.7];
-  CITY.forEach(b => addBuilding(m, b, uv));
-  CITY_TREES.forEach(([x, y], i) => { m.box(x + 0.14, 0, y + 0.14, x + 0.86, 0.16, y + 0.86, [0.66, 0.62, 0.57]); addTree(m, x + 0.5, y + 0.5, i * 3 + 1, true); });
+  CITY.filter(built).forEach(b => { addBuilding(m, b, uv); if (b.work) addGrown(m, b); });
+  cityTrees().forEach(([x, y], i) => { m.box(x + 0.14, 0, y + 0.14, x + 0.86, 0.16, y + 0.86, [0.66, 0.62, 0.57]); addTree(m, x + 0.5, y + 0.5, i * 3 + 1, true); });
   addLamps(m, CITY_LAMPS);
   // 噴水
   m.tube(11, 0, 11, 0.32, 1.02, 0.98, stone, 16); m.tube(11, 0.32, 11, 0.33, 0.86, 0.86, [0.5, 0.76, 0.88], 16); m.tube(11, 0.3, 11, 0.95, 0.16, 0.12, stone, 8); m.tube(11, 0.95, 11, 1.02, 0.45, 0.4, stone, 12); m.tube(11, 1, 11, 1.5, 0.05, 0.12, [0.78, 0.9, 0.96], 7);

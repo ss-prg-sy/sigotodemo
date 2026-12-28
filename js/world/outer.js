@@ -94,11 +94,11 @@ function makeOuterMesh(uv, city) {
     // 区画
     for (let j = 0; j < 7; j++) for (let i = -2; i < 10; i++) fillLot(m, f, uv, i * 8, -10 - j * 8, 6, 6, 'high', ++seed);
     for (let i = 4; i < 10; i++) { [0, 8, 16, 24, 33, 41].forEach((z, r) => fillLot(m, f, uv, i * 8, z, 6, 6, r < 2 && i > 5 ? 'high' : 'low', ++seed)); roadX(i * 8 + 6, -3, 29); roadX(i * 8 + 6, 34, 66); }
-    [51, 59].forEach(z => { for (let i = 0; i < 9; i++) fillLot(m, f, uv, i * 8, z, 6, 6, 'low', ++seed); });
-    roadX(30, 0, 29); roadX(30, 34, 66); [6, 14, 22, 39].forEach(z => { roadZ(z, 32, E); [30, 38, 46].forEach(x => cross(x, z)); }); [49, 57].forEach(z => { roadZ(z, -2, E); [6, 14, 22, 30, 38].forEach(x => cross(x, z)); }); for (let j = 0; j < 6; j++) roadZ(-12 - j * 8, -17, E); for (let i = -1; i < 9; i++) roadX(i * 8 - 2, -60, -4);
+    [51, 59].forEach(z => { for (let i = 0; i < 9; i++) { ++seed; if (z > 51 || i > 3) fillLot(m, f, uv, i * 8, z, 6, 6, 'low', seed); } });       // z=51 の左4つは、歩ける町の中
+    roadX(30, 0, 29); roadX(30, 34, 66); [6, 14, 22, 39].forEach(z => { roadZ(z, 32, E); [30, 38, 46].forEach(x => cross(x, z)); }); [49, 57].forEach(z => { roadZ(z, z < 57 ? 32 : -2, E); (z < 57 ? [30, 38] : [6, 14, 22, 30, 38]).forEach(x => cross(x, z)); }); for (let j = 0; j < 6; j++) roadZ(-12 - j * 8, -17, E); for (let i = -1; i < 9; i++) roadX(i * 8 - 2, -60, -4);
     // 橋と、川ぞいの桜
     [30, 46, 62].forEach(x => { f.box(x, -0.3, 29.9, x + 2, -0.02, 33.1, ASPH); [x - 0.2, x + 2].forEach(X => m.box(X, -0.25, 29.7, X + 0.2, 0.36, 33.3, CONC)); }); for (let x = 33.2; x < 76; x += 1.7) if (Math.abs(x - 47) > 1.8 && Math.abs(x - 63) > 1.8) { addTree(m, x, 33.55, x * 2, true, true, true); if (rnd(x, 2) > 0.3) addTree(m, x, 29.5, x * 5, true, false, true); }
-    [[36, 6.66], [43, 15.36], [52, 14.66], [35, 23.36], [41, 39.66], [30.66, 9], [38.66, 18], [12, 49.66], [20, 50.36], [27, 49.66], [4, 50.36], [38.6, 43], [57, 22.66]].forEach(([x, z], i) => parked(x, z, [5, 6, 11].includes(i), i));
+    [[36, 6.66], [43, 15.36], [52, 14.66], [35, 23.36], [41, 39.66], [30.66, 9], [38.66, 18], [38.6, 43], [57, 22.66]].forEach(([x, z], i) => parked(x, z, [5, 6, 7].includes(i), i));
     // 港
     f.box(-27, -1.2, 4, -3, 0, 17, [0.8, 0.81, 0.81]); flat(-26, 14, -3, 16, 0.01, ASPH); [[-9.5, 4.8, 4.6, 3.2], [-15, 4.8, 4.4, 2.8]].forEach(([x, z, a, b], i) => { addBlock(m, uv, x, z, a, b, 1.7, i ? 5 : 0, i); }); addBlock(m, uv, -8.5, 9.4, 3, 2.6, 2.8, 0, 9);
     addContainers(m, -25.5, 5, 5, 4, 1); addContainers(m, -25.5, 9.2, 5, 4, 7); addContainers(m, -15, 9.4, 3, 3, 3); addCrane(m, -23, 15); addCrane(m, -15.5, 15); addShip(m, -26, 18.4);
