@@ -188,3 +188,4 @@ body:has(#back:not([hidden])) #toast{top:calc(8px + env(safe-area-inset-top))}
 #sheet .stage:has(.rack){width:min(100%,calc((100vh - 110px)*1.5))}
 #sheet:has(.steps button:nth-child(3)) .steps button{min-height:40px}
 }
+.list div>:first-child:not(:last-child){flex-shrink:0;max-width:62%}

@@ -189,7 +189,7 @@ function leaveWork(before) {
   const r = rankIdx();
   if (r > before) {
     S.log.push(titleNow(r) + 'に昇進した！'); addMood(15);
-    sheet('昇進しました！', '「これからもよろしくね」と部長。\n今日からあなたは ' + titleNow(r) + ' です。', [{ label: 'やった！', main: 1, on: closeSheet }], listBox([['1日のきほん給', yen(dayPay(before)) + ' → ' + yen(dayPay(r))]]));
+    sheet('昇進しました！', '「これからもよろしくね」と部長。\n今日からあなたは ' + titleNow(r) + ' です。' + newHomes(yearPay(myCo(), S.role, S.sal, before)), [{ label: 'やった！', main: 1, on: closeSheet }], listBox([['年収', yearPay(myCo(), S.role, S.sal, before) + '万円 → ' + payNow() + '万円'], ['1日のきほん給', yen(dayPay(before)) + ' → ' + yen(dayPay(r))]]));
   } else closeSheet();
   updateHud();
 }
