@@ -75,7 +75,7 @@ function skipDays(n) {
   skipping = false; save(); morning(); closeSheet(); waiting = stop || [];
   const days = S.day - sum.from, rows = [['いま', S.day + '日目の朝（' + days + '日すぎた）']];
   if (hunting()) rows.push(['実力', sum.self + ' → ' + power()], ['卒業まで', 'あと' + (HUNT_DAYS - S.day) + '日']);
-  else rows.push(['働いた日', sum.work + '日'], ['できばえ', sum.work ? '1日に星 ' + (sum.stars / sum.work).toFixed(1) + 'こ' : '—'], ['経験', '+' + (S.exp - sum.exp)]);
+  else rows.push(['働いた日', sum.work + '日'], ['できばえ', sum.work ? '1日に星 ' + (sum.stars / sum.work).toFixed(1) + 'こ' : '—'], ['経験', '+' + (S.exp - sum.exp)]); if (!hunting() && !S.biz) rows.push(['有休', 'のこり' + S.leave + '日']);
   if (sum.biz && S.biz) rows.push(['社員', sum.biz[1].toLocaleString('ja-JP') + '人 → ' + (S.biz.n + 1).toLocaleString('ja-JP') + '人'], ['会社のお金', bigYen(sum.biz[0]) + ' → ' + bigYen(S.biz.cash)]);
   rows.push(['入ったお金', '+' + yen(sum.got)], ['出たお金', '-' + yen(sum.used)], ['所持金', yen(sum.money) + ' → ' + yen(S.money)]);
   const body = el('div'); body.append(listBox(rows)); body.append(diaryBody(news, sum.from, days));

@@ -4,7 +4,7 @@ const WEEK = ['月', '火', '水', '木', '金', '土', '日'];
 let S = null;
 
 function newState() {
-  return { day: 1, t: 7 * 60, money: 3000, sta: 80, mood: 70, exp: 0, town: 0, leave: 3, rain: false,
+  return { day: 1, t: 7 * 60, money: 3000, sta: 80, mood: 70, exp: 0, town: 0, leave: restFirst(COMPANIES[MY_FIRST]), restRule: 1, rain: false,
     worked: false, food: 0, items: [], visited: {}, talked: {}, friends: {}, log: [], earn: 0, spend: 0,
     company: MY_FIRST, work: null, delay: false, rides: 0, likes: [], phase: 'job', hunt: null, ng: [], homeDay: 0, visit: null, leaving: null, ot: null, rem: null, duty: null, solo: 0, weeks: 0,
     biz: null, apl: null, did: [], role: 'dev', roleDay: 1, sk: {}, move: null, proj: null,
@@ -18,7 +18,10 @@ function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } cat
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
-    return d && d.day ? Object.assign(newState(), d) : null;
+    if (!d || !d.day) return null;
+    // 有休が3日しかなかったころのセーブには、入社した日の分と、これまでの4週ごとの分をたす
+    if (!d.restRule) d.leave = Math.min(REST_MAX, (d.leave || 0) + 7 + Math.floor((d.weeks || 0) / 4));
+    return Object.assign(newState(), d);
   } catch (e) { return null; }
 }
 

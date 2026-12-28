@@ -106,7 +106,7 @@ function enterHome() {
   if (!far) opts.push({ label: '家ですごす', note: '休む・勉強・家事など\nのこり' + homeLeft() + 'つ', on: homeLife });
   if (must) {
     opts.push({ label: far ? '町へ出る' : canRemote() ? '会社へ出かける' : '出かける', main: opts.some(o => o.main) ? 0 : 1, on: closeSheet });
-    if (!far) opts.push({ label: '有休をとって寝る', note: 'のこり' + S.leave + '日', off: S.leave < 1, on: () => sure('有休をとって寝る？', '今日は仕事を休んで、このまま明日の朝になります。\n有休ののこり ' + S.leave + '日 → ' + (S.leave - 1) + '日', '休んで寝る', () => { S.leave--; S.log.push('有休をとって、ゆっくり休んだ'); addMood(12); addSta(15); sleep(false); }) }, { label: '有休をとって出かける', note: '面接や遊びに', off: S.leave < 1, on: () => sure('有休をとって出かける？', '今日は仕事を休みます。\n有休ののこり ' + S.leave + '日 → ' + (S.leave - 1) + '日', '有休をとる', takeOff) });
+    if (!far) opts.push(...restOptions());
   } else {
     opts.push({ label: S.food ? '自炊して寝る' : 'カップめんを食べて寝る', note: S.food ? '体力しっかり回復' : '自炊なら回復アップ', main: !hunting() || S.t >= 18 * 60 || S.visited.self, on: () => S.t < 20 * 60 ? sure('もう寝る？', 'まだ' + clockText(S.t) + 'です。寝ると、明日の朝になります。', '寝る', () => sleep(false)) : sleep(false) });
     opts.push({ label: 'まだ出かける', on: closeSheet });
@@ -133,7 +133,7 @@ function payPerks() {
   if (S.weeks % 4 === 0) add('住宅手当', c.home);
   if (S.weeks % 8 === 0) add('ボーナス', Math.round(dayPay(rankIdx()) * c.bonus * (S.hist.length && tenure() < 28 ? 0.5 : 1)));   // 入ったばかりのときは半分
   let said = ''; const month = S.weeks % 4 === 0;
-  if (month) { monthlyCosts().forEach(([k, v]) => rows.push([k, '-' + yen(v)])); said = payMonth(); }
+  if (month) { monthlyCosts().forEach(([k, v]) => rows.push([k, '-' + yen(v)])); said = payMonth(); const got = S.biz ? 0 : restGain(c, tenure()), was = S.leave; if (got) { S.leave = Math.min(REST_MAX, was + got); rows.push(['有休', S.leave > was ? '+' + (S.leave - was) + '日（のこり' + S.leave + '日）' : REST_MAX + '日（いっぱい）']); } }
   if (!month && !sum) return null;
   if (month) { if (S.weeks % 8 === 0 && c.bonus) addMood(12); rows.push(['のこりのお金', yen(S.money)]); return () => sheet(S.weeks % 8 === 0 && c.bonus ? 'ボーナスと、4週ごとの支払い' : '4週ごとの支払い', said || '家賃などを払いました。', [{ label: 'わかった', main: 1, on: closeSheet }], listBox(rows)); }
   S.log.push(rows.map(r => r[0]).join('と') + 'が入った'); if (rows.some(r => r[0] === 'ボーナス')) addMood(12);

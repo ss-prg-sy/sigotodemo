@@ -82,7 +82,11 @@ const STYLE_BY_NAME = {
 // 待遇。home=住宅手当（4週ごと） / bonus=ボーナス（8週ごと、きほん給の何日ぶんか）
 const PERK_OF = { big: [20000, 10], sier: [0, 2], web: [5000, 4], venture: [0, 0], inhouse: [12000, 6], consul: [10000, 0], game: [0, 4] };
 const PERK_BY_NAME = { 'マルメガネ・ソフト': [6000, 4], 'ヒツジ雲テクニカ': [6000, 5], 'シッポフリ情報技研': [0, 1], 'ドングリ開発工房': [0, 1], 'キンイロコントローラ': [12000, 8] };
-const perkText = c => (c.home ? '住宅手当' + c.home / 10000 + '万円' : '住宅手当なし') + '・' + (c.bonus ? 'ボーナス' + (c.bonus >= 8 ? '多め' : c.bonus >= 4 ? 'あり' : '少し') : 'ボーナスなし');
+// 有休：入社した日にまとめてもらい、そのあとは4週ごとに少しずつふえる（1年＝4週×13回）。長く勤めるほど、安定した会社ほど多い
+const REST_YEAR = [11, 12, 14, 16, 18, 20], REST_MAX = 40;
+const restPlus = c => c.stable >= 5 ? 5 : c.stable >= 4 ? 3 : 0, restFirst = c => 10 + restPlus(c), restYear = (c, y) => REST_YEAR[Math.min(y, REST_YEAR.length - 1)] + restPlus(c);
+function restGain(c, days) { const k = Math.max(0, Math.floor(days / 28)), n = restYear(c, Math.floor(k / 13)), i = k % 13; return Math.ceil(n * (i + 1) / 13) - Math.ceil(n * i / 13); }
+const perkText = c => (c.home ? '住宅手当' + c.home / 10000 + '万円' : '住宅手当なし') + '・' + (c.bonus ? 'ボーナス' + (c.bonus >= 8 ? '多め' : c.bonus >= 4 ? 'あり' : '少し') : 'ボーナスなし') + '・有休' + restFirst(c) + '日';
 COMPANIES.forEach(c => { c.style = STYLE_BY_NAME[c.name] || STYLE_OF[c.type]; [c.home, c.bonus] = PERK_BY_NAME[c.name] || PERK_OF[c.type]; });
 const standRows = c => [['立場（商流）', FLOW[c.flow]], ['担当する工程', PHASE[c.phase]], ['給与のタイプ', WAGE[c.wage]], ['働き方', STYLE[c.style].name], ['待遇', perkText(c)]];
 const WORDS = [
@@ -94,6 +98,7 @@ const WORDS = [
   ['フレックス', '10時から15時に仕事をしていれば、始まりと終わりを自分で決められる。早く始めた日は、早く帰れる。'],
   ['リモート', '家や喫茶店で働ける。通勤がないぶん、体力と時間が残る。サーバー点検の当番の日は出社。'],
   ['待遇', '住宅手当は4週ごと、ボーナスは8週ごとの土曜の朝に入る。大きい会社ほど手厚い。'],
+  ['有休', '休んでも、その日のきほん給がもらえる休み。入社した日にまとめてもらえて、4週ごとに少しずつふえる。40日まで貯まる。'],
   ['年俸制', '残業代はないかわりに、できばえの手当が大きい。'],
 ];
 const MY_FIRST = COMPANIES.findIndex(c => c.name === 'かもめ坂システムズ');

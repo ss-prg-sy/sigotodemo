@@ -146,6 +146,7 @@ function careerNote(tab) {
 }
 function careerNow(body, got, asks) {
   const c = myCo(), up = RANKS[rankIdx() + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['肩書き', (S.biz ? '' : role().name.replace(/（.*/, '') + '・') + titleNow()], ['年収', yearPay(c, S.role, S.sal).toLocaleString('ja-JP') + '万円']], todo = [], next = [['つぎの等級', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
+  if (!S.biz) rows.push(['有休', 'のこり' + S.leave + '日']);
   if (role().proj && S.proj) rows.push(['プロジェクト', projText()]);
   if (S.move) rows.push(['異動願い', moveText()]);
   if (S.ch.plan) rows.push(['転職', COMPANIES[S.ch.plan.c].name + 'へ あと' + (S.ch.plan.day - S.day) + '日']);

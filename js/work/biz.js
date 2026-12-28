@@ -134,7 +134,7 @@ function bizMorning() {
   return Object.assign(() => sheet(say.length > 1 ? '会社の知らせ' : say[0][0], say.length > 1 ? '' : say[0][1], [{ label: '経営を見る', main: 1, on: () => bizHome() }, { label: 'とじる', on: closeSheet }], say.length > 1 ? (() => { const d = el('div'); say.forEach(x => { const p = el('p', 'say'); p.append(el('b', '', x[0]), el('br'), x[1]); d.append(p); }); return d; })() : null), { t: say.map(x => x[0]).join('。'), stop: say.some(x => x[2]) });
 }
 // 会社をはなれて、前の会社にもどる
-function endBiz() { const w = S.biz.back; S.hist.push({ c: -1, n: S.biz.name, d: tenure(), role: 'ceo' }); S.biz = null; Object.assign(S, { company: w.c, role: w.role, sal: w.sal, roleDay: S.day, coDay: S.day, proj: null, ot: null, rem: null, duty: null, solo: 0, carAt: 'home' }); syncBiz(); updateHud(); }
+function endBiz() { const w = S.biz.back; S.hist.push({ c: -1, n: S.biz.name, d: tenure(), role: 'ceo' }); S.biz = null; Object.assign(S, { leave: Math.max(S.leave, restFirst(COMPANIES[w.c])), company: w.c, role: w.role, sal: w.sal, roleDay: S.day, coDay: S.day, proj: null, ot: null, rem: null, duty: null, solo: 0, carAt: 'home' }); syncBiz(); updateHud(); }
 
 // ---- 人・オフィス・お金 ----
 const hireMax = b => Math.max(2, Math.ceil(b.n * 0.2 * payOf(b).hire * styleOf(b).hire)), hireLeft = b => Math.max(0, Math.min(hireMax(b) - (b.hired && b.hired.w === weekNo() ? b.hired.n : 0), FLOOR_CAP[b.off] - b.n - 1));
