@@ -23,7 +23,7 @@ function drawStill(cvs, w, h, parts, see, opt) {
 }
 const lookMesh = p => { if (!people.has(p)) people.set(p, upload(makePersonMesh(p))); return people.get(p); };
 // 人ひとりぶん（足つき）
-function bodyParts(p, x, y, z, yaw, k) { const o = [{ o: lookMesh(p), M: place(x, y, z, yaw, k) }]; if (!p.cat) [-0.085, 0.085].forEach(a => o.push({ o: legs, M: place(x, y, z, yaw, k, a, 0.2, 0) })); return o; }
+function bodyParts(p, x, y, z, yaw, k) { const o = [{ o: lookMesh(p), M: place(x, y, z, yaw, k) }]; if (!p.cat) [-0.085, 0.085].forEach(a => o.push({ o: legsOf(p), M: place(x, y, z, yaw, k, a, 0.2, 0) })); return o; }
 
 // ---- 自分の部屋：買った家具がふえていく ----
 function drawRoom(cvs) {
@@ -55,7 +55,7 @@ function drawRoom(cvs) {
   if (big && has('sofa')) { B(3, 0, 2.35, 0.9, 0.3, 1.9, navy); B(3.7, 0.3, 2.35, 0.28, 0.45, 1.9, navy); [2.3, 4.1].forEach(z => B(2.98, 0, z, 1, 0.48, 0.2, [0.16, 0.28, 0.49])); [2.54, 3.33].forEach(z => B(3.02, 0.3, z, 0.66, 0.12, 0.76, [0.3, 0.45, 0.7])); }
   if (has('plant')) { const x = big ? 6.5 : 4.5, z = 0.6; m.tube(x, 0, z, 0.36, 0.17, 0.23, white, 12); [[0, 0.95, 0], [0.2, 0.75, 0.08], [-0.2, 0.78, 0.04], [0.04, 0.72, 0.2]].forEach(([a, h, b], i) => m.ball(x + a, h, z + b, 0.19, 0.33, 0.19, i % 2 ? [0.3, 0.62, 0.18] : [0.42, 0.74, 0.22], 9, 6)); }
   const hx = big ? 4.75 : 3.45, hz = big ? 2.7 : 2.1, yaw = 0.62, pitch = 0.52, back = 1.5;
-  drawStill(cvs, 880, 560, [{ o: m }].concat(bodyParts(ME, hx, 0, hz, 0.45, 1.25)), { x: W / 2 - Math.sin(yaw) * back + 0.1, z: D / 2 - Math.cos(yaw) * back, yaw, pitch, dist: big ? 14.6 : 12 }, { night, amb: [0.8, 0.82, 0.86], sunc: [0.34, 0.31, 0.26], tint: night ? [1, 0.93, 0.84] : ONE, bg: night ? [0.13, 0.19, 0.36] : [0.8, 0.9, 0.98] });
+  drawStill(cvs, 880, 560, [{ o: m }].concat(bodyParts(LOOKS.room, hx, 0, hz, 0.45, 1.25)), { x: W / 2 - Math.sin(yaw) * back + 0.1, z: D / 2 - Math.cos(yaw) * back, yaw, pitch, dist: big ? 14.6 : 12 }, { night, amb: [0.8, 0.82, 0.86], sunc: [0.34, 0.31, 0.26], tint: night ? [1, 0.93, 0.84] : ONE, bg: night ? [0.13, 0.19, 0.36] : [0.8, 0.9, 0.98] });
 }
 // ---- 車のカタログ写真 ----
 function carPicture(k, col) {

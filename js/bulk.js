@@ -1,7 +1,7 @@
 // まとめて応募：会社の一覧にしるしをつけて、いっきに応募する（就活はエントリーだけ。ESは別のやることとして書く）
 const BULK_MAX = 10;
 function bulkList() {
-  const free = c => { const a = hunting() ? S.hunt.apps[c.id] : chOf(c); return !a || a.st === 'no' && S.day >= a.day + (hunting() ? 3 : 14); };
+  const free = c => { const a = hunting() ? S.hunt.apps[c.id] : chOf(c); return !a || !hunting() && a.st === 'no' && S.day >= a.day + 14; };
   const ok = hunting() ? canApply : c => canCh(c) && !S.ch.scouts.some(s => s.c === c.id);      // スカウトは、返事をしたほうが有利なので出さない
   const star = c => S.likes.includes(c.id) ? 1 : 0;
   return COMPANIES.filter(c => free(c) && ok(c)).sort((a, b) => star(b) - star(a) || (hunting() ? a.need - b.need : b.pay - a.pay));

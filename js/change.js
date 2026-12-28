@@ -16,7 +16,7 @@ function rolesFor(c) {
 const upperStars = () => ['order', 'talk', 'assign', 'estimate', 'steer', 'pitch'].reduce((a, k) => a + sk(k), 0);
 const skillFit = c => Math.min(6, (c.phase === 'up' || c.phase === 'high' ? upperStars() : allStars()) / 12);
 const chScore = (c, a, n) => n + clamp((fitOf(c) - 1) * 40, -20, 6) + cvPt() * 2 + skillFit(c) + (a.scout ? 5 : 0) - (a.role === S.role ? 0 : 5) - (tenure() < 28 ? 8 : 0);
-const canCh = c => c !== myCo() && fitOf(c) >= 0.72 && rolesFor(c).length > 0;
+const canCh = c => c !== myCo() && !isNg(c) && fitOf(c) >= 0.72 && rolesFor(c).length > 0;
 const dayPayAt = (c, k, sal) => dayPayOf(c, k, sal, rankIdx());
 const chOf = c => S.ch.apps[c.id], chOpen = () => Object.keys(S.ch.apps).map(i => COMPANIES[i]);
 const chLast = c => chOf(c).st === 'iv2';
@@ -31,6 +31,7 @@ function chState(c) {
   if (c === myCo()) return '在籍中';
   if (S.ch.plan) return S.ch.plan.c === c.id ? '入社まであと' + (S.ch.plan.day - S.day) + '日' : '—';
   const a = chOf(c);
+  if (isNg(c)) return 'お見送り（もう応募できない）';
   if (!a || a.st === 'no' && S.day >= a.day + 14) return !rolesFor(c).length ? '募集がない' : S.ch.scouts.some(s => s.c === c.id) ? 'スカウトあり' : fitOf(c) >= 1 ? '十分ねらえる' : canCh(c) ? '背のびすれば届く' : 'まだ遠い';
   return { doc: '書類の結果待ち', iv1: IV_NAMES[ivNo(a)] + 'へ', iv2: '最終面接へ', wait: '面接の結果待ち', offer: '内定（返事まであと' + (a.day + CH_LIMIT - S.day) + '日）', no: 'お見送り' }[a.st];
 }
@@ -68,7 +69,7 @@ function chHome() {
     opts.push({ label: 'いま応募できる会社', note: COMPANIES.filter(canCh).length + '社', on: () => chList('open') });
     Object.keys(CO_TYPES).forEach(k => opts.push({ label: CO_TYPES[k].name, note: COMPANIES.filter(c => c.type === k && canCh(c)).length + '/' + COMPANIES.filter(c => c.type === k).length + '社', on: () => chList(k) }));
   }
-  sheet('転職サイト', S.cv ? (tenure() < 28 ? '入社して4週間たたないうちは、「すぐ辞めるかも」と心配されて、少し不利です。' : '最終より前の面接はオンライン。最終面接は、仕事のあとか有休の日に会社へ行きます。') : 'まずは職務経歴書から。これまでの仕事を、書き出してみよう。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() }), S.cv ? cvBody() : null); setFree('わが家', enterHome);
+  sheet('転職サイト', S.cv ? (tenure() < 28 ? '入社して4週間たたないうちは、「すぐ辞めるかも」と心配されて、少し不利です。' : '最終より前の面接はオンライン。最終面接は、仕事のあとか有休の日に会社へ行きます。') + '\n一度落ちた会社には、もう応募できません。' : 'まずは職務経歴書から。これまでの仕事を、書き出してみよう。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() }), S.cv ? cvBody() : null); setFree('わが家', enterHome);
 }
 function chList(k) {
   const list = (k === 'scout' ? S.ch.scouts.map(s => COMPANIES[s.c]) : COMPANIES.filter(c => k === 'open' ? canCh(c) : c.type === k)).sort((a, b) => b.pay - a.pay);
@@ -86,7 +87,7 @@ function chOptions(c, b) {
   const a = chOf(c), sc = S.ch.scouts.find(s => s.c === c.id), opts = [];
   if (a && a.st === 'offer') return [{ label: '内定の返事をする', note: '年収 ' + yearPay(c, a.role, a.sal) + '万円\n' + ROLES[a.role].name.replace(/（.*/, ''), main: 1, on: () => chOffer(c) }];
   if (chIv(c)) return [chOnline(c) ? { label: 'オンラインで' + chName(c) + 'を受ける', note: !b.web ? '家のパソコンで' : chTime() ? '50分' : '平日の仕事のあと', main: 1, off: !b.web || !chTime() || S.sta < 8, on: () => chInterview(c, true) } : { label: '受付へ行く（' + chName(c) + '）', note: b.web || b.note ? c.bld.name + ' ' + c.floor + '階で' : chTime() ? c.floor + '階' : '平日の仕事のあと 20:30まで', main: 1, off: !!b.web || !!b.note || !chTime() || S.sta < 8, on: () => visitCompany(c) }];
-  if (a && !(a.st === 'no' && S.day >= a.day + 14)) return [];
+  if (isNg(c) || a && !(a.st === 'no' && S.day >= a.day + 14)) return [];
   if (!b.web) return [];
   if (sc) return [{ label: 'スカウトに返事をする', note: ROLES[sc.role].name.replace(/（.*/, '') + 'として\n書類選考なし', main: 1, on: () => { S.ch.scouts = S.ch.scouts.filter(s => s !== sc); S.ch.apps[c.id] = { st: 'iv1', day: S.day, role: sc.role, scout: 1 }; S.log.push(c.name + 'のスカウトに返事をした'); toast('面接に進みました'); coDetail(c, b); } }];
   rolesFor(c).forEach(k => opts.push({ label: ROLES[k].name.replace(/（.*/, '') + 'で応募する', note: !canCh(c) ? '評価があと' + Math.ceil(Math.max(c.need, 120) * 0.72 - market()) + '必要' : '書類を送る 30分', main: k === S.role, off: !canCh(c) || S.sta < 3, on: () => {
@@ -119,11 +120,11 @@ function chMorning() {
     if (a.st === 'offer' && S.day >= a.day + CH_LIMIT) { a.st = 'no'; a.day = S.day; mails.push([c.name, '返事の期限がすぎて、内定はなくなりました']); return; }
     if (isHoliday() || a.st !== 'doc' && a.st !== 'wait') return;
     const met = a.st === 'wait'; a.day = S.day;
-    if (!a.ok) { a.st = 'no'; addMood(-5); if (met) S.exp += 5; mails.push([c.name, met ? '今回はご縁がなかった…。聞かれたことをメモした（経験+5）' : '書類で見送り。' + (cvPt() < 3 ? '職務経歴書を、もっと具体的にしてみよう' : '経験を積んで、また来よう')]); }
+    if (!a.ok) { a.st = 'no'; addNg(c); addMood(-5); if (met) S.exp += 5; mails.push([c.name, met ? '今回はご縁がなかった…。聞かれたことをメモした（経験+5）' : '書類で見送り。' + (cvPt() < 3 ? '職務経歴書を、もっと具体的にしてみよう' : '経験を積んで、ほかの会社をねらおう')]); }
     else if (met && a.last) { a.st = 'offer'; a.room = 0.03 + clamp((fitOf(c) - 0.9) * 0.08, 0, 0.05) + (a.scout ? 0.03 : 0) + (a.p >= 2.9 ? 0.02 : 0); a.sal = 1; addMood(18); mails.push([c.name, '内定です！ 年収は' + yearPay(c, a.role, 1) + '万円から。7日以内に返事を（交渉もできます）']); }
     else { const was = met ? IV_NAMES[a.n || 1] : '書類'; if (met) nextIv(c, a); else { a.st = 'iv1'; a.n = 1; } addMood(4); mails.push([c.name, was + ' 通過。つぎの' + chName(c) + '（全部で' + ivRounds(c) + '回）' + (chOnline(c) ? 'は、仕事のあとに家のパソコンで' : 'は、仕事のあとに会社（' + c.bld.name + '）へ')]); }
   });
-  S.ch.scouts = S.ch.scouts.filter(s => S.day < s.day + CH_LIMIT);
+  S.ch.scouts = S.ch.scouts.filter(s => S.day < s.day + CH_LIMIT && !isNg(COMPANIES[s.c]));
   if (S.cv && !isHoliday() && S.ch.scouts.length < 3 && Math.random() < 0.1 + cvPt() * 0.06 + (S.rec.clean ? 0.05 : 0)) {
     const list = COMPANIES.filter(c => canCh(c) && fitOf(c) < 3.5 && (!chOf(c) || chOf(c).st === 'no' && S.day >= chOf(c).day + 14) && !S.ch.scouts.some(s => s.c === c.id));
     const c = list.map(x => [Math.random() * (x.pay / 400) * (S.likes.includes(x.id) ? 1.8 : 1), x]).sort((x, y) => y[0] - x[0]).map(x => x[1])[0];

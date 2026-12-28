@@ -157,13 +157,13 @@ function draw(o, M) { gl.uniformMatrix4fv(U.M, false, M || ID); gl.bindVertexArr
 function bind(a, b) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b); }
 const YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
 let ME = { me: 1 };
-function dressHero() { ME = Object.assign({}, S.hero, { me: 1 }); }     // 主人公の見た目をセーブデータから作る
+function dressHero() { makeLooks(S.hero); ME = LOOKS[outfit()]; }     // 主人公の見た目をセーブデータから作る
 
 function drawBody(w, look, k) {
   if (!people.has(look)) people.set(look, upload(makePersonMesh(look)));
   const s = k * (look.small ? 0.78 : 1), x = w.x + 0.5, z = w.y + 0.62, sw = w.sit ? -1.4 : w.moving ? Math.sin(w.step * 5) * 0.75 : 0, y = w.sit ? 0.1 : w.moving ? Math.abs(Math.cos(w.step * 5)) * 0.05 * s : 0;
   draw(people.get(look), place(x, y, z, w.yaw, s));
-  if (!look.cat) { draw(legs, place(x, y, z, w.yaw, s, -0.085, 0.2, sw)); draw(legs, place(x, y, z, w.yaw, s, 0.085, 0.2, w.sit ? sw : -sw)); }
+  if (!look.cat) { draw(legsOf(look), place(x, y, z, w.yaw, s, -0.085, 0.2, sw)); draw(legsOf(look), place(x, y, z, w.yaw, s, 0.085, 0.2, w.sit ? sw : -sw)); }
 }
 function drawUmbrella(w, look, k) {
   if (look.cat) return;
@@ -197,6 +197,7 @@ function drawWorld(now, dt, me, target, overview) {
   gl.uniform4f(U.sh, shx, shz, cx, cz); gl.uniform1f(U.shR, R); gl.uniform3fv(U.eye, view.E); gl.uniform3fv(U.fogCol, bg); gl.uniform3fv(U.skyTop, top.map((c, i) => c * tint[i])); gl.uniform2f(U.fog, room ? 1e5 : D * 1.5, 330);
   gl.uniform3fv(U.amb, room ? [0.8, 0.8, 0.82] : rain ? [0.78, 0.8, 0.84] : [0.62, 0.67, 0.77]); gl.uniform3fv(U.sunc, (room ? [0.3, 0.29, 0.27] : [0.52, 0.48, 0.39]).map(c => c * power));
   gl.uniformMatrix3fv(U.ray, false, [...view.R.map(c => c * TAN * view.a), ...view.Up.map(c => c * TAN), ...view.F]);
+  if (S && !sc) ME = LOOKS[outfit()];
   const crowd = sc ? [] : npcs.filter(n => !n.inside).map(n => [n, n.p]); if (me) crowd.push([me, ME]);
   crowd.forEach(([w]) => { let d = (w.face != null ? w.face : YAW[w.dir]) - w.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.yaw += d * (1 - Math.exp(-dt * 14)); });
   const k = clamp(24 / cam.s, 1, 1.35) * 1.12, tx = sc ? sc.train == null ? null : sc.train : room ? null : trainX(now), tm = tx == null ? null : place(scene === 'city' && !sc ? tx - 12 : tx, 0, scene === 'city' && !sc ? 30 : 0, 0, 1);

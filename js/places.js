@@ -99,6 +99,7 @@ function enterFurniture(b) {
     } })).concat({ label: '店を出る', on: closeSheet }));
 }
 function enterHome() {
+  S.homeDay = S.day;       // 仕事のあとに一度帰ったら、つぎに出かけるときはふだん着
   const room = document.createElement('canvas'); drawRoom(room);
   const far = isRemote() && !S.worked, must = far || !hunting() && !isHoliday() && !S.worked && S.t < 16 * 60, opts = remoteOption('home');
   if (hunting()) opts.push({ label: '自己分析をする', note: S.visited.self ? '今日はもうやった' : '自己理解アップ\n60分 / 体力-5', main: S.t < 18 * 60 && !S.visited.self, off: !!S.visited.self || S.sta < 5, on: selfStudy }, { label: 'パソコンで就活をする', note: esTodo().length ? 'やること：ES ' + esTodo().length + '社' : 'エントリー・説明会・面接', on: webHome });

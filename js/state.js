@@ -6,7 +6,7 @@ let S = null;
 function newState() {
   return { day: 1, t: 7 * 60, money: 3000, sta: 80, mood: 70, exp: 0, town: 0, leave: 3, rain: false,
     worked: false, food: 0, items: [], visited: {}, talked: {}, friends: {}, log: [], earn: 0, spend: 0,
-    company: MY_FIRST, work: null, delay: false, rides: 0, likes: [], phase: 'job', hunt: null, visit: null, leaving: null, ot: null, rem: null, duty: null, solo: 0, weeks: 0,
+    company: MY_FIRST, work: null, delay: false, rides: 0, likes: [], phase: 'job', hunt: null, ng: [], homeDay: 0, visit: null, leaving: null, ot: null, rem: null, duty: null, solo: 0, weeks: 0,
     role: 'dev', roleDay: 1, sk: {}, move: null, proj: null,
     home: 'apart', loan: null, car: null, carAt: 'home', owe: 0, drank: 0,
     cv: null, sal: 1, coDay: 1, hist: [], rec: { rel: 0, clean: 0, saved: 0 }, ch: { apps: {}, scouts: [], plan: null }, kept: 0, off: 0, elders: [], gone: [], lore: 0, gift: null, batonSaid: 0,
@@ -21,6 +21,10 @@ function load() {
     return d && d.day ? Object.assign(newState(), d) : null;
   } catch (e) { return null; }
 }
+
+// 一度落ちた会社（S.ng）には、その主人公のあいだはもう応募できない。hunt.apps も見るのは、この決まりの前のセーブのため
+const isNg = c => S.ng.includes(c.id) || !!(S.hunt && S.hunt.apps[c.id] && S.hunt.apps[c.id].st === 'no');
+const addNg = c => { if (!S.ng.includes(c.id)) S.ng.push(c.id); };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = a => a[Math.floor(Math.random() * a.length)];
