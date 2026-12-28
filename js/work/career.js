@@ -135,29 +135,56 @@ const moveReady = () => !hunting() && !isHoliday() && S.move && S.move.st === 'i
 const canAsk = k => !S.ch.plan && !moveBusy() && !noSeat(k) && roleCond(k).every(c => c[1]) && !(S.move && S.move.st === 'no' && S.day < S.move.day + 5);
 const moveText = () => !S.move ? '' : { iv: ROLES[S.move.role].name + '：' + (S.day > S.move.day ? '会社の会議室Aで面談' : '面談は明日から'), ok: ROLES[S.move.role].name + '：月曜から異動', no: ROLES[S.move.role].name + '：今回は見送り' }[S.move.st];
 
-function careerNote() {
-  const c = myCo(), g = rankIdx(), up = RANKS[g + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['職種', role().name], ['肩書き', titleNow()], ['年収', yearPay(c, S.role, S.sal) + '万円（会社の平均 ' + c.pay + '万円）'], ['1日のきほん給', yen(dayPay(g))], ['つぎの等級まで', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
+// キャリアノート：いま / 年収 / 職種 / 進路 の4枚。社長のときは、いま / 進路 だけ
+let careerTab = 'now';
+function careerNote(tab) {
+  const own = !!S.biz, got = chOpen().filter(x => chOf(x).st !== 'no').length + S.ch.scouts.length, asks = own ? [] : Object.keys(ROLES).filter(k => k !== S.role && canAsk(k));
+  const list = [['now', 'いま'], ['pay', '年収', !own && !raiseWait()], ['role', '職種', asks.length], ['road', '進路', got]].filter(x => !own || x[0] === 'now' || x[0] === 'road');
+  if (list.some(x => x[0] === tab)) careerTab = tab; else if (!list.some(x => x[0] === careerTab)) careerTab = 'now';
+  const body = el('div'); body.append(tabBar(list, careerTab, careerNote)); const opts = { now: careerNow, pay: careerPay, role: careerRole, road: careerRoad }[careerTab](body, got, asks);
+  sheet('キャリアノート', '', opts, body);
+}
+function careerNow(body, got, asks) {
+  const c = myCo(), up = RANKS[rankIdx() + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['肩書き', (S.biz ? '' : role().name.replace(/（.*/, '') + '・') + titleNow()], ['年収', yearPay(c, S.role, S.sal).toLocaleString('ja-JP') + '万円']], todo = [], next = [['つぎの等級', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
   if (role().proj && S.proj) rows.push(['プロジェクト', projText()]);
   if (S.move) rows.push(['異動願い', moveText()]);
-  const opts = S.biz ? [{ label: '会社の経営', note: S.biz.name, main: 1, on: () => bizHome() }] : Object.keys(ROLES).filter(k => k !== S.role).map(k => { const cond = roleCond(k); return { label: ROLES[k].name, note: noSeat(k) ? 'この会社にはない' : canAsk(k) ? '希望を出せる' : '条件 ' + cond.filter(x => x[1]).length + '/' + cond.length, main: canAsk(k), on: () => roleDetail(k) }; });
-  const got = chOpen().filter(x => chOf(x).st !== 'no').length + S.ch.scouts.length; opts.unshift({ label: '転職ノート', note: S.ch.plan ? COMPANIES[S.ch.plan.c].name + 'へ あと' + (S.ch.plan.day - S.day) + '日' : got ? '動きあり ' + got + '社' : S.cv ? '職務経歴書あり' : '職務経歴書・スカウト', main: !!(got || S.ch.plan), on: () => chNote() });
-  if (!S.biz) opts.push({ label: '起業する', note: bizCond().every(x => x[1]) ? '会社を作れる' : '条件 ' + bizCond().filter(x => x[1]).length + '/2', on: () => foundHome() });
-  if (!S.biz) opts.push({ label: '昇給をお願いする', note: raiseWait() || '上司にアピール', main: !raiseWait(), on: () => raiseHome() });
-  opts.push({ label: '職種ごとの年収', note: 'くらべてみる', on: () => payTable() });
-  opts.push({ label: 'バトンをわたす', note: batonOk() ? 'つぎの主人公へ' : '条件 ' + batonCond().filter(x => x[1]).length + '/2', on: batonHome });
-  sheet('キャリアノート', S.biz ? '社長として、自分の会社で働いています。' : 'なりたい職種をタップすると、仕事の中身と条件が見られます。', opts.concat({ label: 'とじる', on: closeSheet }), listBox(rows));
+  if (S.ch.plan) rows.push(['転職', COMPANIES[S.ch.plan.c].name + 'へ あと' + (S.ch.plan.day - S.day) + '日']);
+  if (!S.biz && raiseWait() && S.sal < SAL_MAX) next.push(['昇給のお願い', raiseWait()]);
+  if (!S.biz && !bizCond().every(x => x[1])) next.push(['起業', '条件 ' + bizCond().filter(x => x[1]).length + '/2']);
+  if (!batonOk()) next.push(['バトンをわたす', '条件 ' + batonCond().filter(x => x[1]).length + '/2']);
+  body.append(listBox(rows), el('h3', 'part', 'これからの目標'), listBox(next));
+  // いまできることだけを、ここに集める
+  if (S.biz) todo.push({ label: '会社の経営', note: S.biz.name, main: 1, on: () => bizHome('now') });
+  if (got && !S.ch.plan) todo.push({ label: '転職の動きを見る', note: got + '社', main: 1, on: () => chNote() });
+  if (!S.biz && !raiseWait()) todo.push({ label: '昇給をお願いする', note: '上司にアピール', main: 1, on: () => raiseHome() });
+  if (asks.length) todo.push({ label: '異動の希望を出せる', note: asks.map(k => ROLES[k].name.replace(/（.*/, '')).join('・'), on: () => careerNote('role') });
+  if (!S.biz && bizCond().every(x => x[1])) todo.push({ label: '起業できる', note: '自分の会社を作る', on: () => foundHome() });
+  if (batonOk()) todo.push({ label: 'バトンをわたせる', note: 'つぎの主人公へ', on: () => batonHome() });
+  return todo.length ? [{ head: 'いまできること' }, ...todo] : [];
 }
 // 職種ごとの年収を、等級を切りかえてくらべる
-function payTable() {
-  const c = S.biz ? COMPANIES[S.biz.back.c] : myCo(), sal = S.biz ? S.biz.back.sal : S.sal, body = el('div'), chips = el('div', 'chips'), box = el('div', 'org');
+function careerPay(body) {
+  const c = myCo(), sal = S.sal, chips = el('div', 'chips'), box = el('div', 'org'), wait = raiseWait();
   const show = g => {
     [...chips.children].forEach((b, i) => { b.className = i === g ? 'on' : ''; });
     const rows = Object.keys(ROLES).map(k => [k, yearPay(c, k, sal, g)]).sort((a, b) => b[1] - a[1]), top = rows[0][1];
     box.replaceChildren(...rows.map(([k, n]) => { const r = el('div', 'dept'), bar = el('i'), me2 = k === S.role, no = noSeat(k, c); bar.style.cssText = 'width:' + n / top * 100 + '%;background:' + (me2 ? '#d0743c' : no ? '#c3ccd6' : '#3f7fc0'); r.append(el('span', '', ROLES[k].name.replace(/（.*/, '') + '（' + ROLES[k].names[g] + '）' + (me2 ? ' ← いま' : no ? '※' : '')), el('b', '', n.toLocaleString('ja-JP') + '万円'), bar); return r; }));
   };
   RANKS.forEach((r, i) => { const b = el('button', '', (i + 1) + '等級' + (i === rankIdx() ? '（いま）' : '')); b.onclick = () => show(i); chips.append(b); });
-  body.append(chips, box, el('p', 'say', '等級は、経験がたまると上がります（' + RANKS.map((r, i) => i + 1 + '等級 ' + r.exp).join('・') + '）。\n営業は、できばえの手当の割合が大きく、星の数で収入が上下します。' + (Object.keys(ROLES).some(k => noSeat(k, c)) ? '\n※は、この会社にはない職種です。' : '')));
-  show(rankIdx()); sheet('職種ごとの年収', c.name + 'で働いた場合' + (sal > 1 ? '（交渉で上がったぶんもふくむ）' : '') + '。会社の平均は' + c.pay + '万円です。', [{ label: 'キャリアノートにもどる', main: 1, on: careerNote }], body);
+  body.append(listBox([['いまの年収', yearPay(c, S.role, sal).toLocaleString('ja-JP') + '万円'], ['会社の平均', c.pay + '万円'], ['1日のきほん給', yen(dayPay(rankIdx()))]]));
+  const more = el('div'); more.append(el('h3', 'part', '職種ごとの年収'), chips, box,
+    el('p', 'say', '等級は、経験がたまると上がります（' + RANKS.map((r, i) => i + 1 + '等級 ' + r.exp).join('・') + '）。\n営業は、星の数で収入が大きく変わります。' + (Object.keys(ROLES).some(k => noSeat(k, c)) ? '\n※は、この会社にはない職種です。' : '')));
+  show(rankIdx()); return Object.assign([{ label: '昇給をお願いする', note: wait || '上司にアピール', main: !wait, on: () => raiseHome() }], { after: more });
+}
+function careerRole(body) {
+  body.append(el('p', 'lead', 'いまは「' + role().name.replace(/（.*/, '') + '」。ほかの職種をタップすると、仕事の中身と条件が見られます。'));
+  return Object.keys(ROLES).filter(k => k !== S.role).map(k => { const cond = roleCond(k); return { label: ROLES[k].name, note: noSeat(k) ? 'この会社にはない' : canAsk(k) ? '希望を出せる' : '条件 ' + cond.filter(x => x[1]).length + '/' + cond.length, main: canAsk(k), on: () => roleDetail(k) }; });
+}
+function careerRoad(body, got) {
+  body.append(el('p', 'lead', '会社を変える、自分で始める、つぎの人にまかせる。急がなくてもだいじょうぶ。'));
+  const o = [{ label: '転職ノート', note: S.ch.plan ? COMPANIES[S.ch.plan.c].name + 'へ あと' + (S.ch.plan.day - S.day) + '日' : got ? '動きあり ' + got + '社' : S.cv ? '職務経歴書あり' : '職務経歴書・スカウト', main: !!(got || S.ch.plan), on: () => chNote() }];
+  if (!S.biz) o.push({ label: '起業する', note: bizCond().every(x => x[1]) ? '会社を作れる' : '条件 ' + bizCond().filter(x => x[1]).length + '/2', on: () => foundHome() });
+  o.push({ label: 'バトンをわたす', note: batonOk() ? 'つぎの主人公へ' : '条件 ' + batonCond().filter(x => x[1]).length + '/2', on: () => batonHome() }); return o;
 }
 function roleDetail(k) {
   const R = ROLES[k], g = rankIdx(), jobs = Object.keys(R.jobs || myCo().mix), no = noSeat(k), body = el('div'), pay = dayPayAt(myCo(), k, S.sal);

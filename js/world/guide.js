@@ -8,6 +8,8 @@ const PLACE_INFO = {
 };
 const PLACE_TAG = { cityhall: '役場', station: '駅', super: 'スーパー', cafe: '喫茶店', furn: '家具', bakery: 'パン屋', sento: '銭湯', flower: '花屋', book: '本屋', izakaya: '居酒屋', shrine: '神社', library: '図書館', game: 'ゲーム', tower: '展望タワー', estate: '不動産', carshop: '車屋', park: '公園',
   cstation: '駅', conv: 'コンビニ', soba: 'そば', ccafe: 'カフェ', cbook: '書店', yakitori: '焼き鳥', ramen: 'ラーメン', vend: '自販機', coffee: '休憩室' };
+// 行き先の一覧での分け方
+const PLACE_GROUP = [['通勤と家', b => isMine(b) || /station|elev/.test(b.id) || b.rooms && !hunting() && b === myCo().bld], ['食べる・休む', b => /^(cafe|bakery|sento|izakaya|conv|soba|ccafe|yakitori|ramen|vend|coffee)$/.test(b.id)], ['買う', b => /^(super|furn|flower|book|cbook|estate|carshop)$/.test(b.id)], ['すごす', b => /^(park|shrine|library|game|tower|cityhall)$/.test(b.id)], ['仕事の場所', b => /^(desk|meet|board|server)$/.test(b.id)], ['オフィスビル', b => !!b.rooms], ['ほかの家', () => true]];
 const isMine = b => scene === 'town' && b === homeB();
 const placeName = b => isMine(b) ? 'わが家' : b.id === 'home' ? HOMES.apart.name : b.id === 'home3' ? HOMES.house.name : b.name;
 const tagName = b => isMine(b) ? 'わが家' : PLACE_TAG[b.id] || (b.id === 'home3' ? '一軒家' : placeName(b));
@@ -22,9 +24,11 @@ function walkMin(b) { const t = tileOf(me), d = doorTo(b), p = findPath(t.x, t.y
 
 // ---- 行き先の一覧と、場所のカード ----
 function placeList() {
-  const next = goalInfo()[1], list = goals().map(b => ({ b, m: walkMin(b) })).filter(o => o.m != null).sort((a, b) => (b.b === next) - (a.b === next) || a.m - b.m);
-  sheet('どこへ行く？', '近い順にならんでいます。えらぶと、何ができるか見られます。', list.map(({ b, m }) => ({
-    label: placeName(b), note: (b === next ? 'つぎの目的地 / ' : '') + (isShut(b) ? 'いまは閉店中' : m ? '歩いて' + m + '分' : 'すぐそこ') + '\n' + placeInfo(b), main: b === next, on: () => placeCard(b) })).concat({ label: 'とじる', on: closeSheet }));
+  const next = goalInfo()[1], list = goals().map(b => ({ b, m: walkMin(b), g: PLACE_GROUP.findIndex(x => x[1](b)) })).filter(o => o.m != null).sort((a, b) => a.g - b.g || isShut(a.b) - isShut(b.b) || a.m - b.m), opts = []; let was = -1;
+  const row = ({ b, m }) => ({ label: placeName(b), note: (isShut(b) ? 'いまは閉店中' : m ? '歩いて' + m + '分' : 'すぐそこ') + '\n' + placeInfo(b), main: b === next, on: () => placeCard(b) });
+  const first = list.find(o => o.b === next); if (first) opts.push({ head: 'つぎの目的地' }, row(first));
+  list.filter(o => o !== first).forEach(o => { if (o.g !== was) opts.push({ head: PLACE_GROUP[was = o.g][0] }); opts.push(row(o)); });
+  sheet('どこへ行く？', 'えらぶと、何ができるか見られます。', opts.concat({ label: 'とじる', on: closeSheet }));
 }
 function placeCard(b) {
   const m = walkMin(b), shop = SHOPS[b.id], rows = [];

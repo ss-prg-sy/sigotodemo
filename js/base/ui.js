@@ -39,7 +39,7 @@ function goBack() {
 }
 // いつ開き直しても損も得もしない画面。TOP は道のはじまり（ここより上はない）
 const TOP = ['enterHome', 'enterBuilding', 'huntNote', 'careerNote', 'placeList', 'bizHome'];
-const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'enterFurniture', 'foundHome', 'payTable', 'raiseHome', 'aplHome'];
+const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome'];
 function setMenus() {
   MENU.forEach(n => { const f = window[n]; window[n] = (...a) => {
     if (TOP.includes(n)) from = null;
@@ -73,30 +73,41 @@ function sheet(title, lead, opts, body) {
   if (opts && opts.length) {
     const box = el('div', 'opts');
     opts.forEach(o => {
-      const b = el('button', o.main ? 'main' : ''); b.append(el('span', '', o.label));
+      if (o.head) return box.append(el('h3', 'part', o.head));       // 小見出し
+      // low=ひかえめな「もどる」
+      const low = !o.main && opts.length > 1 && (BACK.test(o.label) || o.on === closeSheet && /^とじる$|^閉じる$/.test(o.label)), b = el('button', o.main ? 'main' : low ? 'low' : ''); b.append(el('span', '', o.label));
       if (o.note) b.append(el('small', '', o.note));
       b.disabled = !!o.off; b.onclick = !BACK.test(o.label) ? o.on : e => { if (o.on === closeSheet && above()) return goBack(); from = card && card.prev; o.on(e); }; box.append(b);
     });
-    s.append(box);
+    s.append(box); if (opts.after) s.append(opts.after);       // after=ボタンの下に置く長い表
   }
   $('back').hidden = false; sheetOpen = true; showExit();
   return s;
 }
 let waiting = [];         // 朝の知らせが重なったとき、閉じるたびに次を出す
 function closeSheet() { $('back').hidden = true; sheetOpen = false; card = from = null; if (waiting.length) waiting.shift()(); }
+// タブ：1つのカードを何枚かに分ける。list = [[名前, 見出し, しるし]]
+function tabBar(list, now, go) {
+  const d = el('div', 'tabs'); list.forEach(([k, name, mark]) => { const b = el('button', (k === now ? 'on' : '') + (mark ? ' mark' : ''), name); b.setAttribute('aria-pressed', k === now); b.onclick = () => go(k); d.append(b); }); return d;
+}
+// 数字を大きく見せる4つの箱
+function statBox(rows) { const d = el('div', 'stats'); rows.forEach(([a, b, c]) => { const r = el('div'); r.append(el('span', '', a), el('b', '', b)); if (c) r.append(el('small', '', c)); d.append(r); }); return d; }
 function listBox(rows) {
   const d = el('div', 'list');
   rows.forEach(([a, b]) => { const r = el('div'); r.append(el('span', '', a), el('b', '', b)); d.append(r); });
   return d;
 }
+// 変わったときだけ書きかえる（毎回書くと、そのたびに画面の並べ直しがおきて重い）
+function setText(e, s) { if (e.textContent !== s) e.textContent = s; }
+const barWas = {};
+function setBar(id, n) { const v = Math.round(n * 2) / 2 + '%'; if (barWas[id] !== v) $(id).style.width = barWas[id] = v; }
 function updateHud() {
-  $('hTime').textContent = clockText(S.t);
-  $('hDay').textContent = S.day + '日目（' + WEEK[weekIdx()] + '）' + (S.rain ? '雨' : '晴れ');
-  $('hMoney').textContent = S.money >= 1e6 ? Math.floor(S.money / 1e4).toLocaleString('ja-JP') + '万円' : yen(S.money);
+  setText($('hTime'), clockText(S.t));
+  setText($('hDay'), S.day + '日目（' + WEEK[weekIdx()] + '）' + (S.rain ? '雨' : '晴れ'));
+  setText($('hMoney'), S.money >= 1e8 ? bigYen(S.money) : S.money >= 1e6 ? Math.floor(S.money / 1e4).toLocaleString('ja-JP') + '万円' : yen(S.money));
   const r = rankIdx(), a = RANKS[r], b = RANKS[r + 1];
-  $('hRank').textContent = hunting() ? '学生' : titleHud();
-  $('btnNote').textContent = hunting() ? '就活ノート' : S.biz ? '経営' : 'キャリア';
-  $('lExp').textContent = hunting() ? '実力' : '経験';
-  $('bSta').style.width = S.sta + '%'; $('bMood').style.width = S.mood + '%';
-  $('bExp').style.width = (hunting() ? power() : b ? (S.exp - a.exp) / (b.exp - a.exp) * 100 : 100) + '%';
+  setText($('hRank'), hunting() ? '学生' : titleHud());
+  setText($('btnNote'), hunting() ? '就活ノート' : S.biz ? '経営' : 'キャリア');
+  setText($('lExp'), hunting() ? '実力' : '経験');
+  setBar('bSta', S.sta); setBar('bMood', S.mood); setBar('bExp', hunting() ? power() : b ? (S.exp - a.exp) / (b.exp - a.exp) * 100 : 100);
 }

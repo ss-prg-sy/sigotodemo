@@ -42,7 +42,6 @@ function goalInfo() {
   return [w.slot === 0 ? 'まず自分の席で、今日の仕事を決めよう。' : '自分の席で、つぎの仕事を決めよう。', wayTo('desk')];
 }
 const nearDoor = () => { const t = tileOf(me); return places().find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
-function setText(e, s) { if (e.textContent !== s) e.textContent = s; }
 function updateFoot() {
   const n = !overview && !me.path.length && !me.moving && nearDoor();
   setText($('goal'), lookout ? '32階の窓から。横になぞると向きが変わります。' : overview ? '名札や建物をタップすると、そこへ行けます。横になぞると回ります。' + (scene === 'town' ? '（町レベル' + townLv() + '・住人' + npcs.length + '人）' : '') : goalInfo()[0]);
@@ -100,9 +99,13 @@ function watchSpeed(ms) {
   if (lastAvg && avg > lastAvg * 0.85) { quality = 2; speedDone = true; resize(); return; }   // 下げても速くならない＝絵のせいではない
   if (avg > 40 && quality > 1) { lastAvg = avg; quality = quality > 1.5 ? 1.5 : 1; resize(); } else lastAvg = 0;
 }
+let rest = 0;
 function loop(now) {
   const ms = now - lastT, dt = Math.min(0.05, ms / 1000 || 0); lastT = now;
-  tick(dt); moveCamera(dt); watchSpeed(ms);
+  tick(dt); moveCamera(dt);
+  // カードを読んでいるあいだは、うしろの町をゆっくり描いて、スマホの電池と熱をおさえる
+  if (sheetOpen && playing && !shot && ++rest % 4) return requestAnimationFrame(loop);
+  if (!sheetOpen) watchSpeed(ms);
   const b = playing && !overview ? goalInfo()[1] : null;
   if (!gl.isContextLost()) drawWorld(now, dt, playing ? me : null, b && doorOf(b), overview);
   requestAnimationFrame(loop);
@@ -167,7 +170,7 @@ addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') || !playing ||
 addEventListener('keyup', e => keys.delete(e.key));
 $('btnView').onclick = () => { overview = !overview; lookout = false; fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); updateFoot(); };
 $('btnFast').onclick = () => { fast = !fast; updateFoot(); };
-$('btnNote').onclick = () => { me.path = []; wantPlace = null; if (hunting()) huntNote(); else if (S.biz) bizHome(); else careerNote(); };
+$('btnNote').onclick = () => { me.path = []; wantPlace = null; if (hunting()) huntNote(); else if (S.biz) bizHome('now'); else careerNote('now'); };
 $('btnEnter').onclick = () => { const b = nearDoor(); if (b) enterPlace(b); };
 $('btnCont').onclick = () => startGame(load() || newState());
 $('btnNew').onclick = () => {
