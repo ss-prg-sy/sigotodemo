@@ -73,7 +73,7 @@ function facePicture(p, q) {
 let shot = null;
 function travel(title, text, note, sec, make, done) {
   let live = true; const t0 = performance.now(), end = () => { if (!live) return; live = false; shot = null; $('back').classList.remove('clear'); done(); };
-  sheet(title, text, [{ label: '着くまで飛ばす', note, on: end }]); $('back').classList.add('clear'); updateHud();
+  sheet(title, text, [{ label: '着くまで飛ばす', note, on: end }]); lockCard(); $('back').classList.add('clear'); updateHud();
   shot = now => { const t = (now - t0) / 1000; if (t > sec) { end(); return null; } return make(t, t / sec); };
 }
 // 海の上の鉄橋をわたる電車

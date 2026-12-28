@@ -49,8 +49,8 @@ function enterEstate() {
 function homeDetail(k) {
   const h = HOMES[k], back = sellBack(), opts = [], out = homeNow().buy ? '\n\nいまの家は売ることになります（' + (back ? '+' + man(back) : 'ローンと相殺で0円') + '）。' : '';
   if (S.home !== k) {
-    opts.push({ label: h.buy ? 'まとめて払って買う' : 'ここに引っこす', note: S.money + back < h.first ? 'お金がたりない' : h.first ? man(h.first) : '無料', main: 1, off: S.money + back < h.first, on: () => moveHome(k, h.first, null) });
-    if (h.buy) opts.push({ label: 'ローンで買う', note: S.money < LOAN.first ? '頭金がたりない' : '頭金' + man(LOAN.first) + '\n4週ごと' + man(LOAN.per) + '×' + LOAN.n + '回', off: S.money < LOAN.first, on: () => moveHome(k, LOAN.first, { left: LOAN.n, per: LOAN.per }) });
+    opts.push({ label: h.buy ? 'まとめて払って買う' : 'ここに引っこす', note: S.money + back < h.first ? 'お金がたりない' : h.first ? man(h.first) : '無料', main: 1, off: S.money + back < h.first, on: () => sure(h.name + 'に' + (h.buy ? '決める？' : '引っこす？'), 'はじめに払うお金：' + (h.first ? man(h.first) : 'なし') + '\n4週ごとの家賃など：' + man(h.rent) + out, h.buy ? '買う' : '引っこす', () => moveHome(k, h.first, null)) });
+    if (h.buy) opts.push({ label: 'ローンで買う', note: S.money < LOAN.first ? '頭金がたりない' : '頭金' + man(LOAN.first) + '\n4週ごと' + man(LOAN.per) + '×' + LOAN.n + '回', off: S.money < LOAN.first, on: () => sure('ローンで買う？', '頭金 ' + man(LOAN.first) + 'を払い、4週ごとに' + man(LOAN.per) + 'を' + LOAN.n + '回返します。' + out, 'ローンで買う', () => moveHome(k, LOAN.first, { left: LOAN.n, per: LOAN.per })) });
   }
   sheet(h.name, h.about + out, opts.concat({ label: 'ほかの家を見る', on: enterEstate }), listBox(homeRows(k)));
 }
@@ -87,10 +87,10 @@ function carDetail(k, col) {
   const c = CARS[k], old = S.car ? Math.round(CARS[S.car.kind].price * 0.5) : 0, cost = c.price - old, body = el('div'), box = el('div', 'colors');
   CAR_COLORS.forEach(([n, v], i) => { const b = el('button', i === col ? 'on' : '', n); b.style.background = v; b.style.color = i === 0 ? '#33272a' : '#fff'; b.onclick = () => carDetail(k, i); box.append(b); });
   body.append(carPicture(k, CAR_COLORS[col][1]), box, listBox([['値段', yen(c.price)], ['保険と点検（4週ごと）', yen(c.keep)], ['駐車場（4週ごと）', homeNow().park ? yen(homeNow().park) : '無料'], ['会社まで', c.min + '分']]));
-  sheet(c.name, c.about, [{ label: 'この車を買う', note: S.money < cost ? 'お金がたりない' : old ? '下取り -' + man(old) + '\n' + yen(cost) : yen(cost), main: 1, off: S.money < cost, on: () => {
+  sheet(c.name, c.about, [{ label: 'この車を買う', note: S.money < cost ? 'お金がたりない' : old ? '下取り -' + man(old) + '\n' + yen(cost) : yen(cost), main: 1, off: S.money < cost, on: () => sure('この車を買う？', c.name + '（' + CAR_COLORS[col][0] + '）\n' + (cost >= 0 ? '払うお金 ' : 'もどるお金 ') + yen(Math.abs(cost)) + (old ? '（いまの車は下取り）' : ''), '買う', () => {
     if (cost >= 0) pay(cost); else earn(-cost); S.car = { kind: k, col: CAR_COLORS[col][1] }; S.carAt = 'home'; addMood(18); S.log.push(c.name + 'を買った！'); const up = growTown(15); updateHud();
     sheet('納車です！', '家の前にとめておきました。\n車をタップするか、家の中から乗れます。', [{ label: 'やった！', main: 1, on: () => up ? showTownUp(up) : closeSheet() }], carPicture(k, S.car.col));
-  } }, { label: 'ほかの車を見る', on: enterCarShop }], body);
+  }) }, { label: 'ほかの車を見る', on: enterCarShop }], body);
 }
 // とめてある場所（いまの場面に見えるときだけ）
 function carSpot() {

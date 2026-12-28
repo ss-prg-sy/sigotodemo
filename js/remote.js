@@ -15,7 +15,7 @@ function startRemote(at) {
 // 家か喫茶店で仕事のつづき
 function remoteDesk(at) {
   const w = S.work; w.place = at; if (at === 'cafe') w.cafe = true;
-  if (w.task) return JOBS[w.task].run(jobDone);
+  if (w.task) return runJob(w.task);
   if (lunchTime()) return sheet('お昼休み', '13:00まで自由時間。町のお店へ食べに行ってもいい。', [
     { label: 'ここで軽く食べて、午後へ', note: '体力+5', main: 1, on: () => { addSta(5); S.t = 13 * 60; updateHud(); chooseJob(); } }, { label: '町へ出かける', on: closeSheet }]);
   chooseJob();
@@ -23,7 +23,7 @@ function remoteDesk(at) {
 function remoteOption(at) {
   if (isRemote() && !S.worked) return [{ label: lunchTime() ? '席につく' : '仕事のつづきをする', note: at === 'home' ? '自分の机で' : 'いつもの席で', main: 1, on: () => remoteDesk(at) }];
   if (!canRemote()) return [];
-  return [{ label: at === 'home' ? '在宅で仕事をはじめる' : 'ここで仕事をはじめる', note: 'リモート 今週' + (remoteUsed() + 1) + '/' + remoteDays() + '日', main: 1, on: () => startRemote(at) }];
+  return [{ label: at === 'home' ? '在宅で仕事をはじめる' : 'ここで仕事をはじめる', note: 'リモート 今週' + (remoteUsed() + 1) + '/' + remoteDays() + '日', main: 1, on: () => sure('リモートで仕事をはじめる？', '今日は出社せず、' + (at === 'home' ? '家' : '喫茶こもれび') + 'で働きます。\nはじめると、今日は会社へ行く日に変えられません。', 'はじめる', () => startRemote(at)) }];
 }
 function remoteBody() {
   if (!isRemote() || S.work.place !== 'home') return null;

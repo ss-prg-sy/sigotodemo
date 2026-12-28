@@ -1,0 +1,66 @@
+// 町の案内：全体を見る画面の名札と、行き先えらび
+const PARK_PLACE = { id: 'park', name: 'みなと公園', x: PARK.x, y: PARK.y, w: PARK.w, h: PARK.h, tall: 0.5, lv: 1 };
+const PLACE_INFO = {
+  cityhall: '町の記録を見る', station: '電車でオフィス街へ', super: '夕飯の材料を買う', cafe: 'ひと休み・リモートの仕事', furn: '家具を買う', bakery: 'パンで体力回復', sento: 'お風呂で体力回復', flower: '花を買う', book: '技術書とまんが', izakaya: '夜ごはんとお酒',
+  shrine: 'おまいりをする', library: '本を読む', game: 'ゲームで遊ぶ', tower: '高い所からながめる', estate: '引っこし先をさがす', carshop: '車を買う', park: '散歩・住人と話す',
+  cstation: '電車で家のある町へ', conv: 'おにぎりと飲みもの', soba: '早いごはん', ccafe: 'ひと休み・資格の勉強', cbook: '専門書を買う', yakitori: '同僚と一杯', ramen: 'ラーメンを食べる',
+  elev: '1階へおりる', desk: '仕事を決める', meet: '打合せ・面談', board: '段取りの仕事', server: 'サーバーの点検', vend: '飲みものを買う', coffee: 'ひと休み',
+};
+const PLACE_TAG = { cityhall: '役場', station: '駅', super: 'スーパー', cafe: '喫茶店', furn: '家具', bakery: 'パン屋', sento: '銭湯', flower: '花屋', book: '本屋', izakaya: '居酒屋', shrine: '神社', library: '図書館', game: 'ゲーム', tower: '展望タワー', estate: '不動産', carshop: '車屋', park: '公園',
+  cstation: '駅', conv: 'コンビニ', soba: 'そば', ccafe: 'カフェ', cbook: '書店', yakitori: '焼き鳥', ramen: 'ラーメン', vend: '自販機', coffee: '休憩室' };
+const isMine = b => scene === 'town' && b === homeB();
+const placeName = b => isMine(b) ? 'わが家' : b.id === 'home' ? HOMES.apart.name : b.id === 'home3' ? HOMES.house.name : b.name;
+const tagName = b => isMine(b) ? 'わが家' : PLACE_TAG[b.id] || (b.id === 'home3' ? '一軒家' : placeName(b));
+const placeInfo = b => isMine(b) ? '寝る・パソコンを使う' : PLACE_INFO[b.id] || (b.rooms ? (!hunting() && b === myCo().bld ? '自分の会社があるビル' : b.co.length + '社の会社が入るビル') : 'どんな家か見てみる');
+const isShut = b => !!b.open && (S.t < b.open[0] * 60 || S.t >= b.open[1] * 60);
+function goals() {
+  const l = places().filter(b => built(b) && canEnter(b) && !(scene === 'office' && guestNow() && ['desk', 'board', 'server'].includes(b.id)));
+  return scene === 'town' ? l.concat(PARK_PLACE) : l;
+}
+const doorTo = b => b === PARK_PLACE ? { x: PARK.x + 1, y: PARK.y + PARK.h - 1 } : doorOf(b);
+function walkMin(b) { const t = tileOf(me), d = doorTo(b), p = findPath(t.x, t.y, d.x, d.y); return p ? Math.ceil(p.length / me.speed * MIN_PER_SEC) : null; }
+
+// ---- 行き先の一覧と、場所のカード ----
+function placeList() {
+  const next = goalInfo()[1], list = goals().map(b => ({ b, m: walkMin(b) })).filter(o => o.m != null).sort((a, b) => (b.b === next) - (a.b === next) || a.m - b.m);
+  sheet('どこへ行く？', '近い順にならんでいます。えらぶと、何ができるか見られます。', list.map(({ b, m }) => ({
+    label: placeName(b), note: (b === next ? 'つぎの目的地 / ' : '') + (isShut(b) ? 'いまは閉店中' : m ? '歩いて' + m + '分' : 'すぐそこ') + '\n' + placeInfo(b), main: b === next, on: () => placeCard(b) })).concat({ label: 'とじる', on: closeSheet }));
+}
+function placeCard(b) {
+  const m = walkMin(b), shop = SHOPS[b.id], rows = [];
+  if (b.open) rows.push(['営業時間', b.open[1] - b.open[0] === 24 ? '24時間' : b.open[0] + ':00〜' + b.open[1] + ':00' + (isShut(b) ? '（いまは閉店中）' : '')]);
+  if (shop) shop.items.forEach(it => rows.push([it.label, it.price ? yen(it.price) : '無料']));
+  sheet(placeName(b), placeInfo(b) + (shop ? '\n' + shop.lead : ''), [{ label: 'ここへ向かう', note: m == null ? 'いまは行けない' : m ? '歩いて' + m + '分' : 'すぐそこ', main: 1, off: m == null, on: () => headTo(b) }, { label: 'ほかの場所を見る', on: placeList }, { label: 'とじる', on: closeSheet }], rows.length ? listBox(rows) : null);
+}
+function leaveView() { overview = lookout = fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); }
+function headTo(b) {
+  const d = doorTo(b); closeSheet(); leaveView(); me.path = []; wantPlace = null;
+  if (walkTo(me, d.x, d.y)) { if (b !== PARK_PLACE) wantPlace = b; toast(placeName(b) + 'へ向かいます'); }
+  updateFoot();
+}
+
+// ---- 全体を見る画面の名札 ----
+let tags = [];
+function drawTags() {
+  tags = []; if (!me || !overview || lookout) return;
+  const top = HEAD, low = $('foot').getBoundingClientRect().top - 6, next = goalInfo()[1], used = [];
+  const rank = b => b === next ? 0 : isMine(b) ? 1 : /station|elev/.test(b.id) ? 2 : HOMES[Object.keys(HOMES).find(k => HOMES[k].b === b.id)] ? 5 : b.rooms || b.kind === 'shop' ? 3 : 4;
+  g.font = 'bold 11.5px "Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo",sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+  goals().map(b => ({ b, r: rank(b), p: project(b.x + b.w / 2, b.tall + (b.kind === 'tower' || b.kind === 'hall' || b.spot ? 0.2 : 0.9), b.y + b.h / 2) })).sort((a, b) => a.r - b.r || b.p.y - a.p.y).forEach(({ b, p }) => {
+    if (p.x < 6 || p.x > vw - 6 || p.y < top || p.y > low) return;
+    const w = g.measureText(tagName(b)).width + 16, h = 22, x = clamp(p.x, w / 2 + 5, vw - w / 2 - 5);
+    for (const up of [18, 42, 66]) {
+      const y = p.y - up; if (y - h / 2 < top || used.some(q => Math.abs(q.x - x) < (q.w + w) / 2 + 3 && Math.abs(q.y - y) < h + 3)) continue;
+      const t = { b, x, y, w, h, px: p.x, py: p.y }; used.push(t); tags.push(t); return;
+    }
+    used.push({ x: p.x, y: p.y, w: 10, h: 10 }); tags.push({ b, x: p.x, y: p.y, w: 10, h: 10, dot: 1 });
+  });
+  tags.slice().reverse().forEach(t => {
+    const go = t.b === next, mine = isMine(t.b), c = go ? '#c9502c' : mine ? '#1f66c1' : '#fff', shut = isShut(t.b);
+    if (t.dot) { g.beginPath(); g.arc(t.x, t.y, 5, 0, 7); g.fillStyle = '#1f66c1'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.fill(); g.stroke(); return; }
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(t.px, t.py); g.lineTo(clamp(t.px, t.x - t.w / 2 + 8, t.x + t.w / 2 - 8), t.y); g.stroke();
+    rr(g, t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, 7, c); g.fillStyle = c === '#fff' ? shut ? '#7b8799' : '#1f2d4a' : '#fff'; g.fillText(tagName(t.b), t.x, t.y + 0.5);
+  });
+}
+const tagAt = (x, y) => tags.map(t => ({ t, d: Math.hypot(Math.max(0, Math.abs(t.x - x) - t.w / 2), Math.max(0, Math.abs(t.y - y) - t.h / 2)) })).filter(o => o.d < 12).sort((a, b) => a.d - b.d).map(o => o.t.b)[0];
+$('btnGo').onclick = placeList;

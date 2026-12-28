@@ -104,9 +104,9 @@ function enterHome() {
   if (hunting()) opts.push({ label: '自己分析をする', note: S.visited.self ? '今日はもうやった' : '自己理解アップ\n60分 / 体力-5', main: S.t < 18 * 60 && !S.visited.self, off: !!S.visited.self || S.sta < 5, on: selfStudy }, { label: 'パソコンで就活をする', note: 'ES・説明会・一次面接', on: webHome });
   if (must) {
     opts.push({ label: far ? '町へ出る' : canRemote() ? '会社へ出かける' : '出かける', main: opts.length ? 0 : 1, on: closeSheet });
-    if (!far) opts.push({ label: '有休をとって寝る', note: 'のこり' + S.leave + '日', off: S.leave < 1, on: () => { S.leave--; S.log.push('有休をとって、ゆっくり休んだ'); addMood(12); addSta(15); sleep(false); } }, { label: '有休をとって出かける', note: '面接や遊びに', off: S.leave < 1, on: takeOff });
+    if (!far) opts.push({ label: '有休をとって寝る', note: 'のこり' + S.leave + '日', off: S.leave < 1, on: () => sure('有休をとって寝る？', '今日は仕事を休んで、このまま明日の朝になります。\n有休ののこり ' + S.leave + '日 → ' + (S.leave - 1) + '日', '休んで寝る', () => { S.leave--; S.log.push('有休をとって、ゆっくり休んだ'); addMood(12); addSta(15); sleep(false); }) }, { label: '有休をとって出かける', note: '面接や遊びに', off: S.leave < 1, on: () => sure('有休をとって出かける？', '今日は仕事を休みます。\n有休ののこり ' + S.leave + '日 → ' + (S.leave - 1) + '日', '有休をとる', takeOff) });
   } else {
-    opts.push({ label: S.food ? '自炊して寝る' : 'カップめんを食べて寝る', note: S.food ? '体力しっかり回復' : '自炊なら回復アップ', main: !hunting() || S.t >= 18 * 60 || S.visited.self, on: () => sleep(false) });
+    opts.push({ label: S.food ? '自炊して寝る' : 'カップめんを食べて寝る', note: S.food ? '体力しっかり回復' : '自炊なら回復アップ', main: !hunting() || S.t >= 18 * 60 || S.visited.self, on: () => S.t < 20 * 60 ? sure('もう寝る？', 'まだ' + clockText(S.t) + 'です。寝ると、明日の朝になります。', '寝る', () => sleep(false)) : sleep(false) });
     opts.push({ label: 'まだ出かける', on: closeSheet });
   }
   if (!far && !hunting() && !must) opts.push({ label: 'パソコンで転職サイトを見る', note: S.ch.plan ? '入社まであと' + (S.ch.plan.day - S.day) + '日' : chOpen().some(c => chIv(c) && chOnline(c)) ? 'オンライン面接あり' : S.ch.scouts.length ? 'スカウト' + S.ch.scouts.length + '通' : '職務経歴書・応募', main: chTime() && chOpen().some(c => chIv(c) && chOnline(c)), on: chHome });

@@ -52,7 +52,7 @@ function walkTo(w, gx, gy, anyGoal) {
 }
 function stepWalker(w, dt) {
   let left = w.speed * dt;
-  w.moving = w.path.length > 0; if (w.moving) w.sit = false;
+  w.moving = w.path.length > 0; if (w.moving) { w.sit = false; w.face = null; }
   while (left > 0 && w.path.length) {
     const n = w.path[0], dx = n.x - w.x, dy = n.y - w.y, d = Math.hypot(dx, dy);
     if (d > 0.01) w.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');

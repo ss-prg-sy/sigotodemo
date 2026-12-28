@@ -56,11 +56,11 @@ const TREES = [[8, 8], [10, 8], [12, 8], [13, 10], [8, 11], [13, 13], [8, 13], [
 const TOWN_LEVELS = [0, 30, 90, 170, 270, 390, 530, 700];   // にぎわいポイントの節目
 
 const RANKS = [
-  { name: '新人', exp: 0, pay: 8000 },
-  { name: 'プログラマー', exp: 150, pay: 10000 },
-  { name: 'システムエンジニア', short: 'SE', exp: 450, pay: 13000 },
-  { name: 'チームリーダー', short: 'リーダー', exp: 950, pay: 17000 },
-  { name: 'プロジェクトマネージャー', short: 'PM', exp: 1700, pay: 23000 },
+  { name: '新人', exp: 0 },
+  { name: 'プログラマー', exp: 150 },
+  { name: 'システムエンジニア', short: 'SE', exp: 450 },
+  { name: 'チームリーダー', short: 'リーダー', exp: 950 },
+  { name: 'プロジェクトマネージャー', short: 'PM', exp: 1700 },
 ];
 
 const FURNITURE = [

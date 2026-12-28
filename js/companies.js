@@ -8,7 +8,7 @@ const CO_TYPES = {
   consul: { name: 'ITコンサル', c: '#5d5a94', about: 'お客さまの課題をほどいて提案する。給料は高め、体力勝負。' },
   game: { name: 'ゲーム会社', c: '#a0528f', about: '作品を作って世に出す。発売前はとにかく忙しい。' },
 };
-// 名前, タイプ, 人数, 年収の目安(万円), 忙しさ, 成長, 安定（1〜5）, 必要な経験, ひとこと
+// 名前, タイプ, 人数, 平均年収(万円), 忙しさ, 成長, 安定（1〜5）, 必要な経験, ひとこと
 const COMPANIES = [
   ['オオクジラ総合システム', 'big', 12000, 680, 3, 3, 5, 700, '町の水道から銀行まで、名前の出ない大仕事。'],
   ['ドッシリ情報サービス', 'big', 8600, 640, 3, 2, 5, 600, '石橋をたたいて、たたいた記録も残す。'],
@@ -87,6 +87,7 @@ COMPANIES.forEach(c => { c.style = STYLE_BY_NAME[c.name] || STYLE_OF[c.type]; [c
 const standRows = c => [['立場（商流）', FLOW[c.flow]], ['担当する工程', PHASE[c.phase]], ['給与のタイプ', WAGE[c.wage]], ['働き方', STYLE[c.style].name], ['待遇', perkText(c)]];
 const WORDS = [
   ['商流', '仕事が届くまでの順番。お客さまから直接受けるのが「元請け」、そこから分けてもらうのが「2次請け」「3次請け」。元に近いほど、給料は高くなりやすい。'],
+  ['平均年収', 'その会社で働く人みんなの平均。1年目はこれより低く、経験をつむと近づいて、上の役職になるとこえる。'],
   ['工程', '企画 → 要件定義 → 設計 → プログラミング → テスト → 運用、という流れ。前のほうを「上流」、後ろのほうを「下流」と呼ぶ。'],
   ['残業代が全部出る', '残業したぶんだけ、お金が増える。'],
   ['みなし残業こみ', 'きほん給に、残業代が先に入っている。残業は月10回をこえたぶんから追加で出る。早く帰るほどおトク。'],
@@ -102,8 +103,17 @@ const startAt = () => myCo().start || (isFlex() ? 10 * 60 : WORK_START);
 // 終わりの時間。フレックスは、始めてから9時間後（16〜19時）
 const endAt = () => isFlex() && S.work ? clamp(Math.ceil((S.work.inT + 540) / 10) * 10, 16 * 60, 19 * 60) : 18 * 60;
 const startText = c => STYLE[c.style].flex ? '10:00までに' : clockText(c.start || WORK_START);
-// 会社の年収の目安に合わせて、1日のきほん給が変わる（かもめ坂 = 1倍。新人のうちは差が小さめ）
-const dayPay = r => Math.round(RANKS[r].pay * role().pay * Math.pow(myCo().pay / COMPANIES[MY_FIRST].pay, 0.6) * (myCo().wage === 'fixed' ? 1.08 : 1) * (S.sal || 1) / 100) * 100;
+// 年収（万円）。会社の数字は「社員みんなの平均年収」。1年目はそれより低く、3つ目の等級で平均に並び、その上でこえる
+const RANK_OVER = [0, 0, 1, 1.25, 1.55];
+const rankPay = (c, g) => { const first = 285 + (c.pay - 420) * 0.4; return g === 0 ? first : g === 1 ? (first + c.pay) / 2 : c.pay * RANK_OVER[g]; };
+const yearPay = (c, k, sal, g) => Math.round(rankPay(c, g == null ? rankIdx() : g) * (ROLES[k] || ROLES.dev).pay * (sal || 1));
+const firstPay = c => yearPay(c, 'dev', 1, 0);
+// できばえ手当が、きほん給の何割か（星6つのとき）。営業と年俸制は大きい
+const skillPart = (c, k) => (ROLES[k] || ROLES.dev).rate || (c.wage === 'annual' ? 0.2 : 0.1);
+// 1日のきほん給 = 年収 ÷（働く260日 ＋ ボーナスの日数）。毎日もらうお金を1年ぶん足すと、だいたい年収になる
+const dayPayOf = (c, k, sal, g) => Math.round(yearPay(c, k, sal, g) * 10000 / ((260 * (1 + skillPart(c, k))) + 6.5 * c.bonus) / 100) * 100;
+const dayPay = r => dayPayOf(myCo(), S.role, S.sal, r);
+const skillPay = (base, stars) => Math.round(base * skillPart(myCo(), S.role) * stars / 6 / 10) * 10;
 const FIXED_OT = 10;                      // みなし残業にふくまれる回数（4週ごと）
 const otMonth = () => Math.floor((S.day - 1) / 28);
 const otCount = () => S.ot && S.ot.m === otMonth() ? S.ot.n : 0;

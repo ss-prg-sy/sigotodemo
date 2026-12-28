@@ -17,9 +17,7 @@ const upperStars = () => ['order', 'talk', 'assign', 'estimate', 'steer', 'pitch
 const skillFit = c => Math.min(6, (c.phase === 'up' || c.phase === 'high' ? upperStars() : allStars()) / 12);
 const chScore = (c, a, n) => n + clamp((fitOf(c) - 1) * 40, -20, 6) + cvPt() * 2 + skillFit(c) + (a.scout ? 5 : 0) - (a.role === S.role ? 0 : 5) - (tenure() < 28 ? 8 : 0);
 const canCh = c => c !== myCo() && fitOf(c) >= 0.72 && rolesFor(c).length > 0;
-// 年収（万円）。会社の目安は、3つ目の等級の人のもの
-const yearPay = (c, k, sal) => Math.round(c.pay * Math.pow(RANKS[rankIdx()].pay / 13000, 0.8) * ROLES[k].pay * sal);
-const dayPayAt = (c, k, sal) => { const o = [S.company, S.role, S.sal]; [S.company, S.role, S.sal] = [c.id, k, sal]; const v = dayPay(rankIdx()); [S.company, S.role, S.sal] = o; return v; };
+const dayPayAt = (c, k, sal) => dayPayOf(c, k, sal, rankIdx());
 const chOf = c => S.ch.apps[c.id], chOpen = () => Object.keys(S.ch.apps).map(i => COMPANIES[i]);
 const chLast = c => chOf(c).st === 'iv2' || !twoStage(c);
 const chOnline = c => !chLast(c) || c.style === 'remote';
@@ -73,13 +71,13 @@ function chHome() {
 }
 function chList(k) {
   const list = (k === 'scout' ? S.ch.scouts.map(s => COMPANIES[s.c]) : COMPANIES.filter(c => k === 'open' ? canCh(c) : c.type === k)).sort((a, b) => b.pay - a.pay);
-  sheet(k === 'scout' ? '届いているスカウト' : k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'scout' ? '書類選考なしで、面接に進めます。返事は7日以内に。' : k === 'open' ? '年収の目安が高い順。' : CO_TYPES[k].about, list.map(c => ({ label: c.name, note: chState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + FLOW[c.flow] + '・' + c.pay + '万円', on: () => coDetail(c, { web: k }) })).concat({ label: '転職サイトにもどる', main: 1, on: chHome }));
+  sheet(k === 'scout' ? '届いているスカウト' : k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'scout' ? '書類選考なしで、面接に進めます。返事は7日以内に。' : k === 'open' ? '平均年収が高い順。' : CO_TYPES[k].about, list.map(c => ({ label: c.name, note: chState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + FLOW[c.flow] + '・平均' + c.pay + '万円', on: () => coDetail(c, { web: k }) })).concat({ label: '転職サイトにもどる', main: 1, on: chHome }));
 }
 // 会社の画面：いまの会社とくらべる表
 function chCompare(c) {
   if (c === myCo()) return null;
   const k = seatIn(S.role, c) ? S.role : 'dev', d = el('div'), up = x => { const m = x.mix, all = m.order + m.talk + m.bug + m.server; return Math.round((m.order + m.talk) / all * 100); }, now = myCo();
-  d.append(el('p', 'gift', 'いまの会社とくらべると'), listBox([['商流', FLOW[now.flow] + ' → ' + FLOW[c.flow]], ['上流の仕事（段取り・打合せ）', up(now) + '% → ' + up(c) + '%'], ['1日のきほん給', yen(dayPay(rankIdx())) + ' → ' + yen(dayPayAt(c, k, 1))], ['PMの席', (seatIn('pm', now) ? 'ある' : 'ない') + ' → ' + (seatIn('pm', c) ? 'ある' : 'ない')]]));
+  d.append(el('p', 'gift', 'いまの会社とくらべると'), listBox([['商流', FLOW[now.flow] + ' → ' + FLOW[c.flow]], ['上流の仕事（段取り・打合せ）', up(now) + '% → ' + up(c) + '%'], ['あなたの年収', yearPay(now, S.role, S.sal) + '万円 → ' + yearPay(c, k, 1) + '万円'], ['1日のきほん給', yen(dayPay(rankIdx())) + ' → ' + yen(dayPayAt(c, k, 1))], ['PMの席', (seatIn('pm', now) ? 'ある' : 'ない') + ' → ' + (seatIn('pm', c) ? 'ある' : 'ない')]]));
   return d;
 }
 function chOptions(c, b) {
@@ -169,7 +167,7 @@ function takeOff() { S.leave--; S.off = 1; S.worked = true; S.log.push('有休�
 function offerRows(c, a) { return [['職種', ROLES[a.role].name.replace(/（.*/, '')], ['年収', yearPay(myCo(), S.role, S.sal) + '万円 → ' + yearPay(c, a.role, a.sal) + '万円'], ['1日のきほん給', yen(dayPay(rankIdx())) + ' → ' + yen(dayPayAt(c, a.role, a.sal))]].concat(standRows(c), [['いそがしさ', dots(myCo().busy).replace(/○/g, '') + ' → ' + dots(c.busy).replace(/○/g, '')]]); }
 function chOffer(c) {
   const a = chOf(c);
-  sheet(c.name + 'の内定', '「ぜひ、いっしょに働きましょう」', [{ label: 'この条件で入社する', main: 1, on: () => chQuit(c) }, { label: '年収を交渉する', note: a.tried ? 'もう話し合った' : '1社につき1回', off: !!a.tried, on: () => { a.tried = 1; haggle(c); } }, { label: 'おことわりする', on: () => { a.st = 'no'; a.day = S.day; S.log.push(c.name + 'の内定をことわった'); chNote(); } }, { label: 'もう少し考える', note: 'あと' + (a.day + CH_LIMIT - S.day) + '日', on: closeSheet }], listBox(offerRows(c, a)));
+  sheet(c.name + 'の内定', '「ぜひ、いっしょに働きましょう」', [{ label: 'この条件で入社する', main: 1, on: () => chQuit(c) }, { label: '年収を交渉する', note: a.tried ? 'もう話し合った' : '1社につき1回', off: !!a.tried, on: () => haggle(c) }, { label: 'おことわりする', on: () => sure('内定をことわる？', c.name + 'の内定は、なくなります。', 'ことわる', () => { a.st = 'no'; a.day = S.day; S.log.push(c.name + 'の内定をことわった'); chNote(); }) }, { label: 'もう少し考える', note: 'あと' + (a.day + CH_LIMIT - S.day) + '日', on: closeSheet }], listBox(offerRows(c, a)));
 }
 // 会社には「ここまでなら出せる」上限 room がある。理由が強いほど、上限に近い額まで通る
 function haggle(c) {
@@ -181,9 +179,9 @@ function haggle(c) {
     { k: 'now', name: 'いまの年収を話す', note: now + '万円', g: () => now >= yearPay(c, a.role, a.sal) ? 0.04 : -0.02, ok: '「いまより下がるのは、困りますよね」', ng: '「いまより、もう上がっていますね」' },
     { k: 'fit', name: '入社後にできることを話す', note: '市場での評価 ' + market(), g: () => fitOf(c) >= 1.1 ? 0.03 : fitOf(c) >= 0.9 ? 0.01 : -0.01, ok: '「すぐに活躍してもらえそうです」', ng: '「入ってから、力をつけていきましょう」' },
   ];
-  const end = t => { S.t += 20; updateHud(); sheet(a.sal > 1 ? '交渉がまとまった！' : '最初の条件のままです', t + '\n年収は' + yearPay(c, a.role, a.sal) + '万円（最初の条件より' + (a.sal > 1 ? '+' + Math.round((a.sal - 1) * 100) + '%' : '±0') + '）', [{ label: '条件を見る', main: 1, on: () => chOffer(c) }]); };
+  const end = t => { a.tried = 1; S.t += 20; updateHud(); sheet(a.sal > 1 ? '交渉がまとまった！' : '最初の条件のままです', t + '\n年収は' + yearPay(c, a.role, a.sal) + '万円（最初の条件より' + (a.sal > 1 ? '+' + Math.round((a.sal - 1) * 100) + '%' : '±0') + '）', [{ label: '条件を見る', main: 1, on: () => chOffer(c) }]); };
   const ask = r => sheet('いくら上げてもらう？', r.name + '。のこり' + left + '回まで話せます。', [[0.03, 'ひかえめに'], [0.06, 'しっかり'], [0.1, '思いきって']].map(([n, t]) => ({ label: t + '　+' + n * 100 + '%', note: yearPay(c, a.role, a.sal + n) + '万円', on: () => {
-    used[r.k] = 1; const g = r.g(), ok = a.sal - 1 + n <= a.room + g + 0.0001; left--;
+    a.tried = 1; used[r.k] = 1; const g = r.g(), ok = a.sal - 1 + n <= a.room + g + 0.0001; left--;
     if (ok) { a.sal = Math.min(SAL_MAX, Math.round((a.sal + n) * 1000) / 1000); said = (g > 0 ? r.ok : '「わかりました」') + '\n「では、' + yearPay(c, a.role, a.sal) + '万円でいかがでしょう」'; }
     else { said = (g < 0 ? r.ng : '「うーん、その額は…」') + '\n「' + (a.sal - 1 + 0.03 <= a.room + g ? 'もう少し低ければ、考えられます」' : 'これ以上は、むずかしそうです」'); if (n >= 0.1) left--; }
     if (left <= 0) return end('「お話しできて、よかったです」'); talk();
@@ -196,7 +194,7 @@ function haggle(c) {
 function chQuit(c) {
   const boss = S.company === MY_FIRST ? '部長' : '上司', keep = Math.min(SAL_MAX, Math.round((S.sal + 0.06) * 1000) / 1000), can = !S.kept && tenure() >= 28 && keep > S.sal;
   const go = () => { let d = S.day + 14; while ((d - 1) % 7) d++; const a = chOf(c); S.ch = { apps: {}, scouts: [], plan: { c: c.id, role: a.role, sal: a.sal, day: d, hand: 0 } }; S.move = null; S.log.push(c.name + 'への転職を決めた'); addMood(10); sheet('転職が決まりました', d + '日目の月曜から「' + c.name + '」です。\nそれまでの仕事は、だいじな引きつぎ。星をたくさん集めると、気持ちよく送り出してもらえます。', [{ label: 'わかった', main: 1, on: closeSheet }]); };
-  sheet('辞めることを伝える', boss + 'に時間をもらって、話をした。', [{ label: 'それでも辞めます', note: c.name + 'へ', main: 1, on: go }].concat(can ? { label: '残ることにする', note: '年収 ' + yearPay(myCo(), S.role, S.sal) + ' → ' + yearPay(myCo(), S.role, keep) + '万円\nほかの内定はことわる', on: () => { S.sal = keep; S.kept = 1; S.ch = { apps: {}, scouts: [], plan: null }; S.log.push('いまの会社に残ることにした'); addMood(8); updateHud(); sheet('「ありがとう。これからも頼むよ」', '明日からも、この会社でがんばろう。', [{ label: 'はい！', main: 1, on: closeSheet }]); } } : [], { label: 'もう少し考える', on: closeSheet }), el('p', 'say', can ? '「そうか…。じつは、君の給料を上げようと思っていたんだ。残ってくれないか」' : '「さびしくなるな。でも、応援するよ」'));
+  sheet('辞めることを伝える', boss + 'に時間をもらって、話をした。', [{ label: 'それでも辞めます', note: c.name + 'へ', main: 1, on: go }].concat(can ? { label: '残ることにする', note: '年収 ' + yearPay(myCo(), S.role, S.sal) + ' → ' + yearPay(myCo(), S.role, keep) + '万円\nほかの内定はことわる', on: () => sure('いまの会社に残る？', 'もらっている内定は、すべてことわります。', '残る', () => { S.sal = keep; S.kept = 1; S.ch = { apps: {}, scouts: [], plan: null }; S.log.push('いまの会社に残ることにした'); addMood(8); updateHud(); sheet('「ありがとう。これからも頼むよ」', '明日からも、この会社でがんばろう。', [{ label: 'はい！', main: 1, on: closeSheet }]); }) } : [], { label: 'もう少し考える', on: closeSheet }), el('p', 'say', can ? '「そうか…。じつは、君の給料を上げようと思っていたんだ。残ってくれないか」' : '「さびしくなるな。でも、応援するよ」'));
 }
 function applyChange() {
   const p = S.ch.plan; if (!p || S.day < p.day) return null;

@@ -65,7 +65,7 @@ function playQuiz(title, lead, qs, sec, done, view) {
     const q = qs[i++], body = el('div'), box = el('div', 'steps'); let clock = null, over = false;
     const finish = (b, k) => {
       if (!over && pic) { const p = view(q, order, k === 0 ? 1 : k === 1 && !q.strict ? 0 : -1); pic.replaceWith(p); pic = p; }
-      if (over) return; over = true; if (clock) clock.stop(); pts += k === 0 ? 1 : k === 1 && !q.strict ? 0.5 : 0;
+      if (over) return; over = true; lockCard(); if (clock) clock.stop(); pts += k === 0 ? 1 : k === 1 && !q.strict ? 0.5 : 0;
       box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.ok) x.className = 'ok'; }); if (b && k > 0) b.className = k === 1 && !q.strict ? 'soso' : 'ng';
       setTimeout(next, 1200);
     };
@@ -119,14 +119,14 @@ function interview(online) {
   }, online ? () => callView(c) : ivStage(teamOf(c)[7].p, '面接官'));
 }
 // 自己分析・模擬面接
-function selfStudy() {
+function selfStudy() { sure('自己分析をする？', '60分かけて、自分のことをノートに書き出します。\n体力-5 / 自己理解アップ', 'はじめる', doSelfStudy); }
+function doSelfStudy() {
   S.visited.self = 1; S.t += 60; addSta(-5); S.log.push('自己分析をした'); const r = gain('self', 9); updateHud();
   sheet('自己分析ノート', pick(['「好きで続いたことは何？」と書いてみた。', '友だちに聞いた「自分のいいところ」を書きとめた。', 'うれしかった日を10こ、思い出してみた。', '苦手なことの、うらがわを考えてみた。']), [{ label: 'ノートを閉じる', main: 1, on: () => enterHome() }], el('p', 'gift', r));
 }
 function mockInterview() {
-  S.visited.mock = 1;
   playQuiz('模擬面接', '役場の相談員さんが、面接官の役をしてくれる。', shuffle(IV_QS).slice(0, 3), 18, pts => {
-    S.t += 60; addSta(-7); S.log.push('模擬面接をした'); const r = gain('talk', 5 + pts * 2); updateHud();
+    S.visited.mock = 1; S.t += 60; addSta(-7); S.log.push('模擬面接をした'); const r = gain('talk', 5 + pts * 2); updateHud();
     sheet('模擬面接おわり', '「' + (pts >= 2.5 ? 'とても伝わりましたよ！' : pts >= 1.5 ? 'いい調子。具体的な話があると、もっと良くなります' : '大丈夫、練習ですから。結論から話してみましょう') + '」', [{ label: 'ありがとうございました', main: 1, on: () => enterHall() }], el('p', 'gift', r));
   }, ivStage(guest(5), '相談員さん'));
 }
@@ -135,7 +135,7 @@ function mockInterview() {
 function huntNote() {
   const h = S.hunt, body = el('div'), left = HUNT_DAYS - S.day, apps = Object.keys(h.apps).map(i => COMPANIES[i]);
   body.append(listBox(Object.keys(STAT).map(k => [STAT[k], Math.round(h[k]) + ' / 100']).concat([['実力（3つの平均）', String(power())], ['応募できる会社', openCount() + ' / ' + COMPANIES.length + '社'], ['卒業まで', 'あと' + Math.max(0, left) + '日']])));
-  sheet('就活ノート', apps.length ? '応募した会社をタップすると、くわしく見られます。' : 'まだ応募していません。家のパソコンか、オフィス街のビルの案内板で、会社を選べます。\n\n・自己理解：家で自己分析\n・基礎力：喫茶店で勉強、本を読む\n・話す力：アルバイト、役場の模擬面接', apps.map(c => ({ label: c.name, note: appState(c) + '\n' + c.bld.name + ' ' + c.floor + '階', main: h.apps[c.id].st === 'offer', on: () => sheet(c.name, CO_TYPES[c.type].name + '　' + c.bld.name + ' ' + c.floor + '階\n年収の目安 ' + c.pay + '万円', (h.apps[c.id].st === 'offer' ? [{ label: 'この会社に入る', main: 1, note: '就活を終える', on: () => decide(c) }] : []).concat({ label: 'ノートにもどる', on: huntNote }), listBox([['ようす', appState(c)], ['いそがしさ', dots(c.busy)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)]])) })).concat({ label: 'とじる', on: closeSheet }), body);
+  sheet('就活ノート', apps.length ? '応募した会社をタップすると、くわしく見られます。' : 'まだ応募していません。家のパソコンか、オフィス街のビルの案内板で、会社を選べます。\n\n・自己理解：家で自己分析\n・基礎力：喫茶店で勉強、本を読む\n・話す力：アルバイト、役場の模擬面接', apps.map(c => ({ label: c.name, note: appState(c) + '\n' + c.bld.name + ' ' + c.floor + '階', main: h.apps[c.id].st === 'offer', on: () => sheet(c.name, CO_TYPES[c.type].name + '　' + c.bld.name + ' ' + c.floor + '階\n平均年収 ' + c.pay + '万円（1年目は ' + firstPay(c) + '万円）', (h.apps[c.id].st === 'offer' ? [{ label: 'この会社に入る', main: 1, note: '就活を終える', on: () => decide(c) }] : []).concat({ label: 'ノートにもどる', on: huntNote }), listBox([['ようす', appState(c)], ['いそがしさ', dots(c.busy)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)]])) })).concat({ label: 'とじる', on: closeSheet }), body);
 }
 
 // ---- 朝：結果のメール ----
@@ -162,7 +162,7 @@ function showMails(mails) {
 // 卒業の日：内定があれば選ぶ。なければ、かもめ坂の部長が声をかけてくれる
 function graduation() {
   const list = offers();
-  if (list.length) return sheet('卒業の日', '就活はここまで。どの会社に入る？', list.map(c => ({ label: c.name, note: CO_TYPES[c.type].name + '\n年収 ' + c.pay + '万円', on: () => join(c) })));
+  if (list.length) return sheet('卒業の日', '就活はここまで。どの会社に入る？', list.map(c => ({ label: c.name, note: CO_TYPES[c.type].name + '\n1年目 ' + firstPay(c) + '万円', on: () => sure(c.name + 'に入る？', 'ほかの会社の内定は、おことわりします。', 'この会社に入る', () => join(c)) })));
   const c = COMPANIES[MY_FIRST];
   sheet('卒業の日', '内定はまだない。帰り道、よく見かける「部長」が声をかけてくれた。', [{ label: 'お世話になります！', note: c.name, main: 1, on: () => join(c) }], el('p', 'say', '「毎日がんばってるの、見てたよ。うちに来ないか？ 小さいけど、面倒見はいいんだ」'));
 }
@@ -172,7 +172,7 @@ function join(c) {
   S.phase = 'job'; S.company = c.id; S.visit = null; S.exp = Math.min(140, Math.round(study * 1.3)); S.day++; while (weekIdx() !== 0) S.day++;
   Object.assign(S, { cv: null, sal: 1, coDay: S.day, hist: [], rec: { rel: 0, clean: 0, saved: 0 }, ch: { apps: {}, scouts: [], plan: null }, kept: 0, off: 0, leaving: null, ot: null, weeks: 0, role: 'dev', roleDay: S.day, sk: {}, move: null, proj: null, rem: null, solo: 0, duty: remoteDays() ? 'first' : null, t: 7 * 60, worked: false, work: null, delay: false, visited: {}, talked: {}, log: [], earn: 0, spend: 0, rain: false, rides: Math.max(S.rides, 0) }); addSta(100); addMood(20);
   save(); morning();
-  sheet(c.name + ' 入社の日', (tried ? tried + '社に応募して、たどりついた場所。\n' : '') + '今日から社会人です。', [{ label: 'いってきます', main: 1, on: closeSheet }], listBox([['タイプ', CO_TYPES[c.type].name]].concat(standRows(c), [['勤務地', c.bld.name + ' ' + c.floor + '階'], ['始業', startText(c)], ['新人の1日のきほん給', yen(dayPay(0))], ['いそがしさ', dots(c.busy)]])));
+  sheet(c.name + ' 入社の日', (tried ? tried + '社に応募して、たどりついた場所。\n' : '') + '今日から社会人です。', [{ label: 'いってきます', main: 1, on: closeSheet }], listBox([['タイプ', CO_TYPES[c.type].name]].concat(standRows(c), [['勤務地', c.bld.name + ' ' + c.floor + '階'], ['始業', startText(c)], ['1年目の年収', firstPay(c) + '万円'], ['1日のきほん給', yen(dayPay(0))], ['いそがしさ', dots(c.busy)]])));
 }
 function huntGoal() {
   const h = S.hunt, left = '（卒業まであと' + Math.max(0, HUNT_DAYS - S.day) + '日）';

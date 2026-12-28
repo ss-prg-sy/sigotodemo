@@ -65,8 +65,9 @@ function directory(b) {
 function coDetail(c, b) {
   const k = CO_TYPES[c.type], like = S.likes.includes(c.id), body = el('div'), cmp = hunting() ? null : chCompare(c);
   const mark = hunting() ? ['選考', appState(c)] : ['転職', chState(c)];
-  body.append(listBox([['社員', c.people.toLocaleString('ja-JP') + '人'], ['年収の目安', c.pay + '万円']].concat(standRows(c), [['いそがしさ', dots(c.busy)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)], mark], hunting() ? [['会社の理解', '●'.repeat(S.hunt.know[c.id] || 0) + '○'.repeat(2 - (S.hunt.know[c.id] || 0))]] : []))); if (cmp) body.prepend(cmp);
-  sheet(c.name, k.name + '：' + k.about + '\n\n「' + c.catchy + '」', (hunting() ? huntOptions(c, b) : chOptions(c, b)).concat([{ label: like ? '「気になる」から外す' : '「気になる」に入れる', on: () => { S.likes = like ? S.likes.filter(i => i !== c.id) : S.likes.concat(c.id); coDetail(c, b); } }, { label: 'ことばの説明', note: '商流・工程・給与', on: () => wordBook(c, b) }, { label: b.note ? 'ノートにもどる' : b.web ? '会社の一覧にもどる' : '案内板にもどる', main: hunting() ? 0 : 1, on: () => directory(b) }]), body);
+  body.append(listBox([['社員', c.people.toLocaleString('ja-JP') + '人'], ['平均年収', c.pay + '万円']].concat(hunting() ? [['1年目の年収', firstPay(c) + '万円']] : []).concat(standRows(c), [['いそがしさ', dots(c.busy)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)], mark], hunting() ? [['会社の理解', '●'.repeat(S.hunt.know[c.id] || 0) + '○'.repeat(2 - (S.hunt.know[c.id] || 0))]] : []))); if (cmp) body.prepend(cmp);
+  sheet(c.name, k.name + '：' + k.about + '\n\n「' + c.catchy + '」', (hunting() ? huntOptions(c, b) : chOptions(c, b)).concat([{ label: like ? '気になる\n（登録ずみ）' : '気になる', on: () => { S.likes = like ? S.likes.filter(i => i !== c.id) : S.likes.concat(c.id); coDetail(c, b); } }, { label: 'ことばの説明', note: '商流・工程・給与', on: () => wordBook(c, b) }, { label: b.note ? 'ノートへ' : b.web ? '一覧へ' : '案内板へ', main: hunting() ? 0 : 1, on: () => directory(b) }]), body);
+  $('sheet').classList.add('co'); $('sheet').insertBefore($('sheet').querySelector('.opts'), body);       // 表が長いので、ボタンを先に見せる
 }
 
 function wordBook(c, b) {

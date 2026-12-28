@@ -8,9 +8,39 @@ function toast(s) {
   $('toast').textContent = s; $('toast').classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2200);
 }
+// ---- 1つ前にもどる ----
+// カードから次のカードを開いたとき、ゲームの中身が何も変わっていなければ、前のカードへもどれる。
+// お金を払った・答えた・時間が進んだあとは、もどれない（やり直しで得をしないように）
+let card = null, from = null;       // card=いまのカード { title, prev, out:自分で決めた出口, close:閉じてよい, lock }
+const stamp = () => JSON.stringify([S, scene, overview, lookout]);
+function exitOf() { return !card || card.lock ? null : card.out ? card.out : card.prev ? goBack : card.close ? closeSheet : null; }
+function showExit() {
+  const b = $('sheet').querySelector('.exit'), x = exitOf(); if (!b) return;
+  b.hidden = !x; b.textContent = card && !card.out && !card.prev ? 'とじる' : card && card.outName || 'もどる';
+}
+function goBack() {
+  const p = card && card.prev; if (!p) return closeSheet();
+  clearInterval(jobTimer); card = p; $('sheet').className = p.cls; $('sheet').replaceChildren(...p.nodes); $('sheet').scrollTop = p.top; showExit();
+}
+function setExit(fn, name) { if (card) { card.out = () => { clearInterval(jobTimer); fn(); }; card.outName = name; showExit(); } }
+function lockCard() { if (card) { card.lock = true; showExit(); } }
+// 取り消せないことの前に、ひとこと確かめる
+function sure(title, text, yes, fn) { sheet(title, text, [{ label: yes, main: 1, on: fn }, { label: 'やめておく', on: () => goBack() }]); }
+let downOut = false;
+$('back').addEventListener('pointerdown', e => { downOut = e.target === $('back'); });
+$('back').addEventListener('click', e => {
+  if (e.target === $('back')) { const x = exitOf(); if (downOut && x) x(); downOut = false; e.stopPropagation(); return; }     // カードの外をタップ＝もどる
+  if (card) { card.nodes = [...$('sheet').childNodes]; card.top = $('sheet').scrollTop; card.cls = $('sheet').className; card.at = stamp(); from = card; }
+}, true);
+$('back').addEventListener('click', () => { from = null; if (card && card.prev && card.prev.at !== stamp()) card.prev = null; showExit(); });
+
 // カードを出す。opts: [{ label, note, main, off, on }]
 function sheet(title, lead, opts, body) {
-  const s = $('sheet'); s.replaceChildren(el('h2', '', title)); s.scrollTop = 0;
+  let prev = from && from.at === stamp() ? from : null;
+  for (let p = prev; p; p = p.prev) if (p.title === title) { prev = p.prev; break; }       // 同じカードにもどってきたら、そこから先は忘れる
+  card = { title, prev, close: !!opts && opts.some(o => o.on === closeSheet && !o.off) };
+  const s = $('sheet'), top = el('div', 'top'), x = el('button', 'exit'); x.onclick = () => { const f = exitOf(); if (f) f(); };
+  top.append(el('h2', '', title), x); s.className = ''; s.replaceChildren(top); s.scrollTop = 0;
   if (lead) s.append(el('p', 'lead', lead));
   if (body) s.append(body);
   if (opts && opts.length) {
@@ -22,11 +52,11 @@ function sheet(title, lead, opts, body) {
     });
     s.append(box);
   }
-  $('back').hidden = false; sheetOpen = true;
+  $('back').hidden = false; sheetOpen = true; showExit();
   return s;
 }
 let waiting = [];         // 朝の知らせが重なったとき、閉じるたびに次を出す
-function closeSheet() { $('back').hidden = true; sheetOpen = false; if (waiting.length) waiting.shift()(); }
+function closeSheet() { $('back').hidden = true; sheetOpen = false; card = from = null; if (waiting.length) waiting.shift()(); }
 function listBox(rows) {
   const d = el('div', 'list');
   rows.forEach(([a, b]) => { const r = el('div'); r.append(el('span', '', a), el('b', '', b)); d.append(r); });

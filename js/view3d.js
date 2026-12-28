@@ -9,7 +9,7 @@ const cam = { x: 15, z: 20, s: 14, pitch: 0.85, yaw: 0 };
 let view = null;       // 計算ずみのカメラ
 
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, quality); vw = innerWidth; vh = innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, quality); vw = cv.clientWidth || innerWidth; vh = cv.clientHeight || innerHeight;       // 実際に見えている大きさに合わせる（ブラウザの上下のバーでずれないように）
   cv.width = vw * dpr; cv.height = vh * dpr; fx.width = vw * dpr; fx.height = vh * dpr;
 }
 
@@ -198,7 +198,7 @@ function drawWorld(now, dt, me, target, overview) {
   gl.uniform3fv(U.amb, room ? [0.8, 0.8, 0.82] : rain ? [0.78, 0.8, 0.84] : [0.62, 0.67, 0.77]); gl.uniform3fv(U.sunc, (room ? [0.3, 0.29, 0.27] : [0.52, 0.48, 0.39]).map(c => c * power));
   gl.uniformMatrix3fv(U.ray, false, [...view.R.map(c => c * TAN * view.a), ...view.Up.map(c => c * TAN), ...view.F]);
   const crowd = sc ? [] : npcs.filter(n => !n.inside).map(n => [n, n.p]); if (me) crowd.push([me, ME]);
-  crowd.forEach(([w]) => { let d = YAW[w.dir] - w.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.yaw += d * (1 - Math.exp(-dt * 14)); });
+  crowd.forEach(([w]) => { let d = (w.face != null ? w.face : YAW[w.dir]) - w.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.yaw += d * (1 - Math.exp(-dt * 14)); });
   const k = clamp(24 / cam.s, 1, 1.35) * 1.12, tx = sc ? sc.train == null ? null : sc.train : room ? null : trainX(now), tm = tx == null ? null : place(scene === 'city' && !sc ? tx - 12 : tx, 0, scene === 'city' && !sc ? 30 : 0, 0, 1);
   const spot = sc ? sc.car : carSpot(), out = sc && outer.town || outerNow(), drawCars = () => {
     if (spot) { const kind = S.car.kind; if (!myCars[kind]) myCars[kind] = upload(makeCarMesh(kind)); gl.uniform3fv(U.mul, rgb(S.car.col)); draw(myCars[kind], place(spot[0], 0, spot[1], spot[2], 1.12)); gl.uniform3f(U.mul, 1, 1, 1); }
@@ -235,6 +235,7 @@ function drawWorld(now, dt, me, target, overview) {
     for (let i = 0; i < 80; i++) { const x = rnd(i, 1) * (vw + 60), y = (rnd(i, 2) * vh + now * (0.7 + rnd(i, 4) * 0.3)) % (vh + 30) - 20; g.moveTo(x, y); g.lineTo(x - 4, y + 15); }
     g.stroke();
   }
+  drawTags();
   const hop = Math.sin(now / 220) * 4;
   if (me && overview) { const p = project(me.x + 0.5, 1.2 * k, me.y + 0.6); arrow(p.x, p.y - 6 + hop, Math.PI / 2, '#2f5f9e', 0.75); }
   if (target) {

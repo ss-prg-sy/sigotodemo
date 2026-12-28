@@ -9,7 +9,7 @@ const ROLES = {
   qa: { name: '品質（QA）', names: ['新人', 'テスト担当', 'QA', '上級QA', '品質責任者'], pay: 0.98, proj: 1, ot: TECH_OT, jobs: { bug: 5, order: 2, talk: 1 }, about: '世に出る前の、最後のとりで。見つけたバグの数だけ、平和が増える。' },
   pl: { name: 'PL（プロジェクトリーダー）', names: ['PL見習い', 'PL見習い', 'PL', '上級PL', '主席PL'], pay: 1.15, proj: 1, ot: TECH_OT, jobs: { assign: 5, steer: 1, order: 2, talk: 2, bug: 1 }, about: 'チームのまとめ役。だれに何を頼むかで、みんなの毎日が変わる。' },
   pm: { name: 'PM（プロジェクトマネージャー）', names: ['PM見習い', 'PM見習い', 'PM補佐', 'PM', '上級PM'], pay: 1.35, proj: 1, ot: DESK_OT, jobs: { estimate: 4, steer: 4, talk: 2, assign: 1 }, about: 'お金と日程と人の責任者。炎上を止める力が、いちばん強い。' },
-  sales: { name: '営業', names: ['新人', '営業', '営業主任', '営業リーダー', '営業マネージャー'], pay: 0.95, rate: 1000, ot: DESK_OT, jobs: { pitch: 4, price: 3, talk: 2, order: 1 }, about: 'お客さまと会社をつなぐ人。きほん給は少なめ、できばえの手当が大きい。' },
+  sales: { name: '営業', names: ['新人', '営業', '営業主任', '営業リーダー', '営業マネージャー'], pay: 0.95, rate: 0.3, ot: DESK_OT, jobs: { pitch: 4, price: 3, talk: 2, order: 1 }, about: 'お客さまと会社をつなぐ人。きほん給は少なめ、できばえの手当が大きい。' },
   hr: { name: '人事', names: ['新人', '人事担当', '人事主任', '人事リーダー', '人事マネージャー'], pay: 0.97, ot: DESK_OT, jobs: { pick: 5, talk: 3, order: 1 }, about: '人を迎え、支える人。こんどは、あなたが面接官の席にすわる。' },
   acc: { name: '経理', names: ['新人', '経理担当', '経理主任', '経理リーダー', '経理マネージャー'], pay: 0.97, ot: DESK_OT, jobs: { check: 5, order: 2, talk: 1 }, about: '会社のお金を守る人。1円のちがいに気づく目が武器。' },
 };
@@ -132,7 +132,7 @@ const canAsk = k => !S.ch.plan && !moveBusy() && !noSeat(k) && roleCond(k).every
 const moveText = () => !S.move ? '' : { iv: ROLES[S.move.role].name + '：' + (S.day > S.move.day ? '会社の会議室Aで面談' : '面談は明日から'), ok: ROLES[S.move.role].name + '：月曜から異動', no: ROLES[S.move.role].name + '：今回は見送り' }[S.move.st];
 
 function careerNote() {
-  const c = myCo(), g = rankIdx(), up = RANKS[g + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['職種', role().name], ['肩書き', titleNow()], ['1日のきほん給', yen(dayPay(g))], ['つぎの等級まで', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
+  const c = myCo(), g = rankIdx(), up = RANKS[g + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['職種', role().name], ['肩書き', titleNow()], ['年収', yearPay(c, S.role, S.sal) + '万円（会社の平均 ' + c.pay + '万円）'], ['1日のきほん給', yen(dayPay(g))], ['つぎの等級まで', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
   if (role().proj && S.proj) rows.push(['プロジェクト', projText()]);
   if (S.move) rows.push(['異動願い', moveText()]);
   const opts = Object.keys(ROLES).filter(k => k !== S.role).map(k => { const cond = roleCond(k); return { label: ROLES[k].name, note: noSeat(k) ? 'この会社にはない' : canAsk(k) ? '希望を出せる' : '条件 ' + cond.filter(x => x[1]).length + '/' + cond.length, main: canAsk(k), on: () => roleDetail(k) }; });
@@ -141,7 +141,7 @@ function careerNote() {
   sheet('キャリアノート', 'なりたい職種をタップすると、仕事の中身と条件が見られます。', opts.concat({ label: 'とじる', on: closeSheet }), listBox(rows));
 }
 function roleDetail(k) {
-  const R = ROLES[k], g = rankIdx(), jobs = Object.keys(R.jobs || myCo().mix), no = noSeat(k), body = el('div'), pay = Math.round(dayPay(g) / role().pay * R.pay / 100) * 100;
+  const R = ROLES[k], g = rankIdx(), jobs = Object.keys(R.jobs || myCo().mix), no = noSeat(k), body = el('div'), pay = dayPayAt(myCo(), k, S.sal);
   body.append(listBox([['肩書き', R.names[g]], ['1日のきほん給', yen(dayPay(g)) + ' → ' + yen(pay)], ['できばえの手当', R.rate ? 'とても大きい' : 'ふつう']]), el('p', 'say', 'おもな仕事：' + jobs.map(j => j === 'talk' && (k === 'hr' || k === 'acc') ? '社員の相談にのる' : JOBS[j].name).join('、')));
   body.append(el('p', 'gift', no || roleCond(k).map(c => (c[1] ? '○ ' : '・ ') + c[0]).join('\n')));
   sheet(R.name, R.about, [{ label: '異動願いを出す', note: no ? 'この会社にはない' : S.ch.plan ? '転職が決まっている' : moveBusy() ? 'ほかの希望を出している' : canAsk(k) ? '人事と面談' : S.move && S.move.st === 'no' && S.day < S.move.day + 5 ? '少し日をあけよう' : '条件がたりない', main: 1, off: !canAsk(k), on: () => { S.move = { role: k, st: 'iv', day: S.day }; S.log.push(R.name + 'への異動願いを出した'); careerNote(); toast('異動願いを出した。面談は明日から'); } }, { label: 'ノートにもどる', on: careerNote }], body);

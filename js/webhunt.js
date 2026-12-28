@@ -12,7 +12,7 @@ function webHome() {
 }
 function webList(k) {
   const list = COMPANIES.filter(c => k === 'open' ? canApply(c) : c.type === k).sort((a, b) => a.need - b.need), b = { web: k };
-  sheet(k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'open' ? '入りやすい順にならんでいます。' : CO_TYPES[k].about, list.map(c => ({ label: c.name, note: appState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + (k === 'open' ? CO_TYPES[c.type].name : c.pay + '万円'), on: () => coDetail(c, b) })).concat({ label: '就活サイトにもどる', main: 1, on: webHome }));
+  sheet(k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'open' ? '入りやすい順にならんでいます。' : CO_TYPES[k].about, list.map(c => ({ label: c.name, note: appState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + (k === 'open' ? CO_TYPES[c.type].name : '平均' + c.pay + '万円'), on: () => coDetail(c, b) })).concat({ label: '就活サイトにもどる', main: 1, on: webHome }));
 }
 // ビデオ通話の画面
 function callView(c, who, tag) {
