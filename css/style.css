@@ -197,3 +197,30 @@ body:has(#back:not([hidden])) #toast{top:calc(8px + env(safe-area-inset-top))}
 .opts.go{padding-top:8px}.gift:has(+.go){font-size:13.5px;line-height:1.55;padding:9px 12px;margin-bottom:0}
 @media(max-height:590px) and (orientation:portrait){#sheet div:has(>.steps)>canvas{width:66%;margin-inline:auto}.steps:has(button:nth-child(4)) button{font-size:13px;line-height:1.3;padding:5px 10px}}
 @media(orientation:landscape) and (max-height:500px){#sheet .steps:has(button:nth-child(4)) button{min-height:36px;font-size:12.5px;line-height:1.3;padding:3px 10px}#sheet .steps:has(button:nth-child(4)){gap:5px}}
+/* まとめて応募：しるしをつけて選ぶ一覧 */
+.picks{display:grid;gap:7px;margin-top:12px}
+.picks button{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 12px;border-radius:13px;background:#fff;border:1.5px solid #cfdcea;text-align:left}
+.picks i{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #9fb6cf;background:#fff}
+.picks b{display:block;font-size:15px}.picks small{font-size:12px;opacity:.8}
+.picks .on{border-color:var(--go);background:var(--soft)}
+.picks .on i{border-color:var(--go);background:var(--go);position:relative}
+.picks .on i:after{content:"";position:absolute;left:6px;top:1px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.picks .all{justify-content:center;min-height:46px;background:#fff3cf;border-color:#ecd08a;font-size:14.5px}
+/* 上の段：左に「‹ 前の画面」、右に「とじる」。題名はその下 */
+#sheet .bk{min-height:40px;padding:4px 14px;border-radius:20px;background:var(--soft);font-size:14px;color:#174f9c;margin-left:-4px}
+#sheet .bk[hidden]{display:none}
+#sheet .top.two{flex-wrap:wrap;justify-content:space-between}
+#sheet .top.two h2{order:3;flex:1 0 100%;margin-top:8px}
+#sheet .top.two .exit{min-height:40px;margin-top:0}
+/* 募集要項と、内定先の比較 */
+.part{margin:18px 0 0;font-size:15px;color:#174f9c;border-left:5px solid var(--go);padding-left:9px}
+.part+.list,.part+.say{margin-top:8px}.part+.say{font-size:14.5px}
+.list b{white-space:pre-line;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.chips[hidden]{display:none}
+.chips button{min-height:42px;padding:6px 13px;border-radius:21px;background:#fff;border:1.5px solid #cfdcea;font-size:13.5px}
+.chips .on{background:var(--go);border-color:var(--go);color:#fff}
+.versus{display:grid;grid-template-columns:76px 1fr 1fr;margin-top:12px;font-size:13.5px;line-height:1.4}
+.versus>*{padding:9px 6px;border-bottom:1px solid var(--line);white-space:pre-line;min-width:0;overflow-wrap:anywhere}
+.versus>span{font-size:12px;opacity:.8;padding-left:0}
+.versus>div{text-align:center;font-weight:bold}.versus .good{background:#dcebfb;color:#174f9c}
+.versus .who{text-align:center;color:#174f9c;font-size:14px;background:var(--paper)}

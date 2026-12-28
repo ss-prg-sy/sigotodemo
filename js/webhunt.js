@@ -1,18 +1,19 @@
 // 家のパソコンでの就活：会社さがし、ES、オンライン説明会、オンライン面接
-const isLast = c => S.hunt.apps[c.id].st === 'iv2' || !twoStage(c);
+const isLast = c => S.hunt.apps[c.id].st === 'iv2';
 // 一次面接はオンラインOK。最後の面接は会社へ行く（ほぼリモートの会社だけは、最後までオンライン）
 const onlineOk = c => { const a = S.hunt.apps[c.id]; return !!a && /^iv/.test(a.st) && (!isLast(c) || c.style === 'remote'); };
-const ivName = c => isLast(c) ? twoStage(c) ? '最終面接' : '面接' : '一次面接';
+const ivName = c => IV_NAMES[ivNo(S.hunt.apps[c.id])];
 
 function webHome() {
   const iv = COMPANIES.filter(onlineOk), opts = iv.map(c => ({ label: c.name + 'の' + ivName(c), note: officeHours() ? S.sta < 10 ? '体力が足りない' : 'オンライン 50分' : '平日9〜18時', main: 1, off: !officeHours() || S.sta < 10, on: () => interview(c) }));
-  opts.push({ label: 'いま応募できる会社', note: openCount() + '社', main: iv.length ? 0 : 1, on: () => webList('open') });
+  opts.push(...esOption(iv.length ? 0 : 1), ...bulkOption());
+  opts.push({ label: 'いま応募できる会社', note: openCount() + '社', on: () => webList('open') });
   Object.keys(CO_TYPES).forEach(k => opts.push({ label: CO_TYPES[k].name, note: '応募できる ' + COMPANIES.filter(c => c.type === k && canApply(c)).length + '/' + COMPANIES.filter(c => c.type === k).length + '社', on: () => webList(k) }));
-  sheet('就活サイト', '家のパソコンで会社をさがせます。ES、説明会、一次面接はオンラインでOK。最終面接は会社へ行きます。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() }));
+  sheet('就活サイト', '家のパソコンで会社をさがせます。ES、説明会、最終より前の面接はオンラインでOK。最終面接は会社へ行きます。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() })); setFree('わが家', enterHome);
 }
 function webList(k) {
   const list = COMPANIES.filter(c => k === 'open' ? canApply(c) : c.type === k).sort((a, b) => a.need - b.need), b = { web: k };
-  sheet(k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'open' ? '入りやすい順にならんでいます。' : CO_TYPES[k].about, list.map(c => ({ label: c.name, note: appState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + (k === 'open' ? CO_TYPES[c.type].name : '平均' + c.pay + '万円'), on: () => coDetail(c, b) })).concat({ label: '就活サイトにもどる', main: 1, on: webHome }));
+  sheet(k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'open' ? '入りやすい順にならんでいます。' : CO_TYPES[k].about, (k === 'open' ? bulkOption() : []).concat(list.map(c => ({ label: c.name, note: appState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + (k === 'open' ? CO_TYPES[c.type].name : '平均' + c.pay + '万円'), on: () => coDetail(c, b) }))).concat({ label: '就活サイトにもどる', main: 1, on: webHome })); setFree('就活サイト', webHome);
 }
 // ビデオ通話の画面
 function callView(c, who, tag) {

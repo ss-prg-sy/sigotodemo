@@ -19,10 +19,10 @@ const chScore = (c, a, n) => n + clamp((fitOf(c) - 1) * 40, -20, 6) + cvPt() * 2
 const canCh = c => c !== myCo() && fitOf(c) >= 0.72 && rolesFor(c).length > 0;
 const dayPayAt = (c, k, sal) => dayPayOf(c, k, sal, rankIdx());
 const chOf = c => S.ch.apps[c.id], chOpen = () => Object.keys(S.ch.apps).map(i => COMPANIES[i]);
-const chLast = c => chOf(c).st === 'iv2' || !twoStage(c);
+const chLast = c => chOf(c).st === 'iv2';
 const chOnline = c => !chLast(c) || c.style === 'remote';
 const chIv = c => !!chOf(c) && /^iv/.test(chOf(c).st);
-const chName = c => chLast(c) ? twoStage(c) ? '最終面接' : '面接' : '一次面接';
+const chName = c => IV_NAMES[ivNo(chOf(c))];
 const chTime = () => !isHoliday() && S.worked && S.t >= 9 * 60 && S.t < 20.5 * 60;       // 仕事のあとか、有休の日
 const guestNow = () => hunting() || S.visit != null || S.leaving != null;                   // よその会社に来ている
 const chSpot = () => !hunting() && chTime() ? chOpen().find(c => chIv(c) && !chOnline(c)) : null;
@@ -32,7 +32,7 @@ function chState(c) {
   if (S.ch.plan) return S.ch.plan.c === c.id ? '入社まであと' + (S.ch.plan.day - S.day) + '日' : '—';
   const a = chOf(c);
   if (!a || a.st === 'no' && S.day >= a.day + 14) return !rolesFor(c).length ? '募集がない' : S.ch.scouts.some(s => s.c === c.id) ? 'スカウトあり' : fitOf(c) >= 1 ? '十分ねらえる' : canCh(c) ? '背のびすれば届く' : 'まだ遠い';
-  return { doc: '書類の結果待ち', iv1: '一次面接へ', iv2: '最終面接へ', wait: '面接の結果待ち', offer: '内定（返事まであと' + (a.day + CH_LIMIT - S.day) + '日）', no: 'お見送り' }[a.st].replace('一次面接', chIv(c) ? chName(c) : '');
+  return { doc: '書類の結果待ち', iv1: IV_NAMES[ivNo(a)] + 'へ', iv2: '最終面接へ', wait: '面接の結果待ち', offer: '内定（返事まであと' + (a.day + CH_LIMIT - S.day) + '日）', no: 'お見送り' }[a.st];
 }
 
 // ---- 職務経歴書 ----
@@ -64,14 +64,15 @@ function chHome() {
   opts.push({ label: S.cv ? '職務経歴書を書きなおす' : '職務経歴書を書く', note: S.visited.cv ? '今日はもう書いた' : S.sta < 6 ? '体力が足りない' : '60分 / 体力-6', main: S.cv ? 0 : 1, off: !!S.visited.cv || S.sta < 6, on: writeCV });
   if (S.cv) {
     if (S.ch.scouts.length) opts.push({ label: '届いているスカウト', note: S.ch.scouts.length + '通', main: 1, on: () => chList('scout') });
+    opts.push(...bulkOption());
     opts.push({ label: 'いま応募できる会社', note: COMPANIES.filter(canCh).length + '社', on: () => chList('open') });
     Object.keys(CO_TYPES).forEach(k => opts.push({ label: CO_TYPES[k].name, note: COMPANIES.filter(c => c.type === k && canCh(c)).length + '/' + COMPANIES.filter(c => c.type === k).length + '社', on: () => chList(k) }));
   }
-  sheet('転職サイト', S.cv ? (tenure() < 28 ? '入社して4週間たたないうちは、「すぐ辞めるかも」と心配されて、少し不利です。' : '一次面接はオンライン。最終面接は、仕事のあとか有休の日に会社へ行きます。') : 'まずは職務経歴書から。これまでの仕事を、書き出してみよう。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() }), S.cv ? cvBody() : null);
+  sheet('転職サイト', S.cv ? (tenure() < 28 ? '入社して4週間たたないうちは、「すぐ辞めるかも」と心配されて、少し不利です。' : '最終より前の面接はオンライン。最終面接は、仕事のあとか有休の日に会社へ行きます。') : 'まずは職務経歴書から。これまでの仕事を、書き出してみよう。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() }), S.cv ? cvBody() : null); setFree('わが家', enterHome);
 }
 function chList(k) {
   const list = (k === 'scout' ? S.ch.scouts.map(s => COMPANIES[s.c]) : COMPANIES.filter(c => k === 'open' ? canCh(c) : c.type === k)).sort((a, b) => b.pay - a.pay);
-  sheet(k === 'scout' ? '届いているスカウト' : k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'scout' ? '書類選考なしで、面接に進めます。返事は7日以内に。' : k === 'open' ? '平均年収が高い順。' : CO_TYPES[k].about, list.map(c => ({ label: c.name, note: chState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + FLOW[c.flow] + '・平均' + c.pay + '万円', on: () => coDetail(c, { web: k }) })).concat({ label: '転職サイトにもどる', main: 1, on: chHome }));
+  sheet(k === 'scout' ? '届いているスカウト' : k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'scout' ? '書類選考なしで、面接に進めます。返事は7日以内に。' : k === 'open' ? '平均年収が高い順。' : CO_TYPES[k].about, (k === 'open' ? bulkOption() : []).concat(list.map(c => ({ label: c.name, note: chState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + FLOW[c.flow] + '・平均' + c.pay + '万円', on: () => coDetail(c, { web: k }) }))).concat({ label: '転職サイトにもどる', main: 1, on: chHome })); setFree('転職サイト', chHome);
 }
 // 会社の画面：いまの会社とくらべる表
 function chCompare(c) {
@@ -101,13 +102,13 @@ const CH_MOTIVE = {
 };
 function chInterview(c, online) {
   const a = chOf(c), last = a.st === 'iv2', ttl = (online ? 'オンライン' : '') + chName(c), final = chLast(c);
-  const qs = shuffle(CH_QS).slice(0, last ? 3 : 2).concat(tenure() < 28 ? SHORT_Q : [], fitQ(c, { q: '「なぜ、うちなんですか」', by: CH_MOTIVE }));
+  const n = a.n || 1, qs = (n === 1 ? shuffle(CH_QS).slice(0, 2) : shuffle(CH_QS).slice(0, 1).concat(shuffle(DEEP_QS).slice(0, last ? 2 : 1))).concat(tenure() < 28 ? SHORT_Q : [], fitQ(c, { q: '「なぜ、うちなんですか」', by: CH_MOTIVE }));
   if (!online) { me.sit = true; }
   playQuiz(ttl, c.name + '（' + ROLES[a.role].name.replace(/（.*/, '') + 'の募集）' + (a.scout ? '\n' + fitMemo(c, 1) : ''), qs, 34, p => {
-    const p3 = p / qs.length * 3; Object.assign(a, { st: 'wait', day: S.day, last: final, ok: chScore(c, a, p3 * 10) >= (last ? 31 : 27), p: p3 }); S.t += 50; addSta(-8); addMood(-2); S.log.push(c.name + 'の' + ttl + 'を受けた');
+    const p3 = p / qs.length * 3; Object.assign(a, { st: 'wait', day: S.day, last: final, ok: chScore(c, a, p3 * 10) >= (last ? 31 : n > 1 ? 29 : 27), p: p3 }); S.t += 50; addSta(-8); addMood(-2); S.log.push(c.name + 'の' + ttl + 'を受けた');
     if (!online) { S.visit = null; S.leaving = c.id; } updateHud();
     sheet('面接おつかれさま', '「結果は、つぎの平日の朝にご連絡します」', [{ label: 'ありがとうございました', main: 1, on: online ? chHome : closeSheet }], starsBox(Math.max(0, Math.floor(p3))));
-  }, online ? () => callView(c) : ivStage(teamOf(c)[7].p, '面接官'));
+  }, online ? () => callView(c, null, last ? '役員' : '') : ivStage(teamOf(c)[7].p, last ? '役員' : '面接官'));
 }
 
 // ---- 朝：結果とスカウト ----
@@ -120,7 +121,7 @@ function chMorning() {
     const met = a.st === 'wait'; a.day = S.day;
     if (!a.ok) { a.st = 'no'; addMood(-5); if (met) S.exp += 5; mails.push([c.name, met ? '今回はご縁がなかった…。聞かれたことをメモした（経験+5）' : '書類で見送り。' + (cvPt() < 3 ? '職務経歴書を、もっと具体的にしてみよう' : '経験を積んで、また来よう')]); }
     else if (met && a.last) { a.st = 'offer'; a.room = 0.03 + clamp((fitOf(c) - 0.9) * 0.08, 0, 0.05) + (a.scout ? 0.03 : 0) + (a.p >= 2.9 ? 0.02 : 0); a.sal = 1; addMood(18); mails.push([c.name, '内定です！ 年収は' + yearPay(c, a.role, 1) + '万円から。7日以内に返事を（交渉もできます）']); }
-    else { a.st = met ? 'iv2' : 'iv1'; addMood(4); mails.push([c.name, (met ? '一次面接 通過。' : '書類 通過。') + chName(c) + (chOnline(c) ? 'は、仕事のあとに家のパソコンで' : 'は、仕事のあとに会社（' + c.bld.name + '）へ')]); }
+    else { const was = met ? IV_NAMES[a.n || 1] : '書類'; if (met) nextIv(c, a); else { a.st = 'iv1'; a.n = 1; } addMood(4); mails.push([c.name, was + ' 通過。つぎの' + chName(c) + '（全部で' + ivRounds(c) + '回）' + (chOnline(c) ? 'は、仕事のあとに家のパソコンで' : 'は、仕事のあとに会社（' + c.bld.name + '）へ')]); }
   });
   S.ch.scouts = S.ch.scouts.filter(s => S.day < s.day + CH_LIMIT);
   if (S.cv && !isHoliday() && S.ch.scouts.length < 3 && Math.random() < 0.1 + cvPt() * 0.06 + (S.rec.clean ? 0.05 : 0)) {
@@ -138,7 +139,7 @@ function chNote(web) {
   const back = { label: web ? 'パソコンを閉じる' : 'キャリアノートにもどる', on: web ? () => enterHome() : careerNote }, p = S.ch.plan;
   if (p) return sheet('転職ノート', 'つぎの会社が決まっています。それまでは、引きつぎをしっかり。', [Object.assign(back, { main: 1 })], listBox([['つぎの会社', COMPANIES[p.c].name], ['職種', ROLES[p.role].name.replace(/（.*/, '')], ['年収', yearPay(COMPANIES[p.c], p.role, p.sal) + '万円'], ['入社日', p.day + '日目（あと' + (p.day - S.day) + '日）'], ['引きつぎ', handText(p)]]));
   const list = chOpen().filter(c => chOf(c).st !== 'no').concat(S.ch.scouts.map(s => COMPANIES[s.c]));
-  sheet('転職ノート', list.length ? '会社をタップすると、くわしく見られます。' : S.cv ? '応募は、家のパソコンの転職サイトから。' : 'まずは家のパソコンで、職務経歴書を書いてみよう。', list.map(c => ({ label: c.name, note: chState(c) + '\n' + c.bld.name + ' ' + c.floor + '階', main: !!chOf(c) && chOf(c).st === 'offer', on: () => coDetail(c, { note: 1 }) })).concat(back), cvBody());
+  sheet('転職ノート', list.length ? '会社をタップすると、くわしく見られます。' : S.cv ? '応募は、家のパソコンの転職サイトから。' : 'まずは家のパソコンで、職務経歴書を書いてみよう。', list.map(c => ({ label: c.name, note: chState(c) + '\n' + c.bld.name + ' ' + c.floor + '階', main: !!chOf(c) && chOf(c).st === 'offer', on: () => coDetail(c, { note: 1 }) })).concat(compareOption(), back), cvBody());
 }
 const handText = p => p.hand >= 45 ? 'ばっちり' : p.hand >= 25 ? '順調' : 'まだまだ';
 // いま向かうところの案内
@@ -157,7 +158,7 @@ function takeOff() { S.leave--; S.off = 1; S.worked = true; S.log.push('有休�
 function offerRows(c, a) { return [['職種', ROLES[a.role].name.replace(/（.*/, '')], ['年収', yearPay(myCo(), S.role, S.sal) + '万円 → ' + yearPay(c, a.role, a.sal) + '万円'], ['1日のきほん給', yen(dayPay(rankIdx())) + ' → ' + yen(dayPayAt(c, a.role, a.sal))]].concat(standRows(c), [['いそがしさ', dots(myCo().busy).replace(/○/g, '') + ' → ' + dots(c.busy).replace(/○/g, '')]]); }
 function chOffer(c) {
   const a = chOf(c);
-  sheet(c.name + 'の内定', '「ぜひ、いっしょに働きましょう」', [{ label: 'この条件で入社する', main: 1, on: () => chQuit(c) }, { label: '年収を交渉する', note: a.tried ? 'もう話し合った' : '1社につき1回', off: !!a.tried, on: () => haggle(c) }, { label: 'おことわりする', on: () => sure('内定をことわる？', c.name + 'の内定は、なくなります。', 'ことわる', () => { a.st = 'no'; a.day = S.day; S.log.push(c.name + 'の内定をことわった'); chNote(); }) }, { label: 'もう少し考える', note: 'あと' + (a.day + CH_LIMIT - S.day) + '日', on: closeSheet }], listBox(offerRows(c, a)));
+  sheet(c.name + 'の内定', '「ぜひ、いっしょに働きましょう」', [{ label: 'この条件で入社する', main: 1, on: () => chQuit(c) }, { label: '年収を交渉する', note: a.tried ? 'もう話し合った' : '1社につき1回', off: !!a.tried, on: () => haggle(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }, ...compareOption(), { label: 'おことわりする', on: () => sure('内定をことわる？', c.name + 'の内定は、なくなります。', 'ことわる', () => { a.st = 'no'; a.day = S.day; S.log.push(c.name + 'の内定をことわった'); chNote(); }) }, { label: 'もう少し考える', note: 'あと' + (a.day + CH_LIMIT - S.day) + '日', on: closeSheet }], listBox(offerRows(c, a)));
 }
 // 会社には「ここまでなら出せる」上限 room がある。理由が強いほど、上限に近い額まで通る
 function haggle(c) {

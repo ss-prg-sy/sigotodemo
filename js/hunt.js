@@ -8,7 +8,11 @@ const needOf = c => Math.round(8 + c.need / 1900 * 72);           // 新卒に�
 const STRETCH = 6;                                                 // 実力が少し足りなくても応募できる幅
 const canApply = c => power() >= needOf(c) - STRETCH;
 const openCount = () => COMPANIES.filter(canApply).length;
-const twoStage = c => c.people >= 400 || c.need >= 800;            // 最終面接まである会社
+const twoStage = c => c.people >= 400 || c.need >= 800;            // 面接が多い会社
+const ivRounds = c => twoStage(c) ? 3 : 2;                           // 面接の回数（一次 →（二次）→ 最終）
+const ivNo = a => a.st === 'iv2' ? 9 : a.n || 1, IV_NAMES = { 1: '一次面接', 2: '二次面接', 9: '最終面接' };
+// 通ったあと：つぎの面接へ進める
+function nextIv(c, a) { a.n = (a.n || 1) + 1; a.st = a.n >= ivRounds(c) ? 'iv2' : 'iv1'; }
 const officeHours = () => !isHoliday() && S.t >= 9 * 60 && S.t < 18 * 60;
 const STAT = { self: '自己理解', study: '基礎力', talk: '話す力' };
 
@@ -56,40 +60,40 @@ const huntScore = (c, pts) => pts * 12 + Math.min(8, power() - needOf(c)) + (S.h
 function appState(c) {
   const a = S.hunt.apps[c.id];
   if (!a) return canApply(c) ? '応募できる' : '実力あと' + (needOf(c) - STRETCH - power());
-  return { es: 'ESの結果待ち', iv1: twoStage(c) ? '一次面接へ' : '面接へ', wait: '面接の結果待ち', iv2: '最終面接へ', offer: '内定！', no: S.day >= a.day + 3 ? canApply(c) ? 'もう一度応募できる' : 'また力をつけよう' : 'お見送り' }[a.st];
+  return { todo: 'ESを書こう', es: 'ESの結果待ち', iv1: IV_NAMES[ivNo(a)] + 'へ', wait: '面接の結果待ち', iv2: '最終面接へ', offer: '内定！', no: S.day >= a.day + 3 ? canApply(c) ? 'もう一度応募できる' : 'また力をつけよう' : 'お見送り' }[a.st];
 }
 function huntOptions(c, b) {
-  const a = S.hunt.apps[c.id], know = S.hunt.know[c.id] || 0, seen = S.visited['seminar' + c.id], again = !a || a.st === 'no' && S.day >= a.day + 3, opts = [];
-  if (a && a.st === 'offer') return [{ label: 'この会社に入る', note: '就活を終える', main: 1, on: () => decide(c) }];
+  const a = S.hunt.apps[c.id], know = S.hunt.know[c.id] || 0, seen = S.visited['seminar' + c.id], again = !a || a.st === 'todo' || a.st === 'no' && S.day >= a.day + 3, opts = [];
+  if (a && a.st === 'offer') return [{ label: 'この会社に入る', note: '就活を終える', main: 1, on: () => decide(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }].concat(compareOption());
   if (b.web && onlineOk(c)) opts.push({ label: 'オンラインで' + ivName(c) + 'を受ける', note: officeHours() ? S.sta < 10 ? '体力が足りない' : '50分' : '平日9〜18時', main: 1, off: !officeHours() || S.sta < 10, on: () => interview(c) });
   else if (b.web && a && /^iv/.test(a.st)) opts.push({ label: ivName(c) + 'は会社で', note: c.bld.name + ' ' + c.floor + '階へ', off: true });
-  else if (a && (a.st === 'iv1' || a.st === 'iv2')) opts.push({ label: '受付へ行く（' + (a.st === 'iv2' ? '最終面接' : '面接') + '）', note: officeHours() ? c.floor + '階' : '平日9〜18時', main: 1, off: !officeHours(), on: () => visitCompany(c) });
-  if (again) opts.push({ label: a ? 'もう一度ESを書く' : 'ESを書いて応募する', note: !canApply(c) ? '実力があと' + (needOf(c) - STRETCH - power()) + '必要' : S.sta < 6 ? '体力が足りない' : '60分 / 体力-6', main: 1, off: !canApply(c) || S.sta < 6, on: () => writeES(c, b) });
+  else if (a && (a.st === 'iv1' || a.st === 'iv2')) opts.push({ label: '受付へ行く（' + ivName(c) + '）', note: officeHours() ? c.floor + '階' : '平日9〜18時', main: 1, off: !officeHours(), on: () => visitCompany(c) });
+  if (again) opts.push({ label: a ? a.st === 'todo' ? 'ESを書く' : 'もう一度ESを書く' : 'ESを書いて応募する', note: !canApply(c) ? '実力があと' + (needOf(c) - STRETCH - power()) + '必要' : S.sta < 6 ? '体力が足りない' : '60分 / 体力-6', main: 1, off: !canApply(c) || S.sta < 6, on: () => writeES(c, b) });
   if (b.web && know === 1 && (!a || a.st !== 'no')) opts.push({ label: 'OB訪問は会社で', note: c.bld.name + ' ' + c.floor + '階へ', off: true });
   else if (know < 2 && (!a || a.st !== 'no')) opts.push({ label: know ? '社員に話を聞く（OB訪問）' : b.web ? 'オンライン説明会に出る' : '会社説明会に出る', note: seen ? '今日はもう聞いた' : officeHours() ? '会社の理解アップ\n45分' : '平日9〜18時', off: !!seen || !officeHours(), on: () => {
     S.visited['seminar' + c.id] = 1; S.hunt.know[c.id] = know + 1; S.t += 45; addSta(-4); S.log.push(c.name + (know ? 'のOB訪問をした' : 'の説明会に出た')); updateHud();
-    const g2 = gain('talk', b.web ? 2 : 3); sheet(know ? '先輩の話' : '会社説明会', '社員さんが、会社のことを話してくれた。', [{ label: 'メモした', main: 1, on: () => coDetail(c, b) }], (() => { const d = el('div'); d.append(el('p', 'say', know ? '「入社して驚いたのは、' + (c.busy >= 4 ? '忙しい時期の熱気かな。体力はつけておいて」' : c.busy <= 2 ? 'みんな帰るのが早いこと。自分の時間があるよ」' : '先輩がよく声をかけてくれること。聞きやすいよ」') : '「うちで大切にしているのは、' + VALUE[c.type] + 'です」\nESと面接で思い出せるように、メモした。'), el('p', 'gift', '会社の理解 ' + dots(know + 1).slice(0, 2) + '　' + g2)); return d; })());
+    const g2 = gain('talk', b.web ? 2 : 3); sheet(know ? '先輩の話' : '会社説明会', '社員さんが、会社のことを話してくれた。', [{ label: 'メモした', main: 1, on: () => coDetail(c, b) }], (() => { const d = el('div'); d.append(el('p', 'say', know ? '「入社して驚いたのは、' + (c.busy >= 4 ? '忙しい時期の熱気かな。体力はつけておいて」' : c.busy <= 2 ? 'みんな帰るのが早いこと。自分の時間があるよ」' : '先輩がよく声をかけてくれること。聞きやすいよ」') : '「うちで大切にしているのは、' + VALUE[c.type] + 'です」\nESと面接で思い出せるように、メモした。'), el('p', 'gift', '会社の理解 ' + dots(know + 1).slice(0, 2) + '　' + g2)); return d; })()); passBy();
   } });
   return opts;
 }
-function writeES(c, b) {
+function writeES(c, b, back) {
   playQuiz('ES：' + c.name, 'いちばん伝わる書き方を選ぼう。\n' + fitMemo(c, S.hunt.know[c.id]), shuffle(ES_QS).slice(0, 2).concat(motiveQ(c)), 0, pts => {
     S.t += 60; addSta(-6); S.hunt.apps[c.id] = { st: 'es', day: S.day, ok: huntScore(c, pts) >= 21 }; S.log.push(c.name + 'にESを出した');
     const g2 = gain('self', 3); updateHud();
-    sheet('ESを出した！', '結果は、明日の朝に届きます。\n' + g2, [{ label: 'よし、次！', main: 1, on: () => coDetail(c, b) }], starsBox(Math.floor(pts)));
+    sheet('ESを出した！', '結果は、明日の朝に届きます。\n' + g2, [{ label: 'よし、次！', note: esTodo().length ? 'ESのこり' + esTodo().length + '社' : '', main: 1, on: back || (() => coDetail(c, b)) }], starsBox(Math.floor(pts))); passBy();
   });
 }
 function visitCompany(c) { S.visit = c.id; S.t += 3; goScene('office', doorOf(byId('elev')), () => toast('受付をすませた。会議室Aへどうぞ')); }
 function interview(online) {
   const c = online || COMPANIES[S.visit], a = S.hunt.apps[c.id], ttl = (online ? 'オンライン' : '') + ivName(c), edge = online || isLast(c) ? 0 : 4,     // 一次面接に会社まで行くと、熱意が伝わって少し有利
-    last = a.st === 'iv2', sec = Math.round(28 + S.hunt.talk / 6);
+    last = a.st === 'iv2', n = a.n || 1, sec = Math.round(28 + S.hunt.talk / 6);
   if (!online) me.sit = true;
-  playQuiz(ttl, fitMemo(c, S.hunt.know[c.id]), shuffle(IV_QS).slice(0, 2).concat(fitSet(c, last ? 2 : 1)), sec, pts => {
+  playQuiz(ttl, fitMemo(c, S.hunt.know[c.id]), (n === 1 ? shuffle(IV_QS).slice(0, 2) : last ? shuffle(DEEP_QS).slice(0, 2) : shuffle(IV_QS).slice(0, 1).concat(shuffle(DEEP_QS).slice(0, 1))).concat(fitSet(c, last ? 2 : 1)), sec, pts => {
     const full = last ? 4 : 3, p3 = pts / full * 3;
-    S.t += 50; addSta(-10); addMood(-3); S.hunt.apps[c.id] = { st: 'wait', day: S.day, last: last || !twoStage(c), ok: huntScore(c, p3) + edge >= (last ? 33 : 27) };
+    S.t += 50; addSta(-10); addMood(-3); S.hunt.apps[c.id] = { st: 'wait', day: S.day, n, last, ok: huntScore(c, p3) + edge >= (last ? twoStage(c) ? 33 : 31 : n > 1 ? 30 : 27) };
     S.log.push(c.name + 'の' + ttl + 'を受けた'); const g2 = gain('talk', 6); if (!online) { S.visit = null; S.leaving = c.id; } updateHud();
     sheet('おつかれさまでした', '「結果は、明日の朝にご連絡します」\n' + g2, [{ label: 'ありがとうございました', main: 1, on: online ? webHome : closeSheet }], starsBox(Math.max(0, Math.floor(p3))));
-  }, online ? () => callView(c) : ivStage(teamOf(c)[7].p, '面接官'));
+  }, online ? () => callView(c, null, last ? '役員' : '') : ivStage(teamOf(c)[7].p, last ? '役員' : '面接官'));
 }
 // 自己分析・模擬面接
 function selfStudy() { sure('自己分析をする？', '60分かけて、自分のことをノートに書き出します。\n体力-5 / 自己理解アップ', 'はじめる', doSelfStudy); }
@@ -108,7 +112,7 @@ function mockInterview() {
 function huntNote() {
   const h = S.hunt, body = el('div'), left = HUNT_DAYS - S.day, apps = Object.keys(h.apps).map(i => COMPANIES[i]);
   body.append(listBox(Object.keys(STAT).map(k => [STAT[k], Math.round(h[k]) + ' / 100']).concat([['実力（3つの平均）', String(power())], ['応募できる会社', openCount() + ' / ' + COMPANIES.length + '社'], ['卒業まで', 'あと' + Math.max(0, left) + '日']])));
-  sheet('就活ノート', apps.length ? '応募した会社をタップすると、くわしく見られます。' : 'まだ応募していません。家のパソコンか、オフィス街のビルの案内板で、会社を選べます。\n\n・自己理解：家で自己分析\n・基礎力：喫茶店で勉強、本を読む\n・話す力：アルバイト、役場の模擬面接', apps.map(c => ({ label: c.name, note: appState(c) + '\n' + c.bld.name + ' ' + c.floor + '階', main: h.apps[c.id].st === 'offer', on: () => sheet(c.name, CO_TYPES[c.type].name + '　' + c.bld.name + ' ' + c.floor + '階\n平均年収 ' + c.pay + '万円（1年目は ' + firstPay(c) + '万円）', (h.apps[c.id].st === 'offer' ? [{ label: 'この会社に入る', main: 1, note: '就活を終える', on: () => decide(c) }] : []).concat({ label: 'ノートにもどる', on: huntNote }), listBox([['ようす', appState(c)], ['いそがしさ', dots(c.busy)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)]])) })).concat({ label: 'とじる', on: closeSheet }), body);
+  sheet('就活ノート', apps.length ? '応募した会社をタップすると、くわしく見られます。' : 'まだ応募していません。家のパソコンか、オフィス街のビルの案内板で、会社を選べます。\n\n・自己理解：家で自己分析\n・基礎力：喫茶店で勉強、本を読む\n・話す力：アルバイト、役場の模擬面接', compareOption(1).concat(esOption(offers().length > 1 ? 0 : 1), apps.map(c => ({ label: c.name, note: appState(c) + '\n' + c.bld.name + ' ' + c.floor + '階', main: h.apps[c.id].st === 'offer', on: () => sheet(c.name, CO_TYPES[c.type].name + '　' + c.bld.name + ' ' + c.floor + '階\n平均年収 ' + c.pay + '万円（1年目は ' + firstPay(c) + '万円）', (h.apps[c.id].st === 'offer' ? [{ label: 'この会社に入る', main: 1, note: '就活を終える', on: () => decide(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }] : []).concat({ label: 'ノートにもどる', on: huntNote }), listBox([['ようす', appState(c)], ['いそがしさ', dots(c.busy)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)]])) }))).concat({ label: 'とじる', on: closeSheet }), body);
 }
 
 // ---- 朝：結果のメール ----
@@ -123,7 +127,7 @@ function huntMorning() {
       mails.push([c.name, 'ご縁がなかった…。でも、振り返って' + STAT[weak] + 'が伸びた']); return;
     }
     if (interviewed && a.last) { a.st = 'offer'; addMood(20); mails.push([c.name, '内定です！ おめでとうございます']); }
-    else { a.st = interviewed ? 'iv2' : 'iv1'; addMood(5); mails.push([c.name, interviewed ? '一次面接 通過。最終面接は、会社（' + c.bld.name + '）へ' : onlineOk(c) ? 'ES 通過。面接は、家のパソコンからどうぞ' : 'ES 通過。面接は、会社（' + c.bld.name + '）へ']); }
+    else { const was = interviewed ? IV_NAMES[a.n || 1] : 'ES'; if (interviewed) nextIv(c, a); else { a.st = 'iv1'; a.n = 1; } addMood(5); mails.push([c.name, was + ' 通過。つぎは' + ivName(c) + '（全部で' + ivRounds(c) + '回）。' + (onlineOk(c) ? '家のパソコンからどうぞ' : '会社（' + c.bld.name + '）へ')]); }
   });
   return mails;
 }
@@ -135,13 +139,13 @@ function showMails(mails) {
 // 卒業の日：内定があれば選ぶ。なければ、かもめ坂の部長が声をかけてくれる
 function graduation() {
   const list = offers();
-  if (list.length) return sheet('卒業の日', '就活はここまで。どの会社に入る？', list.map(c => ({ label: c.name, note: CO_TYPES[c.type].name + '\n1年目 ' + firstPay(c) + '万円', on: () => sure(c.name + 'に入る？', 'ほかの会社の内定は、おことわりします。', 'この会社に入る', () => join(c)) })));
+  if (list.length) return sheet('卒業の日', '就活はここまで。どの会社に入る？', list.map(c => ({ label: c.name, note: CO_TYPES[c.type].name + '\n1年目 ' + firstPay(c) + '万円', on: () => sure(c.name + 'に入る？', 'ほかの会社の内定は、おことわりします。', 'この会社に入る', () => join(c)) })).concat(list.length > 1 ? compareOption(1) : { label: '募集要項を読む', note: list[0].name, on: () => recruit(list[0]) }));
   const c = COMPANIES[MY_FIRST];
   sheet('卒業の日', '内定はまだない。帰り道、よく見かける「部長」が声をかけてくれた。', [{ label: 'お世話になります！', note: c.name, main: 1, on: () => join(c) }], el('p', 'say', '「毎日がんばってるの、見てたよ。うちに来ないか？ 小さいけど、面倒見はいいんだ」'));
 }
 function decide(c) { sheet(c.name + 'に決める？', '就活はここで終わり、つぎの月曜から働きはじめます。\nほかの会社の選考と内定は、おことわりします。', [{ label: 'この会社に入る', main: 1, on: () => join(c) }, { label: 'もう少し考える', on: closeSheet }]); }
 function join(c) {
-  const study = S.hunt.study, tried = Object.keys(S.hunt.apps).length;
+  const study = S.hunt.study, tried = Object.values(S.hunt.apps).filter(a => a.st !== 'todo').length;
   S.phase = 'job'; S.company = c.id; S.visit = null; S.exp = Math.min(140, Math.round(study * 1.3)); S.day++; while (weekIdx() !== 0) S.day++;
   Object.assign(S, { cv: null, sal: 1, coDay: S.day, hist: [], rec: { rel: 0, clean: 0, saved: 0 }, ch: { apps: {}, scouts: [], plan: null }, kept: 0, off: 0, leaving: null, ot: null, weeks: 0, role: 'dev', roleDay: S.day, sk: {}, move: null, proj: null, rem: null, solo: 0, duty: remoteDays() ? 'first' : null, t: 7 * 60, worked: false, work: null, delay: false, visited: {}, talked: {}, log: [], earn: 0, spend: 0, rain: false, rides: Math.max(S.rides, 0) }); addSta(100); addMood(20);
   save(); morning();
@@ -155,6 +159,7 @@ function huntGoal() {
   const web = COMPANIES.find(onlineOk);
   if (web && scene === 'town' && !isHoliday() && S.t < 17.5 * 60) return ['オンライン面接：' + web.name + '（家のパソコンで・平日9〜18時）', homeB()];
   if (iv && !isHoliday() && S.t < 17.5 * 60) return ['面接：' + iv.name + '（' + iv.bld.name + ' ' + iv.floor + '階・平日9〜18時）', scene === 'town' ? byId('station') : iv.bld];
+  const todo = esTodo().length; if (todo && S.t < 21 * 60) return ['やること：ESがのこり' + todo + '社。' + (scene === 'town' ? '家のパソコンか就活ノートで書こう。' : '就活ノートから書けます。') + left, scene === 'town' ? homeB() : null];
   if (offers().length) return ['内定があります。就活ノートで会社を決めるか、続けるか選ぼう。' + left, null];
   if (S.t > 20 * 60) return ['今日はここまで。家でゆっくり休もう。' + left, wayTo('home')];
   return [(scene === 'town' ? '実力をつけるか、家のパソコンで会社さがし。応募できる会社 ' : 'ビルの案内板で会社を選ぼう。応募できる会社 ') + openCount() + '社' + left, null];

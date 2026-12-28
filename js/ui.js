@@ -13,8 +13,17 @@ function toast(s) {
 // お金を払った・答えた・時間が進んだあとは、もどれない（やり直しで得をしないように）
 let card = null, from = null;       // card=いまのカード { title, prev, out:自分で決めた出口, close:閉じてよい, lock }
 const stamp = () => JSON.stringify([S, scene, overview, lookout]);
-function exitOf() { return !card || card.lock ? null : card.out ? card.out : card.prev ? goBack : card.close ? closeSheet : null; }
+function exitOf() { return !card || card.lock ? null : card.out ? card.out : card.prev ? goBack : card.up ? card.up.fn : card.close || card.free ? closeSheet : null; }
+// 途中のカードでも、いっきに閉じてよいか（はじめのカードが閉じられるもの、または setFree したもの）
+const canShut = () => { if (!card || card.lock || card.out) return false; for (let p = card; p; p = p.prev) if (p.close || p.free) return true; return false; };
+// name, fn=1つ上の画面。何かしたあとで「前のカード」がなくなっても、そこへもどれる
+function setFree(name, fn) { if (card) { card.free = 1; if (fn) card.up = { name, fn: () => { from = null; fn(); } }; showExit(); } }
+function passBy() { if (card) card.skip = 1; }       // 「出した！」などの知らせ。もどる先には数えない
+const shortName = t => { const s = t.replace(/（.*/, '').replace(/　.*/, ''); return s.length > 11 ? s.slice(0, 10) + '…' : s; };
 function showExit() {
+  const s = $('sheet'), bk = s.querySelector('.bk'), two = !!(canShut() && (card.prev || card.up) && !s.querySelector('.steps'));
+  if (bk) { bk.hidden = !two; if (two) bk.textContent = '‹ ' + shortName(card.prev ? card.prev.title : card.up.name); s.querySelector('.top').classList.toggle('two', two); }
+  if (two || canShut() && !card.prev) { const b = s.querySelector('.exit'); b.hidden = false; b.textContent = 'とじる'; return; }
   const b = $('sheet').querySelector('.exit'), x = exitOf(); if (!b) return;
   b.hidden = !x; b.textContent = card && !card.out && !card.prev ? 'とじる' : card && card.outName || 'もどる';
 }
@@ -36,11 +45,13 @@ $('back').addEventListener('click', () => { from = null; if (card && card.prev &
 
 // カードを出す。opts: [{ label, note, main, off, on }]
 function sheet(title, lead, opts, body) {
-  let prev = from && from.at === stamp() ? from : null;
+  let prev = from && from.at === stamp() ? from : null; if (prev && prev.skip) prev = prev.prev;
+  if (prev && !prev.prev && prev.up && prev.up.name === shortName(title)) prev = null;       // 1つ上へもどったときは、下の画面を忘れる
   for (let p = prev; p; p = p.prev) if (p.title === title) { prev = p.prev; break; }       // 同じカードにもどってきたら、そこから先は忘れる
   card = { title, prev, close: !!opts && opts.some(o => o.on === closeSheet && !o.off) };
-  const s = $('sheet'), top = el('div', 'top'), x = el('button', 'exit'); x.onclick = () => { const f = exitOf(); if (f) f(); };
-  top.append(el('h2', '', title), x); s.className = ''; s.replaceChildren(top); s.scrollTop = 0;
+  const s = $('sheet'), top = el('div', 'top'), x = el('button', 'exit'); bk = el('button', 'bk'); bk.onclick = () => { const f = exitOf(); if (f) f(); };
+  x.onclick = () => { if (canShut() && (!card.prev || !$('sheet').querySelector('.steps'))) return closeSheet(); const f = exitOf(); if (f) f(); };
+  top.append(bk, el('h2', '', title), x); s.className = ''; s.replaceChildren(top); s.scrollTop = 0;
   if (lead) s.append(el('p', 'lead', lead));
   if (body) s.append(body);
   if (opts && opts.length) {
