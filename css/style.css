@@ -129,3 +129,31 @@ button:active{transform:translateY(1px)}
 .gauge .zone{background:linear-gradient(#5cc986,#2f9a5e)}
 .gauge .pin{width:8px;margin-left:-4px;border-radius:4px;background:#174f9c;box-shadow:0 0 0 2px #fff}
 @media(max-height:700px){.steps{gap:6px;margin-top:10px}.steps button{font-size:13.5px;padding:6px 12px;min-height:44px}.stage{margin-top:8px}.say.talk{font-size:14.5px;padding:8px 12px}.say.talk+.clock{margin:9px 0}.stage:not(:has(button)){width:70%;margin-inline:auto}.stage:has(.grid){width:92%;margin-inline:auto}}
+/* スマホ：引っぱり更新・長押しメニュー・文字の自動拡大を止め、切りかきをよける */
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-touch-callout:none;touch-action:manipulation}
+body{position:fixed;inset:0}
+#sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+/* 横向き：カードを右によせて、町も見えるように */
+@media(orientation:landscape) and (max-height:500px){#back{justify-content:flex-end;padding-right:env(safe-area-inset-right)}#sheet{max-height:100%;border-radius:20px 0 0 0}#hud,#foot{left:calc(8px + env(safe-area-inset-left));transform:none;width:min(48%,400px)}#title{padding:20px 24px}#title h1{font-size:36px}#title button{min-height:46px}}
+/* 横向きの仕事：絵と答えを左右にならべ、スクロールなしで答えられるように */
+@media(orientation:landscape) and (max-height:500px){
+#sheet:has(.steps,.grid){width:min(100%,680px);padding:10px 16px}
+#sheet:has(.steps,.grid) h2{font-size:18px}
+#sheet:has(.steps,.grid) .lead{margin-top:0;font-size:13px}
+#sheet>div:has(>.steps){display:grid;grid-template-columns:40% 1fr;column-gap:14px;align-content:start}
+#sheet>div:has(>.steps)>*{grid-column:2}
+#sheet>div:has(>.steps)>.stage,#sheet>div:has(>.steps)>canvas{grid-column:1;grid-row:1/span 4;width:100%;margin-top:8px;align-self:start}
+#sheet .steps:has(button:nth-child(5)){grid-template-columns:1fr 1fr}
+.say.talk{margin-top:8px}.say.talk:before{display:none}
+#sheet .clock{margin:7px 0}
+#sheet .steps{margin-top:7px}
+#sheet .stage:has(.grid){width:min(100%,calc((100vh - 96px)*.97))}
+.stage .grid button{font-size:18px}
+}
+@media(orientation:landscape) and (max-height:500px){
+#sheet .stage:has(.rack){width:min(100%,calc((100vh - 84px)*1.5));margin-inline:auto}
+#sheet:has(.gauge){padding-block:12px}
+#sheet .stage:has(+.gauge){width:min(70%,calc((100vh - 220px)*2.1))}
+#sheet .gauge{margin:10px 0}#sheet:has(.gauge) .opts{margin-top:8px}
+}
+#title .fic{margin:0;font-size:12px;line-height:1.5;opacity:.9}

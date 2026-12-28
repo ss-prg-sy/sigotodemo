@@ -43,8 +43,8 @@ function homeSigns() { Object.keys(HOMES).forEach(k => { const b = byId(HOMES[k]
 function setHome(k) { if (homeNow().buy) S.loan = null; S.home = k; homeSigns(); if (scene === 'town') refreshTown(); }
 const homeRows = k => { const h = HOMES[k]; return [['タイプ', h.type], [h.buy ? '買う値段' : k === 'apart' ? '引っこし代' : 'はじめのお金', h.first ? man(h.first) : 'なし'], [h.buy ? '税金と手入れ（4週ごと）' : '家賃（4週ごと）', man(h.rent)], ['駐車場（4週ごと）', h.park ? man(h.park) : '無料'], ['寝たときの体力', h.sta ? '+' + h.sta : 'ふつう'], ['いいところ', h.good]]; };
 function enterEstate() {
-  if (hunting()) return sheet('かもめ不動産', '「社会人になったら、またおいで。いい部屋、さがしておくよ」', [{ label: '店を出る', main: 1, on: closeSheet }]);
-  sheet('かもめ不動産', '「どんな暮らしが、してみたいですか？」\nいまの4週ごとの支払いは ' + yen(monthlySum()) + '。', Object.keys(HOMES).map(k => ({ label: HOMES[k].type + '\n' + HOMES[k].name, note: S.home === k ? 'いまの家' : 'はじめ ' + (HOMES[k].first ? man(HOMES[k].first) : 'なし') + '\n4週ごと ' + man(HOMES[k].rent), off: S.home === k, on: () => homeDetail(k) })).concat({ label: '店を出る', on: closeSheet }));
+  if (hunting()) return sheet('なぎさねこ不動産', '「社会人になったら、またおいで。いい部屋、さがしておくよ」', [{ label: '店を出る', main: 1, on: closeSheet }]);
+  sheet('なぎさねこ不動産', '「どんな暮らしが、してみたいですか？」\nいまの4週ごとの支払いは ' + yen(monthlySum()) + '。', Object.keys(HOMES).map(k => ({ label: HOMES[k].type + '\n' + HOMES[k].name, note: S.home === k ? 'いまの家' : 'はじめ ' + (HOMES[k].first ? man(HOMES[k].first) : 'なし') + '\n4週ごと ' + man(HOMES[k].rent), off: S.home === k, on: () => homeDetail(k) })).concat({ label: '店を出る', on: closeSheet }));
 }
 function homeDetail(k) {
   const h = HOMES[k], back = sellBack(), opts = [], out = homeNow().buy ? '\n\nいまの家は売ることになります（' + (back ? '+' + man(back) : 'ローンと相殺で0円') + '）。' : '';
@@ -61,7 +61,7 @@ function moveHome(k, cost, loan) {
 // 住んでいない家の前
 function visitHome(k) {
   const h = HOMES[k];
-  sheet(h.name, k === 'apart' ? '前に住んでいた部屋。なつかしい。' : h.about + '\n\n住みたくなったら「かもめ不動産」へ。', [{ label: 'もどる', main: 1, on: closeSheet }], k === 'apart' ? null : listBox(homeRows(k)));
+  sheet(h.name, k === 'apart' ? '前に住んでいた部屋。なつかしい。' : h.about + '\n\n住みたくなったら「なぎさねこ不動産」へ。', [{ label: 'もどる', main: 1, on: closeSheet }], k === 'apart' ? null : listBox(homeRows(k)));
 }
 // 家ごとの楽しみ
 function homeFun() {
