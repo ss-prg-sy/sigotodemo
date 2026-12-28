@@ -4,43 +4,55 @@ const FOOT = 120, HEAD = 100;
 
 function refreshTown() { rebuildSolid(); buildArt(); syncPeople(false); npcs.forEach(pushOut); if (me) pushOut(me); }
 function morning() {
-  const d = doorOf(byId('home'));
-  me = makeWalker(d.x, d.y, 4.6); wantPlace = null; overview = false; fast = false;
-  syncPeople(true); updateHud(); updateFoot();
+  if (scene !== 'town') setScene('town');
+  putMe(doorOf(byId('home'))); syncPeople(true); updateHud(); updateFoot();
 }
 function startGame(st) {
-  S = st; npcs = []; playing = true; refreshTown(); morning(); save();
+  S = st; playing = true; dressHero(); setScene('town'); morning(); save();
   $('title').hidden = true; $('hud').hidden = false; $('foot').hidden = false;
-  if (S.day === 1) sheet('SIerに入社しました', '今日から「みなと情報システム」の新人です。\n\n・行きたい場所をタップすると歩きます\n・建物をタップすると中に入ります\n・住人をタップすると話せます\n\nまずは9:00までに、北にある会社へ行こう。', [{ label: 'いってきます', main: 1, on: closeSheet }]);
+  if (S.day === 1) sheet('SIerに入社しました', '今日から「' + myCo().name + '」の新人です。会社は、電車で行くオフィス街の「' + myCo().bld.name + '」' + myCo().floor + '階。\n\n・行きたい場所をタップすると歩きます\n・建物や机をタップすると使えます\n・人をタップすると話せます\n\nまずは「みなと駅」から電車に乗ろう。始業は9:00です。', [{ label: 'いってきます', main: 1, on: closeSheet }]);
 }
 
-function goalInfo() {
-  if (isHoliday()) return ['今日はお休み。すきにすごして、眠くなったら家へ。', null];
-  if (S.worked) return ['退社しました。寄り道する？ それとも家に帰る？', byId('home')];
-  if (S.t >= 16 * 60) return ['会社に行きそびれた…。今日は家で休もう。', byId('home')];
-  if (S.t > WORK_START) return ['遅刻です！ いそいで会社へ！', byId('office')];
-  return ['9:00までに会社へ（あと' + Math.ceil(WORK_START - S.t) + '分）', byId('office')];
+// 行き先までの、いまの場面での次の目印（家・会社）
+function wayTo(where) {
+  if (where === 'home') return byId({ town: 'home', city: 'cstation', office: 'elev' }[scene]);
+  return scene === 'town' ? byId('station') : scene === 'city' ? myCo().bld : byId(where);
 }
-const nearDoor = () => { const t = tileOf(me); return BUILDINGS.find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
+function goalInfo() {
+  const w = S.work;
+  if (isHoliday()) return ['今日はお休み。すきにすごして、眠くなったら家へ。', scene === 'town' ? null : wayTo('home')];
+  if (S.worked) return [scene === 'office' ? 'おつかれさま。エレベーターで1階へおりよう。' : scene === 'city' ? '寄り道する？ 帰るなら駅から電車へ。' : '町に帰ってきた。寄り道する？ それとも家へ？', wayTo('home')];
+  if (!w) {
+    if (S.t >= 16 * 60) return ['会社に行きそびれた…。今日は家で休もう。', wayTo('home')];
+    const how = scene === 'town' ? '駅から電車で会社へ' : myCo().bld.name + 'の会社へ';
+    return [S.t > WORK_START && !S.delay ? '遅刻です！ いそいで' + how + '！' : how + (S.t > WORK_START ? '（電車のおくれは証明書でOK）' : '（始業まであと' + Math.ceil(WORK_START - S.t) + '分）'), wayTo('desk')];
+  }
+  if (w.task) return ['「' + JOBS[w.task].name + '」をしに、' + byId(JOBS[w.task].at).name + 'へ', wayTo(JOBS[w.task].at)];
+  if (lunchTime()) return ['お昼休み。13:00までに席へもどろう。', wayTo('desk')];
+  return [w.slot === 0 ? 'まず自分の席で、今日の仕事を決めよう。' : '自分の席で、つぎの仕事を決めよう。', wayTo('desk')];
+}
+const nearDoor = () => { const t = tileOf(me); return places().find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
 function setText(e, s) { if (e.textContent !== s) e.textContent = s; }
 function updateFoot() {
   const n = !overview && !me.path.length && nearDoor();
-  setText($('goal'), overview ? '町をながめています。横になぞると町が回ります。住人をタップすると様子がわかります。（町レベル' + townLv() + '・住人' + npcs.length + '人）' : goalInfo()[0]);
-  $('btnEnter').hidden = !n; if (n) setText($('btnEnter'), n.id === 'home' ? '家に入る' : n.id === 'office' ? '会社に入る' : '店に入る');
+  setText($('goal'), overview ? '横になぞると回ります。人をタップすると様子がわかります。' + (scene === 'town' ? '（町レベル' + townLv() + '・住人' + npcs.length + '人）' : '') : goalInfo()[0]);
+  $('btnEnter').hidden = !n; if (n) setText($('btnEnter'), n.verb || '店に入る');
   $('btnFast').hidden = !overview; $('btnFast').classList.toggle('on', fast);
-  setText($('btnView'), overview ? '自分にもどる' : '町をながめる');
+  setText($('btnView'), overview ? '自分にもどる' : scene === 'office' ? '全体を見る' : '町をながめる');
+  const sk = !overview && !me.path.length && skipTarget(); $('btnSkip').hidden = !sk; if (sk) setText($('btnSkip'), sk);
 }
 
 let spin = 0;           // ながめる画面で町を回した角度
+function snapCamera() { moveCamera(9); }
 function moveCamera(dt) {
   let s, x, z, pitch, yaw = 0;
   if (!playing) { s = Math.max(vw / 17, 24); x = 14.5; z = 15; pitch = 0.74; yaw = Math.sin(lastT / 9000) * 0.22; }
   else if (overview) {
     pitch = 0.86; yaw = spin; const c = Math.abs(Math.cos(yaw)), n = Math.abs(Math.sin(yaw));
-    s = Math.min(vw / (MAP_W * c + MAP_H * n + 1), (vh - HEAD - FOOT) / ((MAP_H * c + MAP_W * n) * Math.sin(pitch) + 4)); x = MAP_W / 2; z = MAP_H / 2;
+    s = Math.min(vw / (MAP_W * c + MAP_H * n + 1), (vh - HEAD - FOOT) / ((MAP_H * c + MAP_W * n) * Math.sin(pitch) + (scene === 'city' ? 9 : 4))); x = MAP_W / 2; z = MAP_H / 2;
     const off = (FOOT - HEAD) / 2 / s; x += Math.sin(yaw) * off; z += Math.cos(yaw) * off;
   } else {
-    s = clamp(Math.min(vw, vh) / 8.4, 42, 66); pitch = 0.78;
+    const room = scene === 'office'; s = clamp(Math.min(vw, vh) / (room ? 7.6 : 8.4), 42, 70); pitch = room ? 0.86 : 0.78;
     const hw = vw / 2 / s - 1.2; x = hw * 2 > MAP_W ? MAP_W / 2 : clamp(me.x + 0.5, hw, MAP_W - hw); z = clamp(me.y + 0.2 + 14 / s, 3, MAP_H - 1);
   }
   const k = 1 - Math.exp(-dt * 6);
@@ -52,7 +64,8 @@ function tick(dt) {
     const sp = overview && fast ? 5 : 1;
     S.t += dt * MIN_PER_SEC * sp;
     if (S.t >= 24 * 60) { S.t = 24 * 60 - 1; updateHud(); sleep(true); return; }
-    stepWalker(me, dt); stepPeople(dt * sp, S.t);
+    stepWalker(me, dt); stepPeople(dt * sp, S.t); if (scene === 'city') stepCars(dt * sp);
+    if (working() && S.t >= 18 * 60) { me.path = []; endWork(); return; }
     if (!me.path.length && wantPlace) { const b = wantPlace; wantPlace = null; enterPlace(b); }
     updateHud(); updateFoot();
   } else if (!playing) stepPeople(dt, S.t);
@@ -105,6 +118,7 @@ addEventListener('keydown', e => {
 });
 $('btnView').onclick = () => { overview = !overview; fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); updateFoot(); };
 $('btnFast').onclick = () => { fast = !fast; updateFoot(); };
+$('btnSkip').onclick = skipCommute;
 $('btnEnter').onclick = () => { const b = nearDoor(); if (b) enterPlace(b); };
 $('btnCont').onclick = () => startGame(load() || newState());
 $('btnNew').onclick = () => {
@@ -116,6 +130,6 @@ addEventListener('resize', resize);
 // 題名の画面では、うしろで町が動いている
 S = newState(); S.t = 17.3 * 60; S.town = 400; resize();
 if (!gl) { $('title').querySelector('p').textContent = 'このブラウザでは3Dの町を表示できません。ChromeやSafariの新しい版で開いてください。'; $('btnNew').hidden = true; throw new Error('WebGL2 が使えない'); }
-refreshTown(); syncPeople(true);
+setScene('town'); syncPeople(true);
 $('btnCont').hidden = !load();
 requestAnimationFrame(loop);

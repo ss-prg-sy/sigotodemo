@@ -32,7 +32,7 @@ void main(){
   if (mode == 1) o = vec4(b * (tint + L.rgb * dark), 1.0);
   else o = vec4(b * tint * (1.0 - L.a * dark) + L.rgb * dark, 1.0);
 }`;
-let prog, U, town, flatM, ground, train, legs, umbrella, texWall, texWallLit, texGround, texGroundLit, people = new Map();
+let prog, U, town, flatM, ground, train, car, legs, umbrella, texWall, texWallLit, texGround, texGroundLit, people = new Map();
 
 function makeProgram() {
   const add = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(prog, s); };
@@ -56,23 +56,23 @@ function texture(img, old) {
   const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   return t;
 }
-// 町の形を作りなおす（建物が増えたときだけ）
+// いまの場面の形を作りなおす（場面が変わったとき・建物が増えたとき）
 function buildArt() {
   if (!prog) makeProgram();
-  const at = makeAtlas(), tm = makeTownMesh(at.uv);
+  const room = scene === 'office', city = scene === 'city';
+  const at = makeAtlas(room ? officeCells() : buildingCells(places()), city ? 62 : PPU), tm = room ? makeOfficeMesh(at.uv) : city ? makeCityMesh(at.uv) : makeTownMesh(at.uv);
   texWall = texture(at.color, texWall); texWallLit = texture(at.light, texWallLit);
-  const [gc, c] = canvasOf(MAP_W * 64, MAP_H * 64, 64), [lc, l] = canvasOf(MAP_W * 24, MAP_H * 24, 24); paintGround(c, l);
+  const [gc, c] = canvasOf(MAP_W * 64, MAP_H * 64, 64), [lc, l] = canvasOf(MAP_W * 24, MAP_H * 24, 24); (room ? paintOffice : city ? paintCity : paintGround)(c, l);
   texGround = texture(gc, texGround); texGroundLit = texture(lc, texGroundLit);
-  drop(town); drop(flatM); town = upload(tm.m); flatM = upload(tm.f);
-  if (!ground) {
-    const m = new Mesh(), q = (x0, z0, x1, z1) => { const u = (x, z) => [x / MAP_W, z / MAP_H]; m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], [0, 1, 0], ONE, [u(x0, z1), u(x1, z1), u(x1, z0), u(x0, z0)]); };
-    q(0, 0, MAP_W, RIVER[0]); q(0, RIVER[1], MAP_W, MAP_H); q(6, RIVER[0], 8, RIVER[1]); q(22, RIVER[0], 24, RIVER[1]);
-    ground = upload(m); train = upload(makeTrainMesh()); legs = upload(makeLegMesh()); umbrella = upload(makeUmbrellaMesh());
-  }
+  drop(town); drop(flatM); drop(ground); town = upload(tm.m); flatM = upload(tm.f);
+  const m = new Mesh(), q = (x0, z0, x1, z1) => { const u = (x, z) => [x / MAP_W, z / MAP_H]; m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], [0, 1, 0], ONE, [u(x0, z1), u(x1, z1), u(x1, z0), u(x0, z0)]); };
+  if (scene === 'town') { q(0, 0, MAP_W, RIVER[0]); q(0, RIVER[1], MAP_W, MAP_H); q(6, RIVER[0], 8, RIVER[1]); q(22, RIVER[0], 24, RIVER[1]); } else q(0, 0, MAP_W, MAP_H);
+  ground = upload(m);
+  if (!legs) { train = upload(makeTrainMesh()); car = upload(makeCarMesh()); legs = upload(makeLegMesh()); umbrella = upload(makeUmbrellaMesh()); }
 }
 // スマホで別アプリに行ったあとなどに絵が消えたら、作りなおす
 cv.addEventListener('webglcontextlost', e => e.preventDefault());
-cv.addEventListener('webglcontextrestored', () => { prog = town = flatM = ground = texWall = texWallLit = texGround = texGroundLit = null; people = new Map(); buildArt(); });
+cv.addEventListener('webglcontextrestored', () => { prog = town = flatM = ground = legs = texWall = texWallLit = texGround = texGroundLit = null; people = new Map(); buildArt(); });
 
 // ---- カメラの計算 ----
 function setCamera() {
@@ -97,7 +97,7 @@ function groundAt(px, py) { const r = rayAt(px, py), k = -view.E[1] / r[1]; retu
 // 指でさわった建物（壁や屋根をさわってもOK）
 function pickBuilding(px, py) {
   const r = rayAt(px, py), E = view.E; let best = null, near = groundAt(px, py).k + 0.01;
-  BUILDINGS.filter(built).forEach(b => {
+  places().filter(built).forEach(b => {
     const lo = [b.x, 0, b.y], hi = [b.x + b.w, b.tall + (b.kind === 'tower' || b.kind === 'hall' ? 0.3 : 0.8), b.y + b.h]; let t0 = 0, t1 = 1e9;
     for (let i = 0; i < 3; i++) { const a = (lo[i] - E[i]) / r[i], c = (hi[i] - E[i]) / r[i]; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); }
     if (t0 <= t1 && t0 < near) { near = t0; best = b; }
@@ -115,13 +115,14 @@ function place(x, y, z, yaw, k, lx, ly, swing) {
 function draw(o, M) { gl.uniformMatrix4fv(U.M, false, M || ID); gl.bindVertexArray(o.vao); gl.drawArrays(gl.TRIANGLES, 0, o.n); }
 function bind(a, b) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b); }
 const YAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
-const ME = { me: 1, c: '#39466b', hair: '#33272a' };
+let ME = { me: 1 };
+function dressHero() { ME = Object.assign({}, S.hero, { me: 1 }); }     // 主人公の見た目をセーブデータから作る
 
 function drawBody(w, look, k) {
   if (!people.has(look)) people.set(look, upload(makePersonMesh(look)));
-  const s = k * (look.small ? 0.78 : 1), x = w.x + 0.5, z = w.y + 0.62, sw = w.moving ? Math.sin(w.step * 5) * 0.75 : 0, y = w.moving ? Math.abs(Math.cos(w.step * 5)) * 0.05 * s : 0;
+  const s = k * (look.small ? 0.78 : 1), x = w.x + 0.5, z = w.y + 0.62, sw = w.sit ? -1.4 : w.moving ? Math.sin(w.step * 5) * 0.75 : 0, y = w.sit ? 0.1 : w.moving ? Math.abs(Math.cos(w.step * 5)) * 0.05 * s : 0;
   draw(people.get(look), place(x, y, z, w.yaw, s));
-  if (!look.cat) { draw(legs, place(x, y, z, w.yaw, s, -0.085, 0.2, sw)); draw(legs, place(x, y, z, w.yaw, s, 0.085, 0.2, -sw)); }
+  if (!look.cat) { draw(legs, place(x, y, z, w.yaw, s, -0.085, 0.2, sw)); draw(legs, place(x, y, z, w.yaw, s, 0.085, 0.2, w.sit ? sw : -sw)); }
 }
 function drawUmbrella(w, look, k) {
   if (look.cat) return;
@@ -138,38 +139,41 @@ function trainX(now) {
 
 function drawWorld(now, dt, me, target, overview) {
   setCamera();
+  const room = scene === 'office', rain = S.rain && !room;
   const sky = skyTint(S.t), h = S.t / 60, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-  let tint = S.rain ? [0.8, 0.85, 0.94] : [1, 1, 1];
+  let tint = rain ? [0.8, 0.85, 0.94] : [1, 1, 1];
   tint = mix(tint, [1.1, 0.8, 0.63], sky.dusk * 0.85); tint = mix(tint, [0.3, 0.36, 0.66], sky.dark);
+  if (room) tint = [1, 1, 1];             // 会社の中は、いつも明るい
   // 太陽の向き。朝は東から、夕方は西から。影の長さと向きもこれで決まる
-  const sx = clamp((h - 12.3) / 6, -1, 1), len = 0.35 + Math.abs(sx) * 0.85, shx = sky.dark > 0.95 ? 0.35 : Math.sign(sx || 1) * len * Math.min(1, Math.abs(sx) * 1.6 + 0.15), shz = -0.38;
+  const sx = room ? 0.12 : clamp((h - 12.3) / 6, -1, 1), len = 0.35 + Math.abs(sx) * 0.85, shx = sky.dark > 0.95 ? 0.35 : Math.sign(sx || 1) * len * Math.min(1, Math.abs(sx) * 1.6 + 0.15), shz = room ? -0.12 : -0.38;
   const sun = [-shx, 1.05, 0.62], L = Math.hypot(...sun);
-  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0.5 * tint[0], 0.68 * tint[1], 0.38 * tint[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  gl.viewport(0, 0, cv.width, cv.height); const bg = room ? [0.2, 0.24, 0.34] : scene === 'city' ? [0.72, 0.72, 0.7] : [0.5, 0.68, 0.38]; gl.clearColor(bg[0] * tint[0], bg[1] * tint[1], bg[2] * tint[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
   gl.uniformMatrix4fv(U.VP, false, view.m); gl.uniform3f(U.sun, sun[0] / L, sun[1] / L, sun[2] / L); gl.uniform3fv(U.tint, tint); gl.uniform3f(U.mul, 1, 1, 1); gl.uniform1f(U.dark, sky.dark); gl.uniform3f(U.shadow, 0, 0, 0);
   const crowd = npcs.filter(n => !n.inside).map(n => [n, n.p]); if (me) crowd.push([me, ME]);
   crowd.forEach(([w]) => { let d = YAW[w.dir] - w.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.yaw += d * (1 - Math.exp(-dt * 14)); });
-  const k = clamp(24 / cam.s, 1, 1.7) * 1.12, tx = trainX(now), tm = tx == null ? null : place(tx, 0, 0, 0, 1);
+  const k = clamp(24 / cam.s, 1, 1.7) * 1.12, tx = room ? null : trainX(now), tm = tx == null ? null : place(scene === 'city' ? tx - 12 : tx, 0, scene === 'city' ? 30 : 0, 0, 1);
+  const drawCars = () => { if (scene !== 'city') return; cars.forEach(c => { gl.uniform3fv(U.mul, c.col); draw(car, place(c.x, 0, c.z, c.dir > 0 ? 0 : Math.PI, 1.12)); }); gl.uniform3f(U.mul, 1, 1, 1); };
 
   bind(texWall, texWallLit); gl.uniform1i(U.mode, 0); draw(flatM);
   bind(texGround, texGroundLit); gl.uniform1i(U.mode, 1); draw(ground);
   // 影：つぶした形を1回だけうすく重ねる
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false);
-  gl.uniform1i(U.mode, 2); gl.uniform4f(U.flatCol, 0.13, 0.13, 0.3, (S.rain ? 0.14 : 0.3) * (1 - sky.dark * 0.5)); gl.uniform3f(U.shadow, shx, shz, 1);
-  draw(town); if (tm) draw(train, tm); crowd.forEach(([w, p]) => drawBody(w, p, k)); if (S.rain) crowd.forEach(([w, p]) => drawUmbrella(w, p, k));
+  gl.uniform1i(U.mode, 2); gl.uniform4f(U.flatCol, 0.13, 0.13, 0.3, (rain ? 0.14 : 0.3) * (1 - sky.dark * 0.5)); gl.uniform3f(U.shadow, shx, shz, 1);
+  draw(town); if (tm) draw(train, tm); drawCars(); crowd.forEach(([w, p]) => drawBody(w, p, k)); if (rain) crowd.forEach(([w, p]) => drawUmbrella(w, p, k));
   gl.uniform3f(U.shadow, 0, 0, 0); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true);
-  bind(texWall, texWallLit); gl.uniform1i(U.mode, 0); draw(town); if (tm) draw(train, tm);
+  bind(texWall, texWallLit); gl.uniform1i(U.mode, 0); draw(town); if (tm) draw(train, tm); drawCars();
   // 建物や木のうしろに隠れた自分は、うすい影絵で見せる
   if (me) {
     gl.enable(gl.BLEND); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 77, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.depthFunc(gl.GREATER); gl.depthMask(false);
     gl.uniform1i(U.mode, 2); gl.uniform4f(U.flatCol, 0.16, 0.3, 0.62, 0.55); drawBody(me, ME, k);
     gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.uniform1i(U.mode, 0);
   }
-  crowd.forEach(([w, p]) => drawBody(w, p, k)); if (S.rain) crowd.forEach(([w, p]) => drawUmbrella(w, p, k));
+  crowd.forEach(([w, p]) => drawBody(w, p, k)); if (rain) crowd.forEach(([w, p]) => drawUmbrella(w, p, k));
 
   // 手前の2Dの紙：矢印と雨
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
-  if (S.rain) {
+  if (rain) {
     g.strokeStyle = 'rgba(225,235,250,.5)'; g.lineWidth = 1.3; g.beginPath();
     for (let i = 0; i < 80; i++) { const x = rnd(i, 1) * (vw + 60), y = (rnd(i, 2) * vh + now * (0.7 + rnd(i, 4) * 0.3)) % (vh + 30) - 20; g.moveTo(x, y); g.lineTo(x - 4, y + 15); }
     g.stroke();

@@ -52,28 +52,32 @@ class Mesh {
   }
 }
 
-// 壁の絵を台紙にすきまなく並べ、どこに置いたかを返す
-function makeAtlas() {
-  const [cc, c] = canvasOf(ATLAS_W, ATLAS_H, 1), [lc, l] = canvasOf(ATLAS_W / 2, ATLAS_H / 2, 0.5), cells = [];
-  c.fillStyle = '#fff'; c.fillRect(0, 0, 32, 10); l.fillStyle = '#ffe2a0'; l.fillRect(14, 0, 18, 10);
-  BUILDINGS.filter(built).forEach(b => {
-    cells.push({ b, key: b.id + 'F', w: b.w - WALL_IN * 2, h: b.tall, front: true });
-    cells.push({ b, key: b.id + 'S', w: b.h - WALL_IN * 2, h: b.tall, front: false });
-    cells.push({ b, key: b.id + 'P', w: Math.min(b.w - 0.3, 4.4), h: 0.42, sign: true });
+// 建物リストから、台紙に描く絵の一覧を作る
+function buildingCells(list) {
+  const cells = [];
+  list.filter(built).forEach(b => {
+    cells.push({ key: b.id + 'F', w: b.w - WALL_IN * 2, h: b.tall, paint: (c, l, w, h) => paintWall(c, l, b, w, h, true) });
+    cells.push({ key: b.id + 'S', w: b.h - WALL_IN * 2, h: b.tall, paint: (c, l, w, h) => paintWall(c, l, b, w, h, false) });
+    cells.push({ key: b.id + 'P', w: Math.min(b.w - 0.3, 4.4), h: 0.42, paint(c, l, w, h) {
+      const dark = b.id === 'game';
+      c.fillStyle = dark ? '#2a2750' : '#fffaf0'; c.fillRect(0, 0, w, h); label(c, b.sign, w / 2, h / 2 + 0.01, w - 0.2, 0.3, dark ? '#ffd65c' : shade(b.roof, 0.7));
+      l.fillStyle = dark ? '#3a2f8a' : '#fff0c4'; l.fillRect(0, 0, w, h); label(l, b.sign, w / 2, h / 2 + 0.01, w - 0.2, 0.3, dark ? '#ffe27a' : shade(b.roof, 0.7));
+    } });
   });
+  return cells;
+}
+// 絵を台紙にすきまなく並べ、どこに置いたかを返す
+function makeAtlas(cells, ppu) {
+  const [cc, c] = canvasOf(ATLAS_W, ATLAS_H, 1), [lc, l] = canvasOf(ATLAS_W / 2, ATLAS_H / 2, 0.5);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, 32, 10); l.fillStyle = '#ffe2a0'; l.fillRect(14, 0, 18, 10);
   cells.sort((a, b) => b.h - a.h);
   const uv = {}; let x = 0, y = 16, row = 0;
   cells.forEach(o => {
-    const w = Math.ceil(o.w * PPU), h = Math.ceil(o.h * PPU);
+    const w = Math.ceil(o.w * ppu), h = Math.ceil(o.h * ppu);
     if (x + w + 6 > ATLAS_W) { x = 0; y += row + 6; row = 0; }
     row = Math.max(row, h);
-    [c, l].forEach(k => { k.save(); k.translate(x, y); k.beginPath(); k.rect(0, 0, w, h); k.clip(); k.scale(PPU, PPU); });
-    if (o.sign) {
-      const dark = o.b.id === 'game';
-      c.fillStyle = dark ? '#2a2750' : '#fffaf0'; c.fillRect(0, 0, o.w, o.h); label(c, o.b.sign, o.w / 2, o.h / 2 + 0.01, o.w - 0.2, 0.3, dark ? '#ffd65c' : shade(o.b.roof, 0.7));
-      l.fillStyle = dark ? '#3a2f8a' : '#fff0c4'; l.fillRect(0, 0, o.w, o.h); label(l, o.b.sign, o.w / 2, o.h / 2 + 0.01, o.w - 0.2, 0.3, dark ? '#ffe27a' : shade(o.b.roof, 0.7));
-    } else paintWall(c, l, o.b, o.w, o.h, o.front);
-    c.restore(); l.restore();
+    [c, l].forEach(k => { k.save(); k.translate(x, y); k.beginPath(); k.rect(0, 0, w, h); k.clip(); k.scale(ppu, ppu); });
+    o.paint(c, l, o.w, o.h); c.restore(); l.restore();
     const e = 0.6; uv[o.key] = [[(x + e) / ATLAS_W, (y + h - e) / ATLAS_H], [(x + w - e) / ATLAS_W, (y + h - e) / ATLAS_H], [(x + w - e) / ATLAS_W, (y + e) / ATLAS_H], [(x + e) / ATLAS_W, (y + e) / ATLAS_H]];
     x += w + 6;
   });
@@ -120,15 +124,18 @@ function addBuilding(m, b, uv) {
     flat(); step(); m.box(dx - 0.9, 0.95, z1, dx + 0.9, 1.05, z1 + 0.5, rgb(b.roof, 0.75));
     if (b.kind === 'hall') sign(H - 0.52, z1 + 0.06, 1); else sign(1.14, z1 + 0.5, 0.95);
     if (b.kind === 'tower') { m.box(x0 + 0.5, H, z0 + 0.5, x0 + 1.7, H + 0.6, z0 + 1.4, [0.8, 0.83, 0.86]); m.box(x1 - 1.4, H, z0 + 0.6, x1 - 0.6, H + 0.4, z0 + 1.3, [0.72, 0.76, 0.8]); }
-    if (b.id === 'office' || b.id === 'tower') { const h = b.id === 'tower' ? 2.4 : 1.2; m.tube(dx, H, (z0 + z1) / 2, H + h, 0.06, 0.03, [0.85, 0.35, 0.28], 6); m.ball(dx, H + h, (z0 + z1) / 2, 0.09, 0.09, 0.09, [1, 0.3, 0.2], 6, 4); }
+    if (b.ant || b.id === 'tower') { const h = b.ant || 2.4; m.tube(dx, H, (z0 + z1) / 2, H + h, 0.06, 0.03, [0.85, 0.35, 0.28], 6); m.ball(dx, H + h, (z0 + z1) / 2, 0.09, 0.09, 0.09, [1, 0.3, 0.2], 6, 4); }
     if (b.id === 'school') { m.box(dx - 0.75, H, z1 - 0.9, dx + 0.75, H + 1.1, z1 + 0.02, rgb(b.wall)); m.roof(dx - 0.9, z1 - 1.05, dx + 0.9, z1 + 0.17, H + 1.1, 0.6, b.roof, true, b.wall); m.tube(dx, H + 0.55, z1 + 0.02, H + 0.56, 0.01, 0.01, ONE, 4); m.box(dx - 0.28, H + 0.27, z1 + 0.02, dx + 0.28, H + 0.83, z1 + 0.05, [1, 1, 0.97], true); m.box(dx - 0.02, H + 0.53, z1 + 0.05, dx + 0.02, H + 0.76, z1 + 0.07, [0.2, 0.2, 0.3]); m.box(dx, H + 0.53, z1 + 0.05, dx + 0.16, H + 0.57, z1 + 0.07, [0.2, 0.2, 0.3]); }
   }
 }
-function addTree(m, x, z, seed) {
+function addTree(m, x, z, seed, round) {
   const s = 0.88 + rnd(seed, 5) * 0.35, g1 = [0.29, 0.54, 0.3], g2 = [0.38, 0.64, 0.35];
   m.tube(x, 0, z, 0.6 * s, 0.12, 0.09, [0.52, 0.35, 0.23], 6);
-  if (rnd(seed, 9) > 0.72) { [[0.45, 0.62], [0.85, 0.48], [1.2, 0.32]].forEach(([y, r], i) => m.tube(x, y * s, z, (y + 0.72) * s, r * s, 0.02, i % 2 ? g2 : g1, 8)); return; }
+  if (!round && rnd(seed, 9) > 0.72) { [[0.45, 0.62], [0.85, 0.48], [1.2, 0.32]].forEach(([y, r], i) => m.tube(x, y * s, z, (y + 0.72) * s, r * s, 0.02, i % 2 ? g2 : g1, 8)); return; }
   m.ball(x, 1.02 * s, z, 0.56 * s, 0.52 * s, 0.56 * s, g1, 8, 5); m.ball(x - 0.12, 1.36 * s, z + 0.08, 0.38 * s, 0.34 * s, 0.38 * s, g2, 7, 5);
+}
+function addLamps(m, list) {
+  list.forEach(([x, y]) => { const X = x + 0.5, Z = y + 0.5; m.tube(X, 0, Z, 1.45, 0.05, 0.035, [0.3, 0.33, 0.4], 6); m.box(X - 0.13, 1.42, Z - 0.13, X + 0.13, 1.68, Z + 0.13, [1, 0.95, 0.78], true); m.box(X - 0.17, 1.68, Z - 0.17, X + 0.17, 1.74, Z + 0.17, [0.3, 0.33, 0.4]); });
 }
 // 動かないもの全部（建物・木・街灯・橋など）を1つの形にまとめる
 function makeTownMesh(uv) {
@@ -144,7 +151,7 @@ function makeTownMesh(uv) {
     if (side === 0) addTree(m, -1.2 - q * 5, r * (MAP_H + 2), i + 90); else if (side === 1) addTree(m, MAP_W + 1.2 + q * 5, r * (MAP_H + 2), i + 90); else addTree(m, r * (MAP_W + 8) - 4, MAP_H + 0.6 + q * 4, i + 90);
   }
   for (let i = 0; i < 16; i++) addTree(m, i * 2.4 - 3, -4.6 - rnd(i, 3) * 2, i + 200);
-  LAMPS.forEach(([x, y]) => { const X = x + 0.5, Z = y + 0.5; m.tube(X, 0, Z, 1.45, 0.05, 0.035, [0.3, 0.33, 0.4], 6); m.box(X - 0.13, 1.42, Z - 0.13, X + 0.13, 1.68, Z + 0.13, [1, 0.95, 0.78], true); m.box(X - 0.17, 1.68, Z - 0.17, X + 0.17, 1.74, Z + 0.17, [0.3, 0.33, 0.4]); });
+  addLamps(m, LAMPS);
   // 川：地面より低い水面と土手
   const [r0, r1] = RIVER, W0 = -40, W1 = MAP_W + 40, wy = -0.45, bank = [0.72, 0.65, 0.5];
   f.quad([W0, wy, r1], [W1, wy, r1], [W1, wy, r0], [W0, wy, r0], [0, 1, 0], [0.42, 0.7, 0.82]);
@@ -190,3 +197,9 @@ function makePersonMesh(p) {
 }
 function makeLegMesh() { const m = new Mesh(); m.box(-0.055, -0.19, -0.06, 0.055, 0.02, 0.06, [0.23, 0.25, 0.32]); m.box(-0.06, -0.2, -0.06, 0.06, -0.14, 0.1, [0.3, 0.2, 0.17]); return m; }
 function makeUmbrellaMesh() { const m = new Mesh(); m.tube(0.16, 0.4, 0.12, 1.3, 0.015, 0.015, [0.35, 0.37, 0.42], 5); m.ball(0.1, 0.98, 0.06, 0.52, 0.32, 0.52, ONE, 10, 4, 0.5); return m; }
+function makeCarMesh() {                 // 前が +x。色は塗るときにかける
+  const m = new Mesh(), g2 = [0.35, 0.45, 0.55];
+  m.box(-0.62, 0.13, -0.27, 0.62, 0.36, 0.27, ONE); m.box(-0.42, 0.36, -0.23, 0.3, 0.57, 0.23, ONE); m.box(-0.36, 0.39, -0.24, 0.24, 0.53, 0.24, g2); m.box(-0.43, 0.39, -0.19, 0.31, 0.53, 0.19, g2);
+  [-0.36, 0.36].forEach(x => m.box(x - 0.12, 0, -0.29, x + 0.12, 0.22, 0.29, [0.16, 0.16, 0.2])); [-0.18, 0.18].forEach(z => { m.box(0.6, 0.22, z - 0.06, 0.635, 0.3, z + 0.06, [1, 0.97, 0.8], true); m.box(-0.635, 0.22, z - 0.06, -0.6, 0.3, z + 0.06, [0.85, 0.2, 0.18]); });
+  return m;
+}

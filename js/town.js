@@ -1,24 +1,31 @@
 // 町の地面・道順さがし・住人の動き
-const byId = id => BUILDINGS.find(b => b.id === id);
+const byId = id => BUILDINGS.find(b => b.id === id) || CITY.find(b => b.id === id) || OFFICE.find(b => b.id === id);
+let scene = 'town';                    // いまの場面：town（町）/ city（オフィス街）/ office（会社の中）
+const places = () => scene === 'town' ? BUILDINGS : scene === 'city' ? CITY : OFFICE;
 const isWater = (x, y) => y >= RIVER[0] && y < RIVER[1] && !BRIDGES.includes(x);
 let solid = [];
 
 function rebuildSolid() {
+  if (scene === 'office') { solid = Array.from({ length: MAP_H }, (_, y) => Array.from({ length: MAP_W }, (_, x) => officeSolid(x, y))); }
+  if (scene === 'city') { solid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false)); CITY_TREES.concat(FOUNTAIN).forEach(([x, y]) => { solid[y][x] = true; }); }
+  if (scene === 'office') { OFFICE.filter(b => b.id !== 'board').forEach(b => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true; }); return; }
+  if (scene === 'town') {
   solid = Array.from({ length: MAP_H }, (_, y) => Array(MAP_W).fill(false).map((_, x) => isWater(x, y) || y >= MAP_H - 1));
   TREES.concat(POND).forEach(([x, y]) => { solid[y][x] = true; });
-  BUILDINGS.filter(built).forEach(b => {
+  }
+  places().filter(built).forEach(b => {
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true;
   });
 }
 const walkable = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H && !solid[y][x];
 
 function buildingAt(x, y) {
-  return BUILDINGS.find(b => built(b) && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+  return places().find(b => built(b) && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
 }
 
 // いちばん近い道順（幅優先さがし）。行けない場所なら null
-function findPath(sx, sy, gx, gy) {
-  if (!walkable(gx, gy)) return null;
+function findPath(sx, sy, gx, gy, anyGoal) {   // anyGoal = いすの上など、ふだん通れない所を目的地にしてよい
+  if (!anyGoal && !walkable(gx, gy)) return null;
   const from = new Map([[sy * MAP_W + sx, -1]]), q = [[sx, sy]], goal = gy * MAP_W + gx;
   for (let i = 0; i < q.length; i++) {
     const [x, y] = q[i], me = y * MAP_W + x;
@@ -29,7 +36,7 @@ function findPath(sx, sy, gx, gy) {
     }
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
       const nx = x + dx, ny = y + dy, k = ny * MAP_W + nx;
-      if (walkable(nx, ny) && !from.has(k)) { from.set(k, me); q.push([nx, ny]); }
+      if ((walkable(nx, ny) || (anyGoal && k === goal)) && !from.has(k)) { from.set(k, me); q.push([nx, ny]); }
     }
   }
   return null;
@@ -38,14 +45,14 @@ function findPath(sx, sy, gx, gy) {
 function makeWalker(x, y, speed) { return { x, y, speed, path: [], dir: 'down', yaw: 0, step: 0, moving: false }; }
 const tileOf = w => ({ x: Math.round(w.x), y: Math.round(w.y) });
 
-function walkTo(w, gx, gy) {
-  const t = tileOf(w), p = findPath(t.x, t.y, gx, gy);
+function walkTo(w, gx, gy, anyGoal) {
+  const t = tileOf(w), p = findPath(t.x, t.y, gx, gy, anyGoal);
   if (p) w.path = p;
   return !!p;
 }
 function stepWalker(w, dt) {
   let left = w.speed * dt;
-  w.moving = w.path.length > 0;
+  w.moving = w.path.length > 0; if (w.moving) w.sit = false;
   while (left > 0 && w.path.length) {
     const n = w.path[0], dx = n.x - w.x, dy = n.y - w.y, d = Math.hypot(dx, dy);
     if (d > 0.01) w.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
@@ -96,6 +103,8 @@ function goalTile(n, plan) {
   return placeDoor(plan === 'home' ? n.p.home : plan) || parkSpot();
 }
 function syncPeople(jump) {
+  if (scene === 'city') return syncCrowd();
+  if (scene === 'office') return syncStaff();
   PEOPLE.filter(p => (p.lv || 1) <= townLv()).forEach(p => {
     if (npcs.some(n => n.p === p)) return;
     const d = placeDoor(p.home) || { x: 6, y: 6 };
@@ -108,6 +117,8 @@ function syncPeople(jump) {
   });
 }
 function stepPeople(dt, t) {
+  if (scene === 'city') return stepCrowd(dt);
+  if (scene === 'office') return stepStaff(dt);
   npcs.forEach(n => {
     const plan = planOf(n, t);
     if (plan !== n.plan) {
@@ -123,6 +134,9 @@ function stepPeople(dt, t) {
   });
 }
 function whereText(n) {
+  if (n.p.mob) return 'どこかへ向かっている';
+  if (scene === 'office') return n.sit ? '席で仕事中' : n.plan === 'rest' ? '休憩室でひと休み' : '社内を歩いている';
+  if (n.p.commute && n.plan === 'station') return '電車で会社へ行っている';
   const place = n.plan === 'home' ? '家' : n.plan === 'park' ? '公園' : byId(n.plan).name;
   if (n.path.length && n.plan !== 'park') return place + 'へ向かっている';
   return n.plan === 'home' ? '家でくつろいでいる' : n.plan === n.p.work && n.plan !== 'park' ? place + 'で仕事中' : place + 'ですごしている';

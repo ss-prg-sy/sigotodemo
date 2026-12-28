@@ -1,8 +1,9 @@
-// 会社での1日と、4つの仕事ミニゲーム。どれも終わると done(星の数 1〜3) を呼ぶ
+// 会社での1日と、5つの仕事ミニゲーム。どれも終わると done(星の数 1〜3) を呼ぶ
 const JOBS = {
-  bug: { name: 'テスト：バグさがし', note: '1つだけ違う文字を見つける', run: playBug },
-  order: { name: '段取り：順番ならべ', note: '正しい順番でタップ', run: playOrder },
-  talk: { name: '打合せ：聞き取り', note: 'いちばん良い返事を選ぶ', run: playTalk },
+  bug: { name: 'テスト：バグさがし', note: '自分の席で', at: 'desk', run: playBug },
+  order: { name: '段取り：順番ならべ', note: 'ホワイトボードで', at: 'board', run: playOrder },
+  talk: { name: '打合せ：聞き取り', note: '会議室Aで', at: 'meet', run: playTalk },
+  server: { name: 'サーバーの点検', note: 'サーバー室で', at: 'server', run: playServer },
 };
 let jobTimer = 0;
 // 体力が少ないと、制限時間が短くなる
@@ -103,39 +104,66 @@ function playRelease(done) {
 
 function starsBox(n) { const d = el('div', 'stars'); d.setAttribute('aria-label', '星' + n + 'つ'); for (let i = 0; i < 3; i++) d.append(el(i < n ? 'span' : 's', '', '★')); return d; }
 
-// ---- 会社の1日 ----
-function goToWork() {
-  const late = S.t > WORK_START, stars = [];
-  if (late) { addMood(-8); S.log.push('遅刻してしまった'); }
-  const slots = late && S.t > 12 * 60 ? ['午後の仕事', '夕方の仕事'] : ['午前の仕事', '午後の仕事', '夕方の仕事'];
-  let i = 0, last = '';
-  const before = rankIdx();
-  const nextSlot = () => {
-    if (i === slots.length) { endWork(stars, late, before); return; }
-    S.t = [10, 14, 16.5][3 - slots.length + i] * 60; updateHud();
-    const keys = shuffle(Object.keys(JOBS).filter(k => k !== last)).slice(0, 2);
-    const head = i === 0 ? (late ? '「遅刻だよ。次は気をつけてね」と部長。\n' : '「おはようございます！」\n') : i === 1 ? 'お昼ごはんを食べて、もうひと仕事。\n' : 'あと少しで定時です。\n';
-    sheet(slots[i], head + 'どの仕事をやる？' + (tired() ? '\n（つかれていて、集中が続かない…）' : ''),
-      keys.map(k => ({ label: JOBS[k].name, note: JOBS[k].note, on: () => { last = k; JOBS[k].run(result); } })));
+// サーバー点検：光った順番をおぼえて押す
+function playServer(done) {
+  let round = 0, good = 0;
+  const next = () => {
+    if (round === 3) { done(Math.max(1, good), '3回中 ' + good + '回、正しく点検できた'); return; }
+    const len = 3 + round + (tired() ? 1 : 0), seq = []; while (seq.length < len) { const v = Math.floor(Math.random() * 6); if (v !== seq[seq.length - 1]) seq.push(v); }
+    const box = el('div', 'racks'), lamps = []; let at = 0, ready = false;
+    for (let i = 0; i < 6; i++) { const b = el('button', '', String(i + 1)); b.onclick = () => { if (!ready) return; const ok = i === seq[at]; b.classList.add(ok ? 'on' : 'ng'); setTimeout(() => b.classList.remove('on', 'ng'), 220); if (!ok || ++at === seq.length) { ready = false; if (ok) good++; s.querySelector('.lead').textContent = ok ? '正常！' : '順番がちがった…。記録を見直して完了'; round++; setTimeout(next, 900); } }; lamps.push(b); box.append(b); }
+    const s = sheet('サーバーの点検（' + (round + 1) + '/3）', 'ランプの光る順番をよく見て…', null, box); box.dataset.seq = seq.join('');
+    seq.forEach((v, i) => { setTimeout(() => lamps[v].classList.add('on'), 600 + i * 520); setTimeout(() => lamps[v].classList.remove('on'), 600 + i * 520 + 340); });
+    setTimeout(() => { ready = true; box.dataset.ready = 1; s.querySelector('.lead').textContent = '同じ順番でタップしよう。'; }, 650 + len * 520);
   };
-  const result = (n, text) => {
-    stars.push(n); addSta(-14); addMood(n === 3 ? -3 : -7);
-    const e = addExp(n * 10); i++; updateHud();
-    sheet(n === 3 ? 'かんぺき！' : n === 2 ? 'いい仕事！' : 'なんとか終わった', text + '\n経験 +' + e, [{ label: 'つぎへ', main: 1, on: nextSlot }], starsBox(n));
-  };
-  nextSlot();
+  next();
 }
-function endWork(stars, late, before) {
-  const base = RANKS[before].pay, bonus = stars.reduce((a, b) => a + b, 0) * 400, cut = late ? 1500 : 0;
-  earn(base + bonus - cut);
-  S.worked = true; S.t = 18 * 60; S.log.push('仕事で星を' + stars.reduce((a, b) => a + b, 0) + 'こ集めた');
-  syncPeople(true); updateHud();
+
+// ---- 会社の1日 ----
+// S.work = { slot: いま何コマ目か, stars, late, task: 選んだ仕事, opts: 候補, last, before: 朝の役職 }
+const SLOTS = [{ name: '午前の仕事', end: 12 * 60 }, { name: '午後の仕事', end: 15.5 * 60 }, { name: '夕方の仕事', end: 18 * 60 }];
+function checkIn() {
+  if (S.work || S.worked) return;
+  const late = S.t > WORK_START && !(S.delay && S.t < 10 * 60);
+  S.work = { slot: S.t >= 12 * 60 ? 1 : 0, stars: [], late, task: null, opts: null, last: '', before: rankIdx() };
+  if (late) { addMood(-8); S.log.push('遅刻してしまった'); }
+  updateHud(); toast(late ? '「遅刻だよ。次は気をつけてね」と部長' : S.delay && S.t > WORK_START ? '遅延証明書を出した。おとがめなし' : clockText(S.t) + ' 出社。おはようございます！');
+}
+const working = () => S.work && !S.worked;
+const lunchTime = () => working() && S.work.slot === 1 && !S.work.task && S.t < 13 * 60;
+function atSpot(id) {
+  const w = S.work, back = [{ label: 'もどる', main: 1, on: closeSheet }], b = byId(id);
+  if (!working()) return sheet(b.name, S.worked ? '今日の仕事はもう終わり。帰ろう。' : 'いまは用事がない。', back);
+  if (w.task) {
+    if (JOBS[w.task].at === id) return JOBS[w.task].run(jobDone);
+    return sheet(b.name, 'つぎは「' + JOBS[w.task].name + '」。\n' + byId(JOBS[w.task].at).name + 'へ行こう。', back);
+  }
+  if (id !== 'desk') return sheet(b.name, 'まず自分の席で、つぎの仕事を決めよう。', back);
+  if (lunchTime()) return sheet('お昼休み', '13:00まで自由時間。外で食べても、休憩室でゆっくりしてもいい。', [{ label: '持ってきたおにぎりを食べて、午後へ', note: '体力+5', main: 1, on: () => { addSta(5); S.t = 13 * 60; syncPeople(true); updateHud(); chooseJob(); } }, { label: 'まだ休む', on: closeSheet }]);
+  chooseJob();
+}
+function chooseJob() {
+  const w = S.work; me.sit = true; me.dir = 'up';
+  if (!w.opts) w.opts = shuffle(Object.keys(JOBS).filter(k => k !== w.last)).slice(0, 2);
+  sheet(SLOTS[w.slot].name, 'メールを確認。どの仕事からやる？' + (tired() ? '\n（つかれていて、集中が続かない…）' : ''), w.opts.map(k => ({ label: JOBS[k].name, note: JOBS[k].note, on: () => {
+    w.task = k; if (JOBS[k].at === 'desk') JOBS[k].run(jobDone); else { closeSheet(); toast(byId(JOBS[k].at).name + 'へ行こう'); }
+  } })));
+}
+function jobDone(n, text) {
+  const w = S.work; w.stars.push(n); addSta(-14); addMood(n === 3 ? -3 : -7);
+  const e = addExp(n * 10); w.last = w.task; w.task = null; w.opts = null;
+  S.t = Math.max(S.t, SLOTS[w.slot].end); w.slot++; syncPeople(true); updateHud();
+  sheet(n === 3 ? 'かんぺき！' : n === 2 ? 'いい仕事！' : 'なんとか終わった', text + '\n経験 +' + e, [{ label: w.slot === 1 ? 'お昼休みにする' : 'つぎへ', main: 1, on: () => w.slot >= SLOTS.length ? endWork() : closeSheet() }], starsBox(n));
+}
+function endWork() {
+  const { stars, late, before } = S.work, sum = stars.reduce((a, b) => a + b, 0), base = RANKS[before].pay, bonus = sum * 400, cut = late ? 1500 : 0, left = S.work.slot < SLOTS.length;
+  earn(base + bonus - cut); S.worked = true; S.t = Math.max(S.t, 18 * 60); S.log.push('仕事で星を' + sum + 'こ集めた'); updateHud();
   const rows = [['きほん給', yen(base)], ['できばえ手当', '+' + yen(bonus)]]; if (cut) rows.push(['遅刻', '-' + yen(cut)]);
-  sheet('18:00 定時です', '今日もおつかれさま。このまま帰る？', [
+  sheet(clockText(S.t) + ' 定時です', left ? '仕事が残ってしまった…。明日がんばろう。' : '今日もおつかれさま。このまま帰る？', [
     { label: '定時で退社する', note: '寄り道の時間たっぷり', main: 1, on: () => leaveWork(before) },
-    { label: '残業する', note: '+4,000円 / 体力-22\n21:00に退社', off: S.sta < 22, on: () => playRelease((n, text) => {
+    { label: '残業する', note: '+4,000円 / 体力-22\n21:00に退社', off: S.sta < 22 || scene !== 'office', on: () => playRelease((n, text) => {
       earn(4000); addSta(-22); addMood(-6); const e = addExp(n * 12);
-      S.t = 21 * 60; S.log.push('残業して夜間リリースをした'); syncPeople(true); updateHud();
+      S.t = Math.max(S.t, 21 * 60); S.log.push('残業して夜間リリースをした'); syncPeople(true); updateHud();
       sheet('リリース完了', text + '\n経験 +' + e + '　残業代 +4,000円', [{ label: '退社する', main: 1, on: () => leaveWork(before) }], starsBox(n));
     }) },
   ], listBox(rows));

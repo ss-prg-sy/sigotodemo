@@ -22,7 +22,7 @@ function win(c, l, x, y, w, h, lit) {
   if (lit !== false) rr(l, x, y, w, h, 0.03, '#ffd98a');
 }
 const built = b => b.lv <= townLv();
-const doorOf = b => ({ x: b.x + Math.floor(b.w / 2), y: b.y + b.h });
+const doorOf = b => b.door || { x: b.x + Math.floor(b.w / 2), y: b.y + b.h };
 const WALL_IN = 0.14;                 // 敷地のふちから壁までのすきま
 
 function paintWall(c, l, b, w, h, front) {
@@ -31,7 +31,13 @@ function paintWall(c, l, b, w, h, front) {
   c.fillStyle = gr; c.fillRect(0, 0, w, h);
   c.fillStyle = shade(b.wall, 0.72); c.fillRect(0, h - 0.14, w, 0.14);
   const dx = Math.floor(b.w / 2) + 0.5 - WALL_IN, dark = shade(b.roof, 0.6), k = b.kind;
-  if (k === 'tower') {
+  if (b.glass && !(front && b.tall < 1)) {          // ガラス張りのビル
+    const g0 = c.createLinearGradient(0, 0, w, h); g0.addColorStop(0, '#d6ecf7'); g0.addColorStop(0.35, '#7fb6d9'); g0.addColorStop(0.6, '#a9d3ea'); g0.addColorStop(1, '#5f9cc6'); c.fillStyle = g0; c.fillRect(0.08, 0.08, w - 0.16, h - 1.4);
+    const n = Math.round(w / 0.7), cw = (w - 0.16) / n;
+    for (let y = 0.08, r = 0; y < h - 1.5; y += 0.62, r++) for (let i = 0; i < n; i++) if (rnd(i + b.x, r + (front ? 2 : 7)) > 0.4) { l.fillStyle = rnd(r, i) > 0.5 ? '#ffd98a' : '#ffeec2'; l.fillRect(0.12 + i * cw, y + 0.1, cw - 0.07, 0.44); } else { c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(0.08 + i * cw, y, cw, 0.62); }
+    c.fillStyle = 'rgba(255,255,255,.85)'; for (let y = 0.08; y < h - 1.3; y += 0.62) c.fillRect(0.08, y, w - 0.16, 0.07); c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i <= n; i++) c.fillRect(0.08 + i * cw - 0.02, 0.08, 0.04, h - 1.4);
+    if (front) { rr(c, dx - 0.9, h - 0.86, 1.8, 0.86, 0.04, dark); win(c, l, dx - 0.8, h - 0.77, 0.75, 0.74); win(c, l, dx + 0.05, h - 0.77, 0.75, 0.74); }
+  } else if (k === 'tower') {
     const n = Math.max(2, Math.round(w / 0.95)), cw = (w - 0.3) / n, rows = Math.floor((h - 1.5) / 0.82);
     for (let r = 0; r < rows; r++) {
       const y = 0.3 + r * 0.82;
@@ -77,12 +83,7 @@ function paintGround(c, l) {
     if (r < 0.35) { c.strokeStyle = '#84b558'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(x + r * 2, y + 0.6); c.lineTo(x + r * 2 + 0.07, y + 0.42); c.lineTo(x + r * 2 + 0.14, y + 0.6); c.stroke(); }
     else if (r > 0.9) { c.fillStyle = r > 0.95 ? '#fff6d8' : '#f3b6c0'; c.beginPath(); c.arc(x + 0.5, y + 0.4, 0.08, 0, 7); c.fill(); }
   }
-  const box = (col, a, b2, w) => { c.fillStyle = col; ROAD_X.forEach(x => c.fillRect(x + a, 0, w, MAP_H - 1 + b2)); ROAD_Y.forEach(y => c.fillRect(0, y + a, MAP_W, w)); };
-  box('#cfc3a8', -0.16, 0, 2.32); box('#eadfc9', -0.12, 0, 2.24); box('#c2c0bb', 0.26, 0, 1.48); box('#a3a7ae', 0.3, 0, 1.4);
-  c.fillStyle = '#f4f1e8';
-  for (let i = 0; i < MAP_H; i++) ROAD_X.forEach(x => { if (!ROAD_Y.some(h => i >= h - 1 && i <= h + 2)) c.fillRect(x + 0.97, i + 0.2, 0.06, 0.55); });
-  for (let i = 0; i < MAP_W; i++) ROAD_Y.forEach(y => { if (!ROAD_X.some(v => i >= v - 1 && i <= v + 2)) c.fillRect(i + 0.2, y + 0.97, 0.55, 0.06); });
-  ROAD_X.forEach(x => ROAD_Y.forEach(y => { for (let k = 0; k < 4; k++) { c.fillRect(x + 0.42 + k * 0.33, y - 0.62, 0.17, 0.5); if (y + 2.7 < MAP_H) c.fillRect(x + 0.42 + k * 0.33, y + 2.12, 0.17, 0.5); } }));
+  paintRoads(c, ROAD_X, ROAD_Y, MAP_W, MAP_H);
   // 川ぞいの道と、行き止まりの柵の前（x=14の道は川で終わり）
   c.fillStyle = '#d8cba6'; c.fillRect(0, RIVER[0] - 0.25, MAP_W, 0.25); c.fillRect(0, RIVER[1], MAP_W, 0.25);
   BRIDGES.filter((_, i) => i % 2 === 0).forEach(x => { c.fillStyle = '#b98a5c'; c.fillRect(x, RIVER[0] - 0.3, 2, RIVER[1] - RIVER[0] + 0.6); c.fillStyle = '#a1754a'; for (let y = RIVER[0] - 0.3; y < RIVER[1] + 0.3; y += 0.3) c.fillRect(x, y, 2, 0.04); });
@@ -90,7 +91,20 @@ function paintGround(c, l) {
   rr(c, PARK.x + 0.05, PARK.y + 0.05, 5.9, 5.9, 0.5, '#b5da84');
   c.strokeStyle = '#e8d9b0'; c.lineWidth = 0.7; c.beginPath(); c.roundRect(9.35, 9.35, 3.3, 3.3, 1.2); c.stroke();
   rr(c, 9.93, 9.93, 2.14, 2.14, 0.95, '#cdbf98'); rr(c, 10.08, 10.08, 1.84, 1.84, 0.85, '#6fb3cf'); rr(c, 10.25, 10.2, 1.5, 0.8, 0.4, '#86c4dc');
-  BUILDINGS.forEach(b => {
+  paintFeet(c, l, BUILDINGS, LAMPS);
+}
+// 道：歩道・車道・白線・横断歩道
+function paintRoads(c, xs, ys, W, H) {
+  const box = (col, a, b2, w) => { c.fillStyle = col; xs.forEach(x => c.fillRect(x + a, 0, w, H - 1 + b2)); ys.forEach(y => c.fillRect(0, y + a, W, w)); };
+  box('#cfc3a8', -0.16, 0, 2.32); box('#eadfc9', -0.12, 0, 2.24); box('#c2c0bb', 0.26, 0, 1.48); box('#a3a7ae', 0.3, 0, 1.4);
+  c.fillStyle = '#f4f1e8';
+  for (let i = 0; i < H; i++) xs.forEach(x => { if (!ys.some(h => i >= h - 1 && i <= h + 2)) c.fillRect(x + 0.97, i + 0.2, 0.06, 0.55); });
+  for (let i = 0; i < W; i++) ys.forEach(y => { if (!xs.some(v => i >= v - 1 && i <= v + 2)) c.fillRect(i + 0.2, y + 0.97, 0.55, 0.06); });
+  xs.forEach(x => ys.forEach(y => { for (let k = 0; k < 4; k++) { c.fillRect(x + 0.42 + k * 0.33, y - 0.62, 0.17, 0.5); if (y + 2.7 < H) c.fillRect(x + 0.42 + k * 0.33, y + 2.12, 0.17, 0.5); } }));
+}
+// 建物の足もとと街灯のあかり
+function paintFeet(c, l, list, lamps) {
+  list.forEach(b => {
     const d = doorOf(b);
     if (!built(b)) {
       c.strokeStyle = '#a98a58'; c.lineWidth = 0.08; c.setLineDash([0.25, 0.2]); c.fillStyle = '#cbbb88';
@@ -103,7 +117,7 @@ function paintGround(c, l) {
     const y = d.y + 0.4, x = d.x + 0.5, g3 = l.createRadialGradient(x, y, 0.1, x, y, 1.5);
     g3.addColorStop(0, 'rgba(255,210,130,.6)'); g3.addColorStop(1, 'rgba(255,210,130,0)'); l.fillStyle = g3; l.fillRect(x - 2, y - 0.5, 4, 2);
   });
-  LAMPS.forEach(([x, y]) => {
+  lamps.forEach(([x, y]) => {
     const X = x + 0.5, Y = y + 0.5, gr = l.createRadialGradient(X, Y, 0.1, X, Y, 2.3);
     gr.addColorStop(0, 'rgba(255,215,135,.95)'); gr.addColorStop(0.5, 'rgba(255,205,120,.35)'); gr.addColorStop(1, 'rgba(255,200,110,0)');
     l.fillStyle = gr; l.fillRect(X - 2.4, Y - 2.4, 4.8, 4.8);

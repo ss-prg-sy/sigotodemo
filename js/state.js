@@ -5,7 +5,10 @@ let S = null;
 
 function newState() {
   return { day: 1, t: 7 * 60, money: 3000, sta: 80, mood: 70, exp: 0, town: 0, leave: 3, rain: false,
-    worked: false, food: 0, items: [], visited: {}, talked: {}, friends: {}, log: [], earn: 0, spend: 0 };
+    worked: false, food: 0, items: [], visited: {}, talked: {}, friends: {}, log: [], earn: 0, spend: 0,
+    company: MY_FIRST, work: null, delay: false, rides: 0, likes: [],
+    // いまの主人公。世代交代のときは、ここを同僚や後輩（office.js の STAFF）に入れかえる。町・友だち・会社はそのまま残る
+    gen: 1, hero: { name: 'あなた', c: '#39466b', hair: '#33272a' } };
 }
 // 朝だけセーブする（途中で閉じたら、その日の朝から）
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 保存できなくても遊べる */ } }

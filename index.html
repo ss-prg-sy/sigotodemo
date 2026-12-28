@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>まちぐらし</title>
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -26,11 +26,13 @@
   <p id="goal"></p>
   <div class="btns">
     <button id="btnEnter" class="main" hidden></button>
+    <button id="btnSkip" hidden></button>
     <button id="btnFast" hidden>はやおくり</button>
     <button id="btnView">町をながめる</button>
   </div>
 </footer>
 
+<div id="fade"></div>
 <div id="toast" role="status"></div>
 
 <section id="title">
@@ -42,15 +44,19 @@
 
 <div id="back" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 
-<script src="js/data.js?v=8"></script>
-<script src="js/state.js?v=8"></script>
-<script src="js/town.js?v=8"></script>
-<script src="js/art.js?v=8"></script>
-<script src="js/mesh.js?v=8"></script>
-<script src="js/view3d.js?v=8"></script>
-<script src="js/ui.js?v=8"></script>
-<script src="js/work.js?v=8"></script>
-<script src="js/places.js?v=8"></script>
-<script src="js/main.js?v=8"></script>
+<script src="js/data.js?v=10"></script>
+<script src="js/companies.js?v=10"></script>
+<script src="js/state.js?v=10"></script>
+<script src="js/town.js?v=10"></script>
+<script src="js/art.js?v=10"></script>
+<script src="js/mesh.js?v=10"></script>
+<script src="js/city.js?v=10"></script>
+<script src="js/office.js?v=10"></script>
+<script src="js/view3d.js?v=10"></script>
+<script src="js/ui.js?v=10"></script>
+<script src="js/work.js?v=10"></script>
+<script src="js/places.js?v=10"></script>
+<script src="js/commute.js?v=10"></script>
+<script src="js/main.js?v=10"></script>
 </body>
 </html>

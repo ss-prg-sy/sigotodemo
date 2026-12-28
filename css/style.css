@@ -66,3 +66,10 @@ button.main{background:var(--go);color:#fff;font-weight:bold}
 @media(prefers-reduced-motion:reduce){#sheet{animation:none}}
 .gift{margin-top:10px;padding:12px 14px;border-radius:12px;background:#fbe3b4;font-size:15px;line-height:1.65;white-space:pre-line}
 .when,.money{white-space:nowrap}
+#fade{position:fixed;inset:0;background:#1e2442;opacity:0;pointer-events:none;transition:opacity .22s;z-index:4}
+#fade.on{opacity:1}
+.btns button{padding:4px 8px;line-height:1.25}
+.racks{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.racks button{height:74px;border-radius:10px;background:#232a40;color:#8f9bbd;font-size:20px;border-bottom:7px solid #39435f}
+.racks button.on{background:#2f6f5a;color:#fff;border-bottom-color:#7dffc0}
+.racks button.ng{background:#8d2f22;color:#fff}
