@@ -45,7 +45,7 @@ const hereNow = () => staffNow().filter(s => s.here);
 const EXTRA_JOBS = ['開発の人', 'となりのチームの人', '営業の人', 'デザインの人', '運用の人', '企画の人', '派遣で来ている人', '別のプロジェクトの人', '研究の人'];
 const EXTRA_LINES = [['あ、おつかれさまです。', 'いま、すごく集中してたところ。'], ['そちらの案件、順調ですか？', 'うちのチーム、明日リリースなんです。'], ['これから外まわりです。', '名刺、切らしちゃった。'], ['この青とこの青、どっちがいいと思います？', '余白は、休けい所みたいなものです。'], ['夜のうちに直しておきました。', '静かな日が、いちばんです。'], ['会議のための会議が、さっき終わりました。', 'アイデア、募集中です。'], ['来月から、別の現場なんです。', 'ここの席、窓が見えて好きです。'], ['このフロア、広くて迷いますよね。', '席がえのたびに、筋肉痛です。'], ['10年後の役に立つ予定です。', '失敗の記録が、いちばんの宝物です。']];
 const EXTRA_LOOKS = CROWD_LOOKS.map((l, i) => Object.assign({}, l, { name: '社員さん', job: EXTRA_JOBS[i], lines: EXTRA_LINES[i] }));
-const extraNow = () => floor.extra.slice(0, S.biz && officeCo().id === -1 ? Math.max(0, S.biz.n - floor.max) : 99).map((seat, i) => ({ k: 20 + i, seat, p: EXTRA_LOOKS[(i * 5 + officeCo().id + 9) % 9] }));
+const extraNow = () => floor.extra.slice(0, S.biz && officeCo().id === -1 ? Math.ceil(Math.max(0, S.biz.n - floor.max) && Math.min(floor.fill, S.biz.n - floor.max) * styleOf(S.biz).seat) : 99).map((seat, i) => ({ k: 20 + i, seat, p: EXTRA_LOOKS[(i * 5 + officeCo().id + 9) % 9] }));
 const staffNow = () => teamOf(officeCo());
 const fkey = p => p.key || p.name;        // 仲良し度の名札
 

@@ -39,7 +39,7 @@ function goBack() {
 }
 // いつ開き直しても損も得もしない画面。TOP は道のはじまり（ここより上はない）
 const TOP = ['enterHome', 'enterBuilding', 'huntNote', 'careerNote', 'placeList', 'bizHome'];
-const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'enterFurniture', 'foundHome', 'payTable'];
+const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'enterFurniture', 'foundHome', 'payTable', 'raiseHome', 'aplHome'];
 function setMenus() {
   MENU.forEach(n => { const f = window[n]; window[n] = (...a) => {
     if (TOP.includes(n)) from = null;

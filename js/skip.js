@@ -1,5 +1,6 @@
 // スキップ：1週間・1か月などを「おまかせ」で過ごして、まとめて進める。場所へ飛ぶのもここから
 // 給料・家賃・メールなどは、1日ずつ本編と同じ計算（places.js の dawn）で進める。仕事は「ほどほど」のできばえ
+let skipping = false;
 const canSkip = () => S.visit == null;
 const skipWaits = () => {       // 先にやったほうがいいこと
   if (hunting()) { const n = Object.values(S.hunt.apps), a = n.filter(x => /^iv/.test(x.st)).length, b = esTodo().length; return [a && '面接 ' + a + '社', b && 'ES ' + b + '社'].filter(Boolean); }
@@ -32,7 +33,7 @@ function autoWork(all) {
   toast('仕事が終わった。星' + sum + 'こ・経験+' + (S.exp - e0));
 }
 function askDays(n, name) {
-  sure(name + '、スキップする？', (working() ? '今日ののこりの仕事も、おまかせで終わらせます。\n' : '') + (hunting() ? '毎日、自己分析や勉強をしてすごします。応募や面接はしません。' : '毎日ふつうに働いて、休みの日はのんびりします。仕事のできばえは「ほどほど」、残業はなし。食事などに少しお金を使います。' + (S.biz ? S.biz.auto ? '\n会社は、仕事の量にあわせて人をふやし、いっぱいになったら広いオフィスへ移ります。' : '\n人はふやしません（「経営」で変えられます）。' : '')) + '\n\n面接の結果や内定など、大事な知らせが来たら、その日で止まります。', '進める', () => skipDays(n));
+  sure(name + '、スキップする？', (working() ? '今日ののこりの仕事も、おまかせで終わらせます。\n' : '') + (hunting() ? '毎日、自己分析や勉強をしてすごします。応募や面接はしません。' : '毎日ふつうに働いて、休みの日はのんびりします。仕事のできばえは「ほどほど」、残業はなし。食事などに少しお金を使います。' + (S.biz ? S.biz.auto ? '\n会社は、仕事の量にあわせて人をふやし、いっぱいになったら広いオフィスへ移ります。社員のアピールは、記録を見て決めます。' : '\n人はふやしません（「経営」で変えられます）。' : '')) + '\n\n面接の結果や内定など、大事な知らせが来たら、その日で止まります。', '進める', () => skipDays(n));
 }
 
 // 1日ぶんの「おまかせ」
@@ -43,7 +44,7 @@ function autoDay(sum, note, used, rate) {
   } else if (!isHoliday() && !S.worked) {
     const base = dayPay(before), jobs = Object.keys(roleJobs()); let stars = S.work ? S.work.stars.reduce((a, b) => a + b, 0) : 0;       // 仕事の途中からなら、つづきから
     for (let i = S.work ? S.work.slot : 0; i < SLOTS.length; i++) stars += autoSlot(jobs, 14);
-    earn(base + skillPay(base, stars)); S.worked = true; S.solo = 0; const pj = projDay(stars).text.trim(); if (S.biz ? pj : /炎上|リリース/.test(pj)) note(pj, 1); if (S.biz) bizAuto(note); sum.work++; sum.stars += stars;
+    earn(base + skillPay(base, stars)); S.worked = true; S.solo = 0; const pj = projDay(stars).text.trim(); if (S.biz ? pj : /炎上|リリース/.test(pj)) note(pj, 1); if (S.biz) { aplAuto(note); bizAuto(note); } sum.work++; sum.stars += stars;
     if (rankIdx() > before && !S.biz) { addMood(15); note(titleNow() + 'に昇進した！', 1); }
   } else if (isHoliday()) { const n = Math.min(1500, Math.max(0, S.money)); pay(n); addMood(6); addSta(10); const up = growTown(3, lv); if (up) note('町に「' + up.join('、') + '」ができた', 1); }
   const ev = dayEvent(used, rate); if (ev) note(ev);
@@ -54,7 +55,7 @@ function autoDay(sum, note, used, rate) {
 function skipDays(n) {
   const sum = { from: S.day, money: S.money, exp: S.exp, self: hunting() ? power() : 0, biz: S.biz && [S.biz.cash, S.biz.n + 1], work: 0, stars: 0, got: 0, used: 0 }, news = [], used = new Set(), rate = n < 3 ? 0.85 : n < 10 ? 0.6 : 0.35, note = (t, big) => news.push({ d: S.day, t, big }); let stop = null, why = '';
   for (let i = 0; i < n && !stop; i++) {
-    const e0 = S.earn, s0 = S.spend; autoDay(sum, note, used, rate); sum.got += S.earn - e0; sum.used += S.spend - s0;
+    skipping = true; const e0 = S.earn, s0 = S.spend; autoDay(sum, note, used, rate); sum.got += S.earn - e0; sum.used += S.spend - s0;
     const d = dawn(), mails = d.mails || []; sum.got += S.earn + (mails.some(m => m[0] === '実家') ? 10000 : 0); sum.used += S.spend; const ok = m => /通過|内定/.test(m[1]);
     mails.concat(d.news).forEach(m => note(m[0] + '：' + m[1].split('（')[0].split('。')[0], 1));
     if (d.moved) note('辞令が出て、' + role().name + 'になった', 1);
@@ -71,7 +72,7 @@ function skipDays(n) {
     if (!hunting() && !why && chOpen().some(c => chOf(c).st === 'offer' && S.day >= chOf(c).day + CH_LIMIT - 1)) { why = '内定の返事は、今日までです'; queue.push(() => chNote()); }
     if (why) stop = queue;
   }
-  save(); morning(); closeSheet(); waiting = stop || [];
+  skipping = false; save(); morning(); closeSheet(); waiting = stop || [];
   const days = S.day - sum.from, rows = [['いま', S.day + '日目の朝（' + days + '日すぎた）']];
   if (hunting()) rows.push(['実力', sum.self + ' → ' + power()], ['卒業まで', 'あと' + (HUNT_DAYS - S.day) + '日']);
   else rows.push(['働いた日', sum.work + '日'], ['できばえ', sum.work ? '1日に星 ' + (sum.stars / sum.work).toFixed(1) + 'こ' : '—'], ['経験', '+' + (S.exp - sum.exp)]);
