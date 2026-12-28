@@ -189,3 +189,11 @@ body:has(#back:not([hidden])) #toast{top:calc(8px + env(safe-area-inset-top))}
 #sheet:has(.steps button:nth-child(3)) .steps button{min-height:40px}
 }
 .list div>:first-child:not(:last-child){flex-shrink:0;max-width:62%}
+.steps button[hidden]{display:none}
+.clock[hidden]{display:none}
+/* 解説が長くても、「次の質問へ」はいつも見える */
+.opts.go{position:sticky;bottom:0;margin-top:0;padding-top:10px;background:linear-gradient(#fff0,#fff 10px)}
+/* 4択と解説を、小さい画面でも1画面に */
+.opts.go{padding-top:8px}.gift:has(+.go){font-size:13.5px;line-height:1.55;padding:9px 12px;margin-bottom:0}
+@media(max-height:590px) and (orientation:portrait){#sheet div:has(>.steps)>canvas{width:66%;margin-inline:auto}.steps:has(button:nth-child(4)) button{font-size:13px;line-height:1.3;padding:5px 10px}}
+@media(orientation:landscape) and (max-height:500px){#sheet .steps:has(button:nth-child(4)) button{min-height:36px;font-size:12.5px;line-height:1.3;padding:3px 10px}#sheet .steps:has(button:nth-child(4)){gap:5px}}

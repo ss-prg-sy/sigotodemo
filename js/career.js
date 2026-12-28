@@ -150,15 +150,9 @@ const MOVE_MOTIVE = {
   dev: '「もう一度、自分の手で作る力をみがきたいです」', infra: '「止まらない仕組みで、みんなの毎日を支えたいです」', qa: '「使う人が困る前に、見つけて直せるようにしたいです」', pl: '「一人ひとりの得意を生かして、チームで進めたいです」',
   pm: '「お客さまとチームの間に立ち、最後まで責任を持ちたいです」', sales: '「作る側を知っている強みで、お客さまに合う提案をしたいです」', hr: '「働く人の話を聞いて、力を出せる場所を作りたいです」', acc: '「正しい数字で、会社の判断を支えたいです」',
 };
-const MOVE_QS = [
-  { q: '「いまの仕事で、学んだことは？」', a: ['具体的な出来事と、次に生かすことを話す', '「いろいろ学びました」', '「早く帰るコツです」'] },
-  { q: '「いまのチームへの引きつぎは、どうしますか」', a: ['「手順をまとめて、2週間いっしょに進めます」', '「メールで送っておきます」', '「だれかが何とかします」'] },
-  { q: '「新しい仕事で、不安なことは？」', a: ['「経験が足りない所です。先に勉強を始めています」', '「少し不安です」', '「不安という言葉を知りません」'] },
-  { q: '「うまくいかなかったら、どうしますか」', a: ['「早めに相談して、やり方を変えます」', '「がんばります」', '「元の席にかくれます」'] },
-];
 function moveInterview() {
   const m = S.move, other = shuffle(Object.keys(ROLES).filter(k => k !== m.role)), who = staffNow()[7].p.name;
-  playQuiz(['pl', 'pm'].includes(m.role) ? '昇格の面談' : '異動の面談', '人事の' + who + 'が、ゆっくりうなずいている。', shuffle(MOVE_QS).slice(0, 2).concat({ strict: 1, q: '「なぜ、' + ROLES[m.role].name + 'なんですか」', a: [MOVE_MOTIVE[m.role], MOVE_MOTIVE[other[0]], MOVE_MOTIVE[other[1]]] }), 20, p => {
+  playQuiz(['pl', 'pm'].includes(m.role) ? '昇格の面談' : '異動の面談', '人事の' + who + 'が、ゆっくりうなずいている。', shuffle(MOVE_QS).slice(0, 2).concat({ why: 'その仕事の中身に合った理由だと、本気が伝わる。', strict: 1, q: '「なぜ、' + ROLES[m.role].name + 'なんですか」', a: [MOVE_MOTIVE[m.role], MOVE_MOTIVE[other[0]], MOVE_MOTIVE[other[1]], MOVE_MOTIVE[other[2]]] }), 34, p => {
     const ok = p >= 2; S.t += 30; addSta(-5); m.st = ok ? 'ok' : 'no'; m.day = S.day; S.log.push(ROLES[m.role].name + 'の面談を受けた'); updateHud();
     sheet(ok ? '「いいですね。応援します」' : '「もう少し、準備してみましょうか」', ok ? 'つぎの月曜から、' + ROLES[m.role].name + 'です。' : '今回は見送り。5日たてば、また希望を出せます。', [{ label: 'ありがとうございました', main: 1, on: closeSheet }], starsBox(Math.floor(p)));
   }, ivStage(staffNow()[7].p, '人事の' + who));

@@ -167,7 +167,7 @@ addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') || !playing ||
 addEventListener('keyup', e => keys.delete(e.key));
 $('btnView').onclick = () => { overview = !overview; lookout = false; fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); updateFoot(); };
 $('btnFast').onclick = () => { fast = !fast; updateFoot(); };
-$('btnSkip').onclick = skipCommute;
+$('btnSkip').onclick = askSkip;
 $('btnNote').onclick = () => { me.path = []; wantPlace = null; if (hunting()) huntNote(); else careerNote(); };
 $('btnEnter').onclick = () => { const b = nearDoor(); if (b) enterPlace(b); };
 $('btnCont').onclick = () => startGame(load() || newState());

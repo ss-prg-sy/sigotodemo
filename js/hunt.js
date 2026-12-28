@@ -26,38 +26,7 @@ const HUNT_MENU = {
   cafe: [{ label: '就活の勉強をする', price: 500, note: '基礎力アップ\n90分 / 体力-7', min: 90, once: 1, off: () => S.sta < 7, offNote: '体力が足りない', do: () => { addSta(-7); S.log.push('喫茶店で勉強した'); return gain('study', 9); } }],
 };
 
-// ---- ES（エントリーシート）と面接の問題。1つ目がいちばん良い答え、2つ目はまあまあ ----
-const ES_QS = [
-  { q: '自己PRを書いてください', a: ['「文化祭の会計を任され、記録の付け方を変えて集計を半日短くしました」', '「何ごとにも、まじめに取り組みます」', '「やればできるタイプです。まだやっていません」'] },
-  { q: '学生時代に力を入れたこと', a: ['「バイト先で新人用の手順書を作り、覚える時間を減らしました」', '「アルバイトを3年続けました」', '「とくにありませんが、元気です」'] },
-  { q: 'あなたの弱みは何ですか', a: ['「心配性ですが、確認リストを作って強みに変えています」', '「少し心配性なところです」', '「弱みは、ありません」'] },
-  { q: 'チームで意見が分かれたとき、どうしますか', a: ['「目的に立ち返り、良い点と困る点を並べて話し合います」', '「多数決で決めます」', '「静かに立ち去ります」'] },
-  { q: '最近、工夫したことを教えてください', a: ['「忘れ物が多いので、玄関に持ち物表を貼り、月1回まで減らしました」', '「早起きをがんばっています」', '「スマホの明るさを下げました」'] },
-];
-const MOTIVE = {
-  big: '「多くの人の暮らしを支える大きな仕組みを、大勢で力を合わせて作りたいです」',
-  sier: '「お客さまの近くで、設計から運用まで幅広く関わりたいです」',
-  web: '「使う人の声を聞きながら、1つのサービスを長く育てたいです」',
-  venture: '「役割にこだわらず、まだ世にないものを少人数で形にしたいです」',
-  inhouse: '「いっしょに働く社員の困りごとを、ITで軽くしたいです」',
-  consul: '「お客さま自身も気づいていない課題をほどき、解決の道筋を示したいです」',
-  game: '「遊ぶ人の心に残る作品を、仲間と作り上げたいです」',
-};
-const IV_QS = [
-  { q: '「まず、1分で自己紹介をお願いします」', a: ['名前・力を入れたこと・今日話したいことを短く話す', '名前と学校を言って、おじぎをする', '生まれた日のことから順番に話す'] },
-  { q: '「あなたを物にたとえると？」', a: ['「付せんです。小さな気づきを残して、みんなをつなぎます」', '「うーん、水ですかね。なんとなく」', '「それは面接と関係ありますか？」'] },
-  { q: '「失敗した経験を教えてください」', a: ['失敗・原因・次に変えたことを順に話す', '「寝坊したことがあります。反省しました」', '「失敗はしない主義です」'] },
-  { q: '「わからないことが出てきたら、どうしますか」', a: ['「まず自分で調べ、時間を決めて相談します」', '「すぐに聞きます」', '「わかったふりをします」'] },
-  { q: '「ほかにも受けている会社はありますか」', a: ['正直に答え、会社選びで大切にしていることを伝える', '「はい、いくつか」とだけ答える', '「ここが何番目かは秘密です」'] },
-  { q: '「残業についてどう思いますか」', a: ['「必要な時は協力し、減らす工夫もしたいです」', '「大丈夫です、がんばります」', '「残業という言葉を初めて聞きました」'] },
-  { q: '「5年後、どうなっていたいですか」', a: ['「後輩に頼られる技術を持ち、小さなチームをまとめたいです」', '「成長していたいです」', '「5年後の自分に聞いてください」'] },
-  { q: '「チームに、意見の合わない人がいたら？」', a: ['「まず相手の理由を聞き、共通の目的を探します」', '「なるべく合わせます」', '「席を遠くしてもらいます」'] },
-  { q: '「何か質問はありますか」', a: ['「入社1年目の方は、どんな1日を過ごしていますか」', '「とくにありません」', '「帰っていいですか」'] },
-  { q: '「緊張していますか？」', a: ['「はい、でもお話しできるのが楽しみでした」', '「少しだけ…」', '（無言で天井を見る）'] },
-];
-const motiveQ = (c, talk) => { const other = shuffle(Object.keys(MOTIVE).filter(k => k !== c.type)); return { q: talk ? '「なぜ、' + c.name + 'なんですか」' : c.name + 'を志望する理由', a: [MOTIVE[c.type], MOTIVE[other[0]], MOTIVE[other[1]]], strict: 1 }; };
-
-// 問題を順番に出す。良い答え=1点 / まあまあ=0.5点。sec があれば時間制限
+// 問題を順番に出す。良い答え=1点 / まあまあ=0.5点。sec があれば時間制限。why があれば、答えのあとに解説を見せて「次へ」を待つ
 function playQuiz(title, lead, qs, sec, done, view) {
   let i = 0, pts = 0;
   const next = () => {
@@ -67,7 +36,11 @@ function playQuiz(title, lead, qs, sec, done, view) {
       if (!over && pic) { const p = view(q, order, k === 0 ? 1 : k === 1 && !q.strict ? 0 : -1); pic.replaceWith(p); pic = p; }
       if (over) return; over = true; lockCard(); if (clock) clock.stop(); pts += k === 0 ? 1 : k === 1 && !q.strict ? 0.5 : 0;
       box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.ok) x.className = 'ok'; }); if (b && k > 0) b.className = k === 1 && !q.strict ? 'soso' : 'ng';
-      setTimeout(next, 1200);
+      if (!q.why) return setTimeout(next, 1200);
+      const bar = body.querySelector('.clock'); if (bar) bar.hidden = true;
+      box.querySelectorAll('button').forEach(x => { x.hidden = x !== b && !x.dataset.ok; });
+      const go = el('button', 'main', i === qs.length ? '答え終わる' : '次の質問へ'), opts = el('div', 'opts go'); go.onclick = next; opts.append(go);
+      body.append(el('p', 'gift', (k === 0 ? 'いちばん伝わる答え！\n' : k === 1 && !q.strict ? 'おしい！\n' : b ? '伝わりにくい答えでした。\n' : '時間切れ…。\n') + q.why), opts); $('sheet').scrollTop = 0;
     };
     const order = shuffle(q.a); let pic = view && view(q, order, 0, true); if (pic) body.append(pic);
     body.append(el('p', 'say' + (pic ? ' talk' : ''), q.q)); if (sec) { const [bar, em] = timeBar(); body.append(bar); clock = countdown(sec, em, () => finish(null, 2)); } body.append(box);
@@ -77,7 +50,7 @@ function playQuiz(title, lead, qs, sec, done, view) {
   next();
 }
 // 合否の点数：答えの出来 + 実力の差 + 会社の理解
-const huntScore = (c, pts) => pts * 12 + power() - needOf(c) + (S.hunt.know[c.id] || 0) * 5;
+const huntScore = (c, pts) => pts * 12 + Math.min(8, power() - needOf(c)) + (S.hunt.know[c.id] || 0) * 5;
 
 // ---- 会社の画面に出す就活の操作 ----
 function appState(c) {
@@ -95,13 +68,13 @@ function huntOptions(c, b) {
   if (b.web && know === 1 && (!a || a.st !== 'no')) opts.push({ label: 'OB訪問は会社で', note: c.bld.name + ' ' + c.floor + '階へ', off: true });
   else if (know < 2 && (!a || a.st !== 'no')) opts.push({ label: know ? '社員に話を聞く（OB訪問）' : b.web ? 'オンライン説明会に出る' : '会社説明会に出る', note: seen ? '今日はもう聞いた' : officeHours() ? '会社の理解アップ\n45分' : '平日9〜18時', off: !!seen || !officeHours(), on: () => {
     S.visited['seminar' + c.id] = 1; S.hunt.know[c.id] = know + 1; S.t += 45; addSta(-4); S.log.push(c.name + (know ? 'のOB訪問をした' : 'の説明会に出た')); updateHud();
-    const g2 = gain('talk', b.web ? 2 : 3); sheet(know ? '先輩の話' : '会社説明会', '「うちで大切なのは…」と、社員さんが話してくれた。', [{ label: 'メモした', main: 1, on: () => coDetail(c, b) }], (() => { const d = el('div'); d.append(el('p', 'say', know ? '「入社して驚いたのは、' + (c.busy >= 4 ? '忙しい時期の熱気かな。体力はつけておいて」' : c.busy <= 2 ? 'みんな帰るのが早いこと。自分の時間があるよ」' : '先輩がよく声をかけてくれること。聞きやすいよ」') : '求める人：' + MOTIVE[c.type].replace(/たいです」/, 'たい人」')), el('p', 'gift', '会社の理解 ' + dots(know + 1).slice(0, 2) + '　' + g2)); return d; })());
+    const g2 = gain('talk', b.web ? 2 : 3); sheet(know ? '先輩の話' : '会社説明会', '社員さんが、会社のことを話してくれた。', [{ label: 'メモした', main: 1, on: () => coDetail(c, b) }], (() => { const d = el('div'); d.append(el('p', 'say', know ? '「入社して驚いたのは、' + (c.busy >= 4 ? '忙しい時期の熱気かな。体力はつけておいて」' : c.busy <= 2 ? 'みんな帰るのが早いこと。自分の時間があるよ」' : '先輩がよく声をかけてくれること。聞きやすいよ」') : '「うちで大切にしているのは、' + VALUE[c.type] + 'です」\nESと面接で思い出せるように、メモした。'), el('p', 'gift', '会社の理解 ' + dots(know + 1).slice(0, 2) + '　' + g2)); return d; })());
   } });
   return opts;
 }
 function writeES(c, b) {
-  playQuiz('ES：' + c.name, 'いちばん伝わる書き方を選ぼう。', shuffle(ES_QS).slice(0, 2).concat(motiveQ(c)), 0, pts => {
-    S.t += 60; addSta(-6); S.hunt.apps[c.id] = { st: 'es', day: S.day, ok: huntScore(c, pts) >= 14 }; S.log.push(c.name + 'にESを出した');
+  playQuiz('ES：' + c.name, 'いちばん伝わる書き方を選ぼう。\n' + fitMemo(c, S.hunt.know[c.id]), shuffle(ES_QS).slice(0, 2).concat(motiveQ(c)), 0, pts => {
+    S.t += 60; addSta(-6); S.hunt.apps[c.id] = { st: 'es', day: S.day, ok: huntScore(c, pts) >= 21 }; S.log.push(c.name + 'にESを出した');
     const g2 = gain('self', 3); updateHud();
     sheet('ESを出した！', '結果は、明日の朝に届きます。\n' + g2, [{ label: 'よし、次！', main: 1, on: () => coDetail(c, b) }], starsBox(Math.floor(pts)));
   });
@@ -109,11 +82,11 @@ function writeES(c, b) {
 function visitCompany(c) { S.visit = c.id; S.t += 3; goScene('office', doorOf(byId('elev')), () => toast('受付をすませた。会議室Aへどうぞ')); }
 function interview(online) {
   const c = online || COMPANIES[S.visit], a = S.hunt.apps[c.id], ttl = (online ? 'オンライン' : '') + ivName(c), edge = online || isLast(c) ? 0 : 4,     // 一次面接に会社まで行くと、熱意が伝わって少し有利
-    last = a.st === 'iv2', sec = Math.round(13 + S.hunt.talk / 10);
+    last = a.st === 'iv2', sec = Math.round(28 + S.hunt.talk / 6);
   if (!online) me.sit = true;
-  playQuiz(ttl, online ? c.name + 'と、画面ごしに。' : c.name + 'の面接官が、こちらを見ている。', shuffle(IV_QS).slice(0, last ? 3 : 2).concat(motiveQ(c, true)), sec, pts => {
+  playQuiz(ttl, fitMemo(c, S.hunt.know[c.id]), shuffle(IV_QS).slice(0, 2).concat(fitSet(c, last ? 2 : 1)), sec, pts => {
     const full = last ? 4 : 3, p3 = pts / full * 3;
-    S.t += 50; addSta(-10); addMood(-3); S.hunt.apps[c.id] = { st: 'wait', day: S.day, last: last || !twoStage(c), ok: huntScore(c, p3) + edge >= (last ? 26 : 20) };
+    S.t += 50; addSta(-10); addMood(-3); S.hunt.apps[c.id] = { st: 'wait', day: S.day, last: last || !twoStage(c), ok: huntScore(c, p3) + edge >= (last ? 33 : 27) };
     S.log.push(c.name + 'の' + ttl + 'を受けた'); const g2 = gain('talk', 6); if (!online) { S.visit = null; S.leaving = c.id; } updateHud();
     sheet('おつかれさまでした', '「結果は、明日の朝にご連絡します」\n' + g2, [{ label: 'ありがとうございました', main: 1, on: online ? webHome : closeSheet }], starsBox(Math.max(0, Math.floor(p3))));
   }, online ? () => callView(c) : ivStage(teamOf(c)[7].p, '面接官'));
@@ -125,7 +98,7 @@ function doSelfStudy() {
   sheet('自己分析ノート', pick(['「好きで続いたことは何？」と書いてみた。', '友だちに聞いた「自分のいいところ」を書きとめた。', 'うれしかった日を10こ、思い出してみた。', '苦手なことの、うらがわを考えてみた。']), [{ label: 'ノートを閉じる', main: 1, on: () => enterHome() }], el('p', 'gift', r));
 }
 function mockInterview() {
-  playQuiz('模擬面接', '役場の相談員さんが、面接官の役をしてくれる。', shuffle(IV_QS).slice(0, 3), 18, pts => {
+  playQuiz('模擬面接', '役場の相談員さんが、面接官の役をしてくれる。', shuffle(IV_QS).slice(0, 3), 34, pts => {
     S.visited.mock = 1; S.t += 60; addSta(-7); S.log.push('模擬面接をした'); const r = gain('talk', 5 + pts * 2); updateHud();
     sheet('模擬面接おわり', '「' + (pts >= 2.5 ? 'とても伝わりましたよ！' : pts >= 1.5 ? 'いい調子。具体的な話があると、もっと良くなります' : '大丈夫、練習ですから。結論から話してみましょう') + '」', [{ label: 'ありがとうございました', main: 1, on: () => enterHall() }], el('p', 'gift', r));
   }, ivStage(guest(5), '相談員さん'));

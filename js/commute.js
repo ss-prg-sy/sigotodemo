@@ -37,6 +37,13 @@ function skipTarget() {
   if (scene === 'town' && !isHoliday() && !S.worked && !S.work && S.t < 15 * 60) return '会社まで飛ばす';
   return null;
 }
+// 押しまちがえても大丈夫なように、飛ぶ前にたずねる
+function askSkip() {
+  const name = skipTarget(); if (!name) return;
+  if (canDrive() && (goWorkOk() || goHomeOk())) { const k = CARS[S.car.kind]; return sure(goWorkOk() ? '車で会社へ行く？' : '車で家へ帰る？', '約' + k.min + '分 / 燃料代 ' + yen(k.gas), '出発する', () => { closeSheet(); skipCommute(); }); }
+  const min = scene === 'town' ? hunting() || S.worked ? 35 : 50 : scene === 'office' ? 50 : 40, to = name.replace('まで飛ばす', '');
+  sure(to + 'まで飛ぶ？', 'いま ' + clockText(S.t) + ' → ' + clockText(S.t + min) + 'ごろに着きます（' + min + '分）。', to + 'へ飛ぶ', () => { closeSheet(); skipCommute(); });
+}
 function skipCommute() {
   if (canDrive() && goWorkOk()) return driveWork();
   if (canDrive() && goHomeOk()) return driveHome();
