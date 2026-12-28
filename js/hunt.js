@@ -64,13 +64,14 @@ function playQuiz(title, lead, qs, sec, done, view) {
     if (i === qs.length) return done(pts);
     const q = qs[i++], body = el('div'), box = el('div', 'steps'); let clock = null, over = false;
     const finish = (b, k) => {
+      if (!over && pic) { const p = view(q, order, k === 0 ? 1 : k === 1 && !q.strict ? 0 : -1); pic.replaceWith(p); pic = p; }
       if (over) return; over = true; if (clock) clock.stop(); pts += k === 0 ? 1 : k === 1 && !q.strict ? 0.5 : 0;
       box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.ok) x.className = 'ok'; }); if (b && k > 0) b.className = k === 1 && !q.strict ? 'soso' : 'ng';
       setTimeout(next, 1200);
     };
-    if (view) body.append(view());
-    body.append(el('p', 'say', q.q)); if (sec) { const [bar, em] = timeBar(); body.append(bar); clock = countdown(sec, em, () => finish(null, 2)); } body.append(box);
-    shuffle(q.a).forEach(t => { const k = q.a.indexOf(t), b = el('button', '', t); if (k === 0) b.dataset.ok = 1; b.onclick = () => finish(b, k); box.append(b); });
+    const order = shuffle(q.a); let pic = view && view(q, order, 0, true); if (pic) body.append(pic);
+    body.append(el('p', 'say' + (pic ? ' talk' : ''), q.q)); if (sec) { const [bar, em] = timeBar(); body.append(bar); clock = countdown(sec, em, () => finish(null, 2)); } body.append(box);
+    order.forEach(t => { const k = q.a.indexOf(t), b = el('button', '', t); if (k === 0) b.dataset.ok = 1; b.onclick = () => finish(b, k); box.append(b); });
     sheet(title + '（' + i + '/' + qs.length + '）', lead, null, body);
   };
   next();
@@ -115,7 +116,7 @@ function interview(online) {
     S.t += 50; addSta(-10); addMood(-3); S.hunt.apps[c.id] = { st: 'wait', day: S.day, last: last || !twoStage(c), ok: huntScore(c, p3) + edge >= (last ? 26 : 20) };
     S.log.push(c.name + 'の' + ttl + 'を受けた'); const g2 = gain('talk', 6); if (!online) { S.visit = null; S.leaving = c.id; } updateHud();
     sheet('おつかれさまでした', '「結果は、明日の朝にご連絡します」\n' + g2, [{ label: 'ありがとうございました', main: 1, on: online ? webHome : closeSheet }], starsBox(Math.max(0, Math.floor(p3))));
-  }, online ? () => callView(c) : null);
+  }, online ? () => callView(c) : ivStage(teamOf(c)[7].p, '面接官'));
 }
 // 自己分析・模擬面接
 function selfStudy() {
@@ -127,7 +128,7 @@ function mockInterview() {
   playQuiz('模擬面接', '役場の相談員さんが、面接官の役をしてくれる。', shuffle(IV_QS).slice(0, 3), 18, pts => {
     S.t += 60; addSta(-7); S.log.push('模擬面接をした'); const r = gain('talk', 5 + pts * 2); updateHud();
     sheet('模擬面接おわり', '「' + (pts >= 2.5 ? 'とても伝わりましたよ！' : pts >= 1.5 ? 'いい調子。具体的な話があると、もっと良くなります' : '大丈夫、練習ですから。結論から話してみましょう') + '」', [{ label: 'ありがとうございました', main: 1, on: () => enterHall() }], el('p', 'gift', r));
-  });
+  }, ivStage(guest(5), '相談員さん'));
 }
 
 // ---- 就活ノート ----

@@ -119,7 +119,7 @@ function chInterview(c, online) {
     const p3 = p / qs.length * 3; Object.assign(a, { st: 'wait', day: S.day, last: final, ok: chScore(c, a, p3 * 10) >= (last ? 31 : 27), p: p3 }); S.t += 50; addSta(-8); addMood(-2); S.log.push(c.name + 'の' + ttl + 'を受けた');
     if (!online) { S.visit = null; S.leaving = c.id; } updateHud();
     sheet('面接おつかれさま', '「結果は、つぎの平日の朝にご連絡します」', [{ label: 'ありがとうございました', main: 1, on: online ? chHome : closeSheet }], starsBox(Math.max(0, Math.floor(p3))));
-  }, online ? () => callView(c) : null);
+  }, online ? () => callView(c) : ivStage(teamOf(c)[7].p, '面接官'));
 }
 
 // ---- 朝：結果とスカウト ----

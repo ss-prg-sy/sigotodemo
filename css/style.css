@@ -71,10 +71,6 @@ button.main{background:var(--go);color:#fff;font-weight:bold}
 #fade{position:fixed;inset:0;background:#1e2442;opacity:0;pointer-events:none;transition:opacity .22s;z-index:4}
 #fade.on{opacity:1}
 .btns button{padding:4px 8px;line-height:1.25}
-.racks{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
-.racks button{height:74px;border-radius:10px;background:#232a40;color:#8f9bbd;font-size:20px;border-bottom:7px solid #39435f}
-.racks button.on{background:#2f6f5a;color:#fff;border-bottom-color:#7dffc0}
-.racks button.ng{background:#8d2f22;color:#fff}
 
 .colors{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:12px}
 .colors button{min-height:44px;border-radius:10px;font-size:14px;border:3px solid transparent}
@@ -107,3 +103,29 @@ button:active{transform:translateY(1px)}
 #back.clear{background:none}
 #back.clear #sheet{margin:0 8px calc(8px + env(safe-area-inset-bottom));border-radius:20px;width:min(100% - 16px,460px)}
 @media(min-height:700px) and (min-width:600px){#back.clear{align-items:flex-end}}
+/* 仕事のミニゲーム：立体の場面と、その上の名札・ボタン */
+.stage{position:relative;margin-top:12px;border-radius:16px;overflow:hidden;container-type:inline-size}
+#sheet .stage canvas{margin:0;border-radius:0}
+.tag{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12.5px;font-weight:bold;line-height:1;padding:5px 9px;border-radius:20px;background:#fff;color:#174f9c;box-shadow:0 2px 6px rgba(16,44,86,.28);pointer-events:none}
+.tag.flat{background:none;box-shadow:none;color:#fff;font-size:14px;padding:0}
+.tag.dark{color:var(--ink)}
+.tag.num{background:none;box-shadow:none;padding:0;font-size:17px;color:#9fb1c6}
+.tag.num.on{color:var(--ink)}
+.stage .grid{position:absolute;gap:1.6%;grid-template-rows:repeat(5,1fr)}
+.stage .grid button{aspect-ratio:auto;min-width:0;min-height:0;padding:0;border-radius:8px;background:#22304f;color:#c5f5d3;font-size:21px}
+.stage .grid button.ng{background:#a13c30}
+.rack{position:absolute;background:none;color:#fff;font-size:15px;font-weight:bold;display:flex;justify-content:center;align-items:flex-end;padding:0 0 5px;text-shadow:0 1px 3px #0b1430}
+.rack:active{transform:none}
+.steps button{background:#fff;border:1.5px solid #cfdcea;box-shadow:0 2px 0 #cfdcea;line-height:1.4}
+.steps button:not(:disabled):hover{border-color:var(--go)}
+.steps button.ok{background:#2f8f5b;border-color:#2f8f5b;box-shadow:0 2px 0 #206842}
+.steps button.ng{background:#fbdcd5;border-color:#d9705c;box-shadow:0 2px 0 #d9705c}
+.steps button.soso{background:#fff0c4;border-color:#dba92f;box-shadow:0 2px 0 #dba92f}
+.say.talk{position:relative;background:var(--soft);border:0;padding:11px 14px;font-size:15.5px}
+.say.talk:before{content:"";position:absolute;left:50%;top:-8px;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:var(--soft)}
+.clock{height:12px;border-radius:6px}
+.clock em{border-radius:6px;background:linear-gradient(#4d95ea,#1f66c1)}
+.gauge{height:54px;border-radius:16px;background:linear-gradient(#cddcec,#e3ecf5);box-shadow:inset 0 2px 5px rgba(16,44,86,.25)}
+.gauge .zone{background:linear-gradient(#5cc986,#2f9a5e)}
+.gauge .pin{width:8px;margin-left:-4px;border-radius:4px;background:#174f9c;box-shadow:0 0 0 2px #fff}
+@media(max-height:700px){.steps{gap:6px;margin-top:10px}.steps button{font-size:13.5px;padding:6px 12px;min-height:44px}.stage{margin-top:8px}.say.talk{font-size:14.5px;padding:8px 12px}.say.talk+.clock{margin:9px 0}.stage:not(:has(button)){width:70%;margin-inline:auto}.stage:has(.grid){width:92%;margin-inline:auto}}

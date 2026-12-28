@@ -22,14 +22,15 @@ function countdown(sec, bar, onEnd) {
 function timeBar() { const d = el('div', 'clock'), e = el('em'); d.append(e); return [d, e]; }
 
 function playBug(done) {
-  let found = 0; const total = 5, pairs = shuffle(ODD_PAIRS), body = el('div'), [bar, em] = timeBar(), grid = el('div', 'grid');
-  body.append(bar, grid);
+  let found = 0; const total = 5, pairs = shuffle(ODD_PAIRS), body = el('div'), [bar, em] = timeBar(), grid = el('div', 'grid'); let pic = screenStage(0, total, grid);
+  body.append(bar, pic);
   const s = sheet('バグさがし', '1つだけ違う文字があります。タップして直そう。', null, body);
   const finish = () => done(found >= 5 ? 3 : found >= 3 ? 2 : 1, total + '件中 ' + found + '件を修正');
   const clock = countdown(tired() ? 18 : 26, em, finish);
   const next = () => {
     s.querySelector('h2').textContent = 'バグさがし（' + (found + 1) + '/' + total + '）';
     const [a, b] = shuffle(pairs[found]), at = Math.floor(Math.random() * 25);
+    if (found) { const p = screenStage(found, total, grid); pic.replaceWith(p); pic = p; }
     grid.replaceChildren();
     for (let i = 0; i < 25; i++) {
       const x = el('button', '', i === at ? b : a);
@@ -45,17 +46,18 @@ function playBug(done) {
 }
 
 function playOrder(done) {
-  const set = pick(orderSet()), box = el('div', 'steps'); let at = 0, miss = 0;
+  const set = pick(orderSet()), box = el('div', 'steps'), body = el('div'); let at = 0, miss = 0, pic = boardStage(set.s.length, 0, 0); body.append(pic, box);
+  const show = how => { const p = boardStage(set.s.length, at, how); pic.replaceWith(p); pic = p; };
   shuffle(set.s).forEach(t => {
     const b = el('button', '', t);
     b.onclick = () => {
-      if (t !== set.s[at]) { miss++; b.classList.add('ng'); setTimeout(() => b.classList.remove('ng'), 350); return; }
-      b.textContent = ++at + '. ' + t; b.className = 'ok'; b.disabled = true;
+      if (t !== set.s[at]) { miss++; show(-1); b.classList.add('ng'); setTimeout(() => b.classList.remove('ng'), 350); return; }
+      b.textContent = ++at + '. ' + t; b.className = 'ok'; b.disabled = true; show(at === set.s.length ? 1 : 0);
       if (at === set.s.length) setTimeout(() => done(miss === 0 ? 3 : miss <= 2 ? 2 : 1, miss ? 'まちがい ' + miss + '回' : 'まちがいなし'), 500);
     };
     box.append(b);
   });
-  sheet(set.t, '最初にやることから順番にタップしよう。', null, box);
+  sheet(set.t, '最初にやることから順番にタップしよう。', null, body);
 }
 
 function playTalk(done) {
@@ -63,12 +65,13 @@ function playTalk(done) {
   const next = () => {
     if (i === 3) { done(Math.max(1, good), '3つ中 ' + good + 'つ、良い返事ができた'); return; }
     const q = qs[i++], body = el('div'), box = el('div', 'steps');
-    body.append(el('p', 'say', q.q), box);
+    let pic = talkStage(0, true); body.append(pic, el('p', 'say talk', q.q), box);
     shuffle(q.a).forEach(t => {
       const ok = t === q.a[0], b = el('button', '', t);
       if (ok) b.dataset.ok = 1;
       b.onclick = () => {
         if (ok) good++;
+        const p = talkStage(ok ? 1 : -1); pic.replaceWith(p); pic = p;
         box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.ok) x.className = 'ok'; });
         if (!ok) b.className = 'ng';
         setTimeout(next, 1100);
@@ -88,12 +91,13 @@ function playRelease(done, set) {
     if (round === 3) { done(Math.max(1, hit), '3つ中 ' + hit + 'つ成功'); return; }
     const w = 24 - round * 4, z = 12 + Math.random() * (76 - w), t0 = performance.now(), speed = (tired() ? 1.35 : 1) * (0.75 + round * 0.2);
     const body = el('div'), ga = el('div', 'gauge'), zone = el('div', 'zone'), pin = el('div', 'pin');
-    zone.style.left = z + '%'; zone.style.width = w + '%'; ga.append(zone, pin); body.append(ga);
+    zone.style.left = z + '%'; zone.style.width = w + '%'; ga.append(zone, pin); let pic = releaseStage(set.pic, hit, 0); body.append(pic, ga);
     let pos = 0, live = true;
     const tick = now => { if (!live) return; const p = Math.max(0, now - t0) / 1000 * speed % 2; pos = (p < 1 ? p : 2 - p) * 100; pin.style.left = pos + '%'; raf = requestAnimationFrame(tick); };
     const s = sheet(set.name + '：' + steps[round], set.lead || '緑のところで止めよう。', [{ label: set.btn || 'いま実行！', main: 1, on: () => {
       if (!live) return; live = false; cancelAnimationFrame(raf);
       const ok = pos >= z && pos <= z + w; if (ok) hit++;
+      const p = releaseStage(set.pic, hit, ok ? 1 : -1); pic.replaceWith(p); pic = p;
       s.querySelector('h2').textContent = ok ? '成功！' : 'おしい…やり直して完了';
       round++; setTimeout(next, 800);
     } }], body);
@@ -110,10 +114,10 @@ function playServer(done) {
   const next = () => {
     if (round === 3) { done(Math.max(1, good), '3回中 ' + good + '回、正しく点検できた'); return; }
     const len = 3 + round + (tired() ? 1 : 0), seq = []; while (seq.length < len) { const v = Math.floor(Math.random() * 6); if (v !== seq[seq.length - 1]) seq.push(v); }
-    const box = el('div', 'racks'), lamps = []; let at = 0, ready = false;
-    for (let i = 0; i < 6; i++) { const b = el('button', '', String(i + 1)); b.onclick = () => { if (!ready) return; const ok = i === seq[at]; b.classList.add(ok ? 'on' : 'ng'); setTimeout(() => b.classList.remove('on', 'ng'), 220); if (!ok || ++at === seq.length) { ready = false; if (ok) good++; s.querySelector('.lead').textContent = ok ? '正常！' : '順番がちがった…。記録を見直して完了'; round++; setTimeout(next, 900); } }; lamps.push(b); box.append(b); }
-    const s = sheet('サーバーの点検（' + (round + 1) + '/3）', 'ランプの光る順番をよく見て…', null, box); box.dataset.seq = seq.join('');
-    seq.forEach((v, i) => { setTimeout(() => lamps[v].classList.add('on'), 600 + i * 520); setTimeout(() => lamps[v].classList.remove('on'), 600 + i * 520 + 340); });
+    let at = 0, ready = false;
+    const box = serverStage((i, b) => { if (!ready) return; const ok = i === seq[at]; b.light(ok ? 'on' : 'ng'); setTimeout(() => b.light(), 220); if (!ok || ++at === seq.length) { ready = false; if (ok) good++; s.querySelector('.lead').textContent = ok ? '正常！' : '順番がちがった…。記録を見直して完了'; round++; setTimeout(next, 900); } }), lamps = box.lamps;
+    const s = sheet('サーバーの点検（' + (round + 1) + '/3）', 'ラックの光る順番をよく見て…', null, box); box.dataset.seq = seq.join('');
+    seq.forEach((v, i) => { setTimeout(() => lamps[v].light('on'), 600 + i * 520); setTimeout(() => lamps[v].light(), 600 + i * 520 + 340); });
     setTimeout(() => { ready = true; box.dataset.ready = 1; s.querySelector('.lead').textContent = '同じ順番でタップしよう。'; }, 650 + len * 520);
   };
   next();
@@ -153,14 +157,15 @@ function chooseJob() {
   if (w.opts.includes('server')) w.checked = true;
   sheet(SLOTS[w.slot].name, (role().proj && S.proj ? '「' + S.proj.n + '」' + projText() + '\n' : '') + (onFire() ? 'メールが鳴りやまない。どれから片づける？' : 'メールを確認。どの仕事からやる？') + (tired() ? '\n（つかれていて、集中が続かない…）' : ''), w.opts.map(k => ({ label: jobName(k), note: far ? { bug: 'この席で', order: '画面を共有して', check: 'この席で', estimate: 'この席で' }[k] || 'オンラインで' : JOBS[k].note, on: () => {
     w.task = k; if (far || JOBS[k].at === 'desk') JOBS[k].run(jobDone); else { closeSheet(); toast(byId(JOBS[k].at).name + 'へ行こう'); }
-  } })), remoteBody());
+  } })), remoteBody() || deskStage(null, 0));
 }
 function jobDone(n, text) {
   const w = S.work; w.stars.push(n); S.sk[w.task] = sk(w.task) + n; addSta(-Math.round((onFire() ? 1.3 : 1) * (isRemote() ? 11 * (w.place === 'home' ? (hasBig('desk') ? 0.8 : 1) * (S.home === 'house' ? 0.9 : 1) : 1) : 14) * (0.7 + myCo().busy * 0.1))); addMood(n === 3 ? -3 : -7);
   const e = addExp(n * 10); w.last = w.task; w.task = null; w.opts = null;
   S.t = Math.max(S.t, slotEnd(w.slot)); w.slot++; syncPeople(true); updateHud();
-  sheet(n === 3 ? 'かんぺき！' : n === 2 ? 'いい仕事！' : 'なんとか終わった', text + '\n経験 +' + e, [{ label: w.slot === 1 ? 'お昼休みにする' : 'つぎへ', main: 1, on: () => w.slot >= SLOTS.length ? endWork() : isRemote() && w.slot > 1 ? chooseJob() : closeSheet() }], starsBox(n));
+  sheet(n === 3 ? 'かんぺき！' : n === 2 ? 'いい仕事！' : 'なんとか終わった', text + '\n経験 +' + e, [{ label: w.slot === 1 ? 'お昼休みにする' : 'つぎへ', main: 1, on: () => w.slot >= SLOTS.length ? endWork() : isRemote() && w.slot > 1 ? chooseJob() : closeSheet() }], winBody(n));
 }
+function winBody(n) { const d = el('div'); d.append(doneStage(n), starsBox(n)); return d; }
 function endWork() {
   const ot = role().ot;
   const { stars, late, before } = S.work, sum = stars.reduce((a, b) => a + b, 0), base = dayPay(before), extra = overtimePay(base), bonus = sum * Math.max(myCo().wage === 'annual' ? 1300 : 400, role().rate || 0), cut = late ? 1500 : 0, left = S.work.slot < SLOTS.length, far = isRemote();
@@ -171,7 +176,7 @@ function endWork() {
     { label: '残業する', note: (extra ? '+' + yen(extra) : myCo().wage === 'annual' ? '残業代なし・経験アップ' : 'みなし残業のうち（' + (otCount() + 1) + '/' + FIXED_OT + '回）') + ' / 体力-22\n21:00に退社', off: S.sta < 22 || scene !== 'office' && !far, on: () => playRelease((n, text) => {
       earn(extra); S.ot = { m: otMonth(), n: otCount() + 1 }; addSta(-22); addMood(-6); const e = addExp(n * 12);
       S.t = Math.max(S.t, 21 * 60); S.log.push('残業して「' + ot.name + '」をした'); syncPeople(true); updateHud();
-      sheet(ot.end, text + '\n経験 +' + e + (extra ? '　残業代 +' + yen(extra) : ''), [{ label: far ? '仕事を終える' : '退社する', main: 1, on: () => leaveWork(before) }], starsBox(n));
+      sheet(ot.end, text + '\n経験 +' + e + (extra ? '　残業代 +' + yen(extra) : ''), [{ label: far ? '仕事を終える' : '退社する', main: 1, on: () => leaveWork(before) }], winBody(n));
     }, ot) },
   ], listBox(rows));
 }

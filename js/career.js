@@ -1,7 +1,7 @@
 // 職種・異動・プロジェクト
 // S.role=いまの職種 / S.sk=仕事ごとに集めた星 / S.move=異動願い {role, st:'iv'|'ok'|'no', day} / S.proj=いまのプロジェクト
-const TECH_OT = { name: '夜間リリース', steps: ['バックアップ', 'プログラム入れかえ', '動作確認'], end: 'リリース完了' };
-const DESK_OT = { name: '居残り仕事', steps: ['資料の仕上げ', '数字の見直し', '提出'], end: '提出完了' };
+const TECH_OT = { name: '夜間リリース', steps: ['バックアップ', 'プログラム入れかえ', '動作確認'], end: 'リリース完了', pic: 'server' };
+const DESK_OT = { name: '居残り仕事', steps: ['資料の仕上げ', '数字の見直し', '提出'], end: '提出完了', pic: 'desk' };
 // names=等級ごとの肩書き / pay=きほん給の倍率 / jobs=回ってくる仕事と多さ / proj=プロジェクトに入る
 const ROLES = {
   dev: { name: '開発', names: ['新人', 'プログラマー', 'SE', '上級SE', 'テックリード'], pay: 1, proj: 1, ot: TECH_OT, about: '作る人。会社の立ち位置によって、設計が多かったり、テストが多かったりする。' },
@@ -65,12 +65,12 @@ const PITCH_QS = [
   { q: '「データが消えたら、と思うと眠れない」', a: ['毎日の自動バックアップと、戻す練習', 'よく眠れるまくら', 'データを全部印刷する'] },
   { q: '「小さく試してから決めたいんです」', a: ['1つの部署で1か月のお試しプラン', '全社まとめて10年契約', '「試すより買いましょう」'] },
 ];
-function quizJob(title, lead, qs, sec) {
-  return done => playQuiz(title, lead, shuffle(qs).slice(0, 3), sec && Math.round(sec * (tired() ? 0.75 : 1)), p => done(p >= 2.5 ? 3 : p >= 1.5 ? 2 : 1, '3つ中 ' + p + '点'));
+function quizJob(title, lead, qs, sec, view) {
+  return done => playQuiz(title, lead, shuffle(qs).slice(0, 3), sec && Math.round(sec * (tired() ? 0.75 : 1)), p => done(p >= 2.5 ? 3 : p >= 1.5 ? 2 : 1, '3つ中 ' + p + '点'), view);
 }
 // くり返し問題の土台。make() は { q, a:[正解, ...], view } を返す
-function rounds(title, lead, n, sec, make) {
-  return done => playQuiz(title, lead, Array.from({ length: n }, make), Math.round(sec * (tired() ? 0.75 : 1)), p => done(p >= n - 0.4 ? 3 : p >= n / 2 ? 2 : 1, n + '問中 ' + p + '問 正解'));
+function rounds(title, lead, n, sec, make, view) {
+  return done => playQuiz(title, lead, Array.from({ length: n }, make), Math.round(sec * (tired() ? 0.75 : 1)), p => done(p >= n - 0.4 ? 3 : p >= n / 2 ? 2 : 1, n + '問中 ' + p + '問 正解'), view);
 }
 // 割りふり：得意で、手があいている人に頼む
 const WORK_KINDS = [['画面づくり', '急ぎの画面の修正'], ['データ', '集計が合わない原因さがし'], ['サーバー', 'アクセスが増える日の準備'], ['文章', 'お客さま向けの説明書'], ['テスト', 'リリース前の総点検']];
@@ -81,7 +81,7 @@ function makeAssign() {
 // 見積もり：作業の量 ÷ 人数 ＋ 予備の日
 function makeEstimate() {
   const men = pick([2, 3, 4, 5]), days = pick([4, 5, 6, 8, 10]), spare = pick([1, 2, 3]), right = days + spare;
-  return { strict: 1, q: '1人だと' + men * days + '日かかる作業を、' + men + '人で分ける。予備は' + spare + '日。何日で約束する？', a: [right + '日', days + '日', men * days + '日'].map((t, i) => i === 2 && men * days === right ? t.replace(/\d+/, right + 7) : t) };
+  return { strict: 1, n: { men, days, spare }, q: '1人だと' + men * days + '日かかる作業を、' + men + '人で分ける。予備は' + spare + '日。何日で約束する？', a: [right + '日', days + '日', men * days + '日'].map((t, i) => i === 2 && men * days === right ? t.replace(/\d+/, right + 7) : t) };
 }
 // 採用：募集の条件に、2つとも合う人をえらぶ
 const TRAITS = [['細かい作業が得意', '「間違いさがしなら、だれにも負けません」'], ['人と話すのが好き', '「初めて会う人とも、すぐ仲良くなれます」'], ['新しいことが好き', '「毎月ひとつ、知らないことに挑戦しています」'], ['こつこつ続けられる', '「日記を10年、1日も休んでいません」'], ['チームで動ける', '「合唱部で、みんなの声を合わせてきました」'], ['数字に強い', '「お店の売上を、毎日グラフにしていました」']];
@@ -96,13 +96,13 @@ function makeCheck() {
   return { strict: 1, q: '計算が合わないのは、どれ？', a: items.map((it, i) => line(it, i === 0)) };
 }
 Object.assign(JOBS, {
-  assign: { name: '割りふり：だれに頼む？', note: 'ホワイトボードで', at: 'board', run: rounds('仕事の割りふり', '得意で、手があいている人をえらぼう。', 4, 14, makeAssign) },
-  estimate: { name: '見積もりづくり', note: '自分の席で', at: 'desk', run: rounds('見積もり', '作業 ÷ 人数 ＋ 予備の日 ＝ 約束する日数', 4, 16, makeEstimate) },
-  steer: { name: 'かじ取り会議', note: '会議室Aで', at: 'meet', run: quizJob('かじ取り会議', 'PMとPLの判断で、プロジェクトの行き先が変わる。', STEER_QS, 18) },
-  pitch: { name: '提案：ぴったりを届ける', note: '会議室Aで', at: 'meet', run: quizJob('お客さまへの提案', '困りごとに、いちばん合う提案は？', PITCH_QS, 16) },
-  price: { name: '値段の相談', note: '会議室Aで', at: 'meet', run: done => playRelease(done, { name: '値段の相談', steps: ['まとめ買いの割引', 'お届けの日', '最後の金額'], lead: 'おたがいにうれしい、緑のところで決めよう。', btn: 'これでどうでしょう！' }) },
-  pick: { name: '採用面接（面接官）', note: '会議室Aで', at: 'meet', run: rounds('採用面接', '募集の条件に、2つとも合う人は？', 3, 20, makePick) },
-  check: { name: '領収書のチェック', note: '自分の席で', at: 'desk', run: rounds('領収書のチェック', '計算ちがいを見つけよう。', 5, 15, makeCheck) },
+  assign: { name: '割りふり：だれに頼む？', note: 'ホワイトボードで', at: 'board', run: rounds('仕事の割りふり', '得意で、手があいている人をえらぼう。', 4, 14, makeAssign, assignStage) },
+  estimate: { name: '見積もりづくり', note: '自分の席で', at: 'desk', run: rounds('見積もり', '作業 ÷ 人数 ＋ 予備の日 ＝ 約束する日数', 4, 16, makeEstimate, estimateStage) },
+  steer: { name: 'かじ取り会議', note: '会議室Aで', at: 'meet', run: quizJob('かじ取り会議', 'PMとPLの判断で、プロジェクトの行き先が変わる。', STEER_QS, 18, (q, o, how) => assignStage({ a: [] }, staffNow().slice(0, 3).map(s => s.p.name + '：'), how)) },
+  pitch: { name: '提案：ぴったりを届ける', note: '会議室Aで', at: 'meet', run: quizJob('お客さまへの提案', '困りごとに、いちばん合う提案は？', PITCH_QS, 16, (q, o, how, first) => talkStage(how, first)) },
+  price: { name: '値段の相談', note: '会議室Aで', at: 'meet', run: done => playRelease(done, { name: '値段の相談', steps: ['まとめ買いの割引', 'お届けの日', '最後の金額'], lead: 'おたがいにうれしい、緑のところで決めよう。', btn: 'これでどうでしょう！', pic: 'price' }) },
+  pick: { name: '採用面接（面接官）', note: '会議室Aで', at: 'meet', run: rounds('採用面接', '募集の条件に、2つとも合う人は？', 3, 20, makePick, pickStage) },
+  check: { name: '領収書のチェック', note: '自分の席で', at: 'desk', run: rounds('領収書のチェック', '計算ちがいを見つけよう。', 5, 15, makeCheck, checkStage) },
 });
 
 // ---- 異動と昇格 ----
@@ -161,7 +161,7 @@ function moveInterview() {
   playQuiz(['pl', 'pm'].includes(m.role) ? '昇格の面談' : '異動の面談', '人事の' + who + 'が、ゆっくりうなずいている。', shuffle(MOVE_QS).slice(0, 2).concat({ strict: 1, q: '「なぜ、' + ROLES[m.role].name + 'なんですか」', a: [MOVE_MOTIVE[m.role], MOVE_MOTIVE[other[0]], MOVE_MOTIVE[other[1]]] }), 20, p => {
     const ok = p >= 2; S.t += 30; addSta(-5); m.st = ok ? 'ok' : 'no'; m.day = S.day; S.log.push(ROLES[m.role].name + 'の面談を受けた'); updateHud();
     sheet(ok ? '「いいですね。応援します」' : '「もう少し、準備してみましょうか」', ok ? 'つぎの月曜から、' + ROLES[m.role].name + 'です。' : '今回は見送り。5日たてば、また希望を出せます。', [{ label: 'ありがとうございました', main: 1, on: closeSheet }], starsBox(Math.floor(p)));
-  });
+  }, ivStage(staffNow()[7].p, '人事の' + who));
 }
 // 月曜の朝：異動の日
 function applyMove() {

@@ -2,7 +2,7 @@
 // parts = [{ o: 形, M: 配置, mul: 色 }]  see = { x, y, z, yaw, pitch, dist, tan }
 function drawStill(cvs, w, h, parts, see, opt) {
   opt = opt || {}; cvs.width = w; cvs.height = h; const c = cvs.getContext('2d');
-  if (!gl || gl.isContextLost()) { c.fillStyle = '#dce9f5'; c.fillRect(0, 0, w, h); return cvs; }
+  if (!gl || gl.isContextLost()) { c.fillStyle = '#dce9f5'; c.fillRect(0, 0, w, h); cvs.at = () => [50, 50]; return cvs; }
   const keep = [Object.assign({}, cam), TAN, vw, vh, view], k = Math.min(1, cv.width / w, cv.height / h), pw = Math.floor(w * k), ph = Math.floor(h * k), night = opt.night ? 1 : 0;
   vw = w; vh = h; TAN = see.tan || 0.25; Object.assign(cam, { x: see.x, y: see.y || 0, z: see.z, yaw: see.yaw, pitch: see.pitch, s: h / 2 / (see.dist * TAN) }); setCamera();
   const mine = [], list = parts.map(p => { if (p.o instanceof Mesh) { const o = upload(p.o); mine.push(o); return Object.assign({}, p, { o }); } return p; });
@@ -18,6 +18,7 @@ function drawStill(cvs, w, h, parts, see, opt) {
   if (opt.top) { gl.uniform1i(U.pass, 2); gl.uniform1i(U.mode, 3); gl.depthMask(false); draw(skyQ); gl.depthMask(true); }
   gl.uniform1i(U.pass, 0); gl.uniform1i(U.mode, 0); all();
   c.drawImage(cv, 0, cv.height - ph, pw, ph, 0, 0, w, h);
+  const vm = view.m; cvs.at = p => { const f = i => vm[i] * p[0] + vm[i + 4] * p[1] + vm[i + 8] * p[2] + vm[i + 12], q = f(3); return [(f(0) / q + 1) * 50, (1 - f(1) / q) * 50]; };   // 立体の点が、絵の何%の場所か
   mine.forEach(drop); Object.assign(cam, { y: 0 }, keep[0]); [, TAN, vw, vh, view] = keep; return cvs;
 }
 const lookMesh = p => { if (!people.has(p)) people.set(p, upload(makePersonMesh(p))); return people.get(p); };
