@@ -46,9 +46,9 @@ const EVENTS = [
 function dayEvent(used, rate) {
   const w = hunting() ? 'hunt' : isHoliday() ? 'off' : 'work'; if (Math.random() > rate) return null;
   const town = PEOPLE.filter(p => !p.cat && (p.lv || 1) <= townLv() && !S.gone.includes(p.name) && !p.commute), here = n => town.some(p => p.name === n);
-  const ok = EVENTS.filter(e => (e.w === w || e.w === 'any') && (!e.who || e.who === 'team' || e.who === 'town' ? true : here(e.who)) && (!e.y || S.money + e.y >= 0));
+  const ok = EVENTS.filter(e => (e.w === w || e.w === 'any') && (!e.who || e.who === 'team' ? hereNow().length > 0 : e.who === 'town' ? true : here(e.who)) && (!e.y || S.money + e.y >= 0));
   let pool = ok.filter(e => !used.has(e)); if (!pool.length) { ok.forEach(e => used.delete(e)); pool = ok; } if (!pool.length) return null;
-  const e = pick(pool), p = e.who === 'team' ? pick(teamOf(myCo())).p : e.who === 'town' ? pick(town) : e.who && town.find(x => x.name === e.who); used.add(e);
+  const e = pick(pool), p = e.who === 'team' ? pick(hereNow()).p : e.who === 'town' ? pick(town) : e.who && town.find(x => x.name === e.who); used.add(e);
   if (p) { const f = (S.friends[fkey(p)] || 0) + 1; if (![3, 6, 10].includes(f)) S.friends[fkey(p)] = f; }       // 節目のプレゼントは、会って話したときのお楽しみ
   const fx = []; if (e.m) { addMood(e.m); fx.push('気分' + (e.m > 0 ? '+' : '') + e.m); } if (e.s) { addSta(e.s); fx.push('体力' + (e.s > 0 ? '+' : '') + e.s); }
   if (e.e) fx.push('経験+' + addExp(e.e)); if (e.h) fx.push(gain(e.h, 5).split('。')[0]);

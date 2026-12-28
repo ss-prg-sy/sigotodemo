@@ -7,7 +7,7 @@ function newState() {
   return { day: 1, t: 7 * 60, money: 3000, sta: 80, mood: 70, exp: 0, town: 0, leave: 3, rain: false,
     worked: false, food: 0, items: [], visited: {}, talked: {}, friends: {}, log: [], earn: 0, spend: 0,
     company: MY_FIRST, work: null, delay: false, rides: 0, likes: [], phase: 'job', hunt: null, ng: [], homeDay: 0, visit: null, leaving: null, ot: null, rem: null, duty: null, solo: 0, weeks: 0,
-    role: 'dev', roleDay: 1, sk: {}, move: null, proj: null,
+    biz: null, did: [], role: 'dev', roleDay: 1, sk: {}, move: null, proj: null,
     home: 'apart', loan: null, car: null, carAt: 'home', owe: 0, drank: 0,
     cv: null, sal: 1, coDay: 1, hist: [], rec: { rel: 0, clean: 0, saved: 0 }, ch: { apps: {}, scouts: [], plan: null }, kept: 0, off: 0, elders: [], gone: [], lore: 0, gift: null, batonSaid: 0,
     // いまの主人公。世代交代のときは、ここを同僚や後輩（office.js の STAFF）に入れかえる。町・友だち・会社はそのまま残る

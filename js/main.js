@@ -9,7 +9,7 @@ function morning() {
   putMe(doorOf(homeB())); syncPeople(true); updateHud(); updateFoot();
 }
 function startGame(st) {
-  S = st; playing = true; dressHero(); homeSigns(); setScene('town'); morning(); save();
+  S = st; syncBiz(); playing = true; dressHero(); homeSigns(); setScene('town'); morning(); save();
   $('title').hidden = true; $('hud').hidden = false; $('foot').hidden = false;
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (S.gen > 1 && S.day === 1) return genIntro();
@@ -167,7 +167,7 @@ addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') || !playing ||
 addEventListener('keyup', e => keys.delete(e.key));
 $('btnView').onclick = () => { overview = !overview; lookout = false; fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); updateFoot(); };
 $('btnFast').onclick = () => { fast = !fast; updateFoot(); };
-$('btnNote').onclick = () => { me.path = []; wantPlace = null; if (hunting()) huntNote(); else careerNote(); };
+$('btnNote').onclick = () => { me.path = []; wantPlace = null; if (hunting()) huntNote(); else if (S.biz) bizHome(); else careerNote(); };
 $('btnEnter').onclick = () => { const b = nearDoor(); if (b) enterPlace(b); };
 $('btnCont').onclick = () => startGame(load() || newState());
 $('btnNew').onclick = () => {

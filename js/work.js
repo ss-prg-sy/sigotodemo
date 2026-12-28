@@ -134,7 +134,7 @@ const SLOTS = [{ name: '午前の仕事', end: 12 * 60 }, { name: '午後の仕�
 const slotEnd = i => i === 2 ? endAt() : SLOTS[i].end;
 function checkIn(remote) {
   if (S.work || S.worked || hunting()) return;
-  const late = S.t > startAt() && !(S.delay && S.t < startAt() + 60);
+  const late = !S.biz && S.t > startAt() && !(S.delay && S.t < startAt() + 60);
   S.work = { slot: S.t >= 12 * 60 ? 1 : 0, stars: [], late, task: null, opts: null, last: '', before: rankIdx(), inT: S.t, remote: remote === true };
   if (role().proj && !S.proj) S.proj = newProj();
   if (late) { addMood(-8); S.log.push('遅刻してしまった'); }
@@ -162,7 +162,7 @@ function chooseJob() {
   if (w.opts.includes('server')) w.checked = true;
   sheet(SLOTS[w.slot].name, (role().proj && S.proj ? '「' + S.proj.n + '」' + projText() + '\n' : '') + (onFire() ? 'メールが鳴りやまない。どれから片づける？' : 'メールを確認。どの仕事からやる？') + (tired() ? '\n（つかれていて、集中が続かない…）' : ''), w.opts.map(k => ({ label: jobName(k), note: far ? { bug: 'この席で', order: '画面を共有して', check: 'この席で', estimate: 'この席で' }[k] || 'オンラインで' : JOBS[k].note, on: () => {
     w.task = k; if (far || JOBS[k].at === 'desk') runJob(k); else { closeSheet(); toast(byId(JOBS[k].at).name + 'へ行こう'); }
-  } })).concat({ label: 'あとで決める', on: closeSheet }), remoteBody() || deskStage(null, 0));
+  } })).concat({ label: 'おまかせで終わらせる', note: 'この仕事だけ、できばえは「ほどほど」', on: () => autoWork(false) }, { label: 'あとで決める', on: closeSheet }), remoteBody() || deskStage(null, 0));
 }
 function jobDone(n, text) {
   const w = S.work; w.stars.push(n); S.sk[w.task] = sk(w.task) + n; addSta(-Math.round((onFire() ? 1.3 : 1) * (isRemote() ? 11 * (w.place === 'home' ? (hasBig('desk') ? 0.8 : 1) * (S.home === 'house' ? 0.9 : 1) : 1) : 14) * (0.7 + myCo().busy * 0.1))); addMood(n === 3 ? -3 : -7);
@@ -187,7 +187,7 @@ function endWork() {
 }
 function leaveWork(before) {
   const r = rankIdx();
-  if (r > before) {
+  if (r > before && !S.biz) {
     S.log.push(titleNow(r) + 'に昇進した！'); addMood(15);
     sheet('昇進しました！', '「これからもよろしくね」と部長。\n今日からあなたは ' + titleNow(r) + ' です。' + newHomes(yearPay(myCo(), S.role, S.sal, before)), [{ label: 'やった！', main: 1, on: closeSheet }], listBox([['年収', yearPay(myCo(), S.role, S.sal, before) + '万円 → ' + payNow() + '万円'], ['1日のきほん給', yen(dayPay(before)) + ' → ' + yen(dayPay(r))]]));
   } else closeSheet();

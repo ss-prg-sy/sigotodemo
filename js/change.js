@@ -10,7 +10,7 @@ const seatIn = (k, c) => !noSeat(k, c);
 // 応募できる職種：いまの職種、ひとつ上、開発
 function rolesFor(c) {
   const up = S.role === 'pl' && rankIdx() >= 3 ? 'pm' : ['dev', 'infra', 'qa'].includes(S.role) && rankIdx() >= 2 && sk('order') + sk('talk') >= 16 ? 'pl' : null;
-  return [...new Set([S.role, up, 'dev'])].filter(k => k && seatIn(k, c));
+  return [...new Set([S.role, up, didRole('pm') && 'pm', didRole('pl') && 'pl', 'dev'])].filter(k => k && seatIn(k, c));
 }
 // 上流の会社は、段取りや打合せの経験を見る。ほかの会社は、テストや運用の経験も見る
 const upperStars = () => ['order', 'talk', 'assign', 'estimate', 'steer', 'pitch'].reduce((a, k) => a + sk(k), 0);
@@ -53,7 +53,7 @@ function writeCV() {
 function cvBody() {
   const d = el('div'), r = S.rec, tops = topJobs().slice(0, 3).map(k => jobName(k).split('：')[0] + ' 星' + sk(k));
   d.append(starsBox(Math.floor(cvPt())), listBox([['職種', titleNow() + '（' + role().name.replace(/（.*/, '') + '）'], ['得意な仕事', tops[0] || 'これから'], ['リリース', r.rel + '件（炎上なし ' + r.clean + '件）'], ['おさめた炎上', r.saved + '回'], ['市場での評価', String(market())]]));
-  if (S.hist.length) d.append(el('p', 'say', 'これまで：' + S.hist.map(h => COMPANIES[h.c].name + '（' + Math.max(1, Math.round(h.d / 7)) + '週）').join(' → ')));
+  if (S.hist.length) d.append(el('p', 'say', 'これまで：' + S.hist.map(h => (h.n || COMPANIES[h.c].name) + '（' + Math.max(1, Math.round(h.d / 7)) + '週）').join(' → ')));
   return d;
 }
 
@@ -184,14 +184,14 @@ function haggle(c) {
 
 // ---- 退職のあいさつと、つぎの会社 ----
 function chQuit(c) {
-  const boss = S.company === MY_FIRST ? '部長' : '上司', keep = Math.min(SAL_MAX, Math.round((S.sal + 0.06) * 1000) / 1000), can = !S.kept && tenure() >= 28 && keep > S.sal;
+  const boss = S.company === MY_FIRST ? '部長' : '上司', keep = Math.min(SAL_MAX, Math.round((S.sal + 0.06) * 1000) / 1000), can = !S.biz && !S.kept && tenure() >= 28 && keep > S.sal;
   const go = () => { let d = S.day + 14; while ((d - 1) % 7) d++; const a = chOf(c); S.ch = { apps: {}, scouts: [], plan: { c: c.id, role: a.role, sal: a.sal, day: d, hand: 0 } }; S.move = null; S.log.push(c.name + 'への転職を決めた'); addMood(10); sheet('転職が決まりました', d + '日目の月曜から「' + c.name + '」です。\nそれまでの仕事は、だいじな引きつぎ。星をたくさん集めると、気持ちよく送り出してもらえます。', [{ label: 'わかった', main: 1, on: closeSheet }]); };
-  sheet('辞めることを伝える', boss + 'に時間をもらって、話をした。', [{ label: 'それでも辞めます', note: c.name + 'へ', main: 1, on: go }].concat(can ? { label: '残ることにする', note: '年収 ' + yearPay(myCo(), S.role, S.sal) + ' → ' + yearPay(myCo(), S.role, keep) + '万円\nほかの内定はことわる', on: () => sure('いまの会社に残る？', 'もらっている内定は、すべてことわります。', '残る', () => { S.sal = keep; S.kept = 1; S.ch = { apps: {}, scouts: [], plan: null }; S.log.push('いまの会社に残ることにした'); addMood(8); updateHud(); sheet('「ありがとう。これからも頼むよ」', '明日からも、この会社でがんばろう。', [{ label: 'はい！', main: 1, on: closeSheet }]); }) } : [], { label: 'もう少し考える', on: closeSheet }), el('p', 'say', can ? '「そうか…。じつは、君の給料を上げようと思っていたんだ。残ってくれないか」' : '「さびしくなるな。でも、応援するよ」'));
+  sheet('辞めることを伝える', S.biz ? '社員のみんなに集まってもらい、話をした。' : boss + 'に時間をもらって、話をした。', [{ label: 'それでも辞めます', note: c.name + 'へ', main: 1, on: go }].concat(can ? { label: '残ることにする', note: '年収 ' + yearPay(myCo(), S.role, S.sal) + ' → ' + yearPay(myCo(), S.role, keep) + '万円\nほかの内定はことわる', on: () => sure('いまの会社に残る？', 'もらっている内定は、すべてことわります。', '残る', () => { S.sal = keep; S.kept = 1; S.ch = { apps: {}, scouts: [], plan: null }; S.log.push('いまの会社に残ることにした'); addMood(8); updateHud(); sheet('「ありがとう。これからも頼むよ」', '明日からも、この会社でがんばろう。', [{ label: 'はい！', main: 1, on: closeSheet }]); }) } : [], { label: 'もう少し考える', on: closeSheet }), el('p', 'say', S.biz ? '社員たちが「あとは、まかせてください」と言ってくれた。\n会社は、社員に引きつぎます。' : can ? '「そうか…。じつは、君の給料を上げようと思っていたんだ。残ってくれないか」' : '「さびしくなるな。でも、応援するよ」'));
 }
 function applyChange() {
   const p = S.ch.plan; if (!p || S.day < p.day) return null;
   const old = myCo(), oldPay = yearPay(old, S.role, S.sal), was = role().name, good = p.hand >= 45, gift = Math.round(dayPay(rankIdx()) * Math.min(20, tenure() / 14) * (good ? 1.5 : 1) / 100) * 100, c = COMPANIES[p.c], friends = teamBond();
-  S.hist.push({ c: old.id, d: tenure(), role: S.role }); Object.assign(S, { company: c.id, role: p.role, roleDay: S.day, sal: p.sal, coDay: S.day, proj: null, move: null, ot: null, rem: null, solo: 0, kept: 0, leave: Math.max(S.leave, 3), carAt: 'home' }); S.ch = { apps: {}, scouts: [], plan: null };
+  S.hist.push({ c: old.id, n: old.name, d: tenure(), role: S.role }); Object.assign(S, { company: c.id, role: p.role, roleDay: S.day, sal: p.sal, coDay: S.day, proj: null, move: null, ot: null, rem: null, solo: 0, kept: 0, leave: Math.max(S.leave, 3), carAt: 'home' }); S.ch = { apps: {}, scouts: [], plan: null }; if (S.biz) { S.biz = null; syncBiz(); }
   earn(gift); addMood(good ? 25 : 12); if (S.cv) S.cv.role = p.role; S.log.push(c.name + 'に転職した');
   return () => sheet(c.name + ' 入社の日', (good ? '「引きつぎ、完ぺきだったよ。またいつでも顔を見せて」と、' + old.name + 'のみんなが送り出してくれた。' : '「元気でね」と、' + old.name + 'の人たちが手をふってくれた。') + (friends >= 5 ? '\n仲良しの同僚から、寄せ書きをもらった。' : '') + newHomes(oldPay), [{ label: 'いってきます', main: 1, on: closeSheet }], listBox([['退職金', '+' + yen(gift)], ['職種', was === role().name ? role().name : was + ' → ' + role().name], ['年収', oldPay + '万円 → ' + yearPay(c, S.role, S.sal) + '万円'], ['1日のきほん給', yen(dayPay(rankIdx()))], ['商流', FLOW[old.flow] + ' → ' + FLOW[c.flow]], ['勤務地', c.bld.name + ' ' + c.floor + '階'], ['始業', startText(c)], ['働き方', STYLE[c.style].name]]));
 }

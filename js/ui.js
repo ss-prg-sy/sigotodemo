@@ -38,8 +38,8 @@ function goBack() {
   card = p; $('sheet').className = p.cls; $('sheet').replaceChildren(...p.nodes); $('sheet').scrollTop = p.top; showExit();
 }
 // いつ開き直しても損も得もしない画面。TOP は道のはじまり（ここより上はない）
-const TOP = ['enterHome', 'enterBuilding', 'huntNote', 'careerNote', 'placeList'];
-const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'enterFurniture'];
+const TOP = ['enterHome', 'enterBuilding', 'huntNote', 'careerNote', 'placeList', 'bizHome'];
+const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'enterFurniture', 'foundHome', 'payTable'];
 function setMenus() {
   MENU.forEach(n => { const f = window[n]; window[n] = (...a) => {
     if (TOP.includes(n)) from = null;
@@ -95,7 +95,7 @@ function updateHud() {
   $('hMoney').textContent = S.money >= 1e6 ? Math.floor(S.money / 1e4).toLocaleString('ja-JP') + '万円' : yen(S.money);
   const r = rankIdx(), a = RANKS[r], b = RANKS[r + 1];
   $('hRank').textContent = hunting() ? '学生' : titleHud();
-  $('btnNote').textContent = hunting() ? '就活ノート' : 'キャリア';
+  $('btnNote').textContent = hunting() ? '就活ノート' : S.biz ? '経営' : 'キャリア';
   $('lExp').textContent = hunting() ? '実力' : '経験';
   $('bSta').style.width = S.sta + '%'; $('bMood').style.width = S.mood + '%';
   $('bExp').style.width = (hunting() ? power() : b ? (S.exp - a.exp) / (b.exp - a.exp) * 100 : 100) + '%';

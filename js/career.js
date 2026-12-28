@@ -75,7 +75,7 @@ function rounds(title, lead, n, sec, make, view) {
 // 割りふり：得意で、手があいている人に頼む
 const WORK_KINDS = [['画面づくり', '急ぎの画面の修正'], ['データ', '集計が合わない原因さがし'], ['サーバー', 'アクセスが増える日の準備'], ['文章', 'お客さま向けの説明書'], ['テスト', 'リリース前の総点検']];
 function makeAssign() {
-  const [need, other] = shuffle(WORK_KINDS), who = shuffle(staffNow().filter(s => ![3, 6, 7, 8, 10].includes(s.k))).map(s => s.p.name);
+  const [need, other] = shuffle(WORK_KINDS), who = shuffle(hereNow().filter(s => ![3, 6, 7, 8, 10].includes(s.k))).map(s => s.p.name);
   return { strict: 1, q: '「' + need[1] + '」を、だれに頼む？', a: [who[0] + '：' + need[0] + 'が得意・手があいている', who[1] + '：' + need[0] + 'が得意・仕事が山もり', who[2] + '：' + other[0] + 'が得意・手があいている'] };
 }
 // 見積もり：作業の量 ÷ 人数 ＋ 予備の日
@@ -98,7 +98,7 @@ function makeCheck() {
 Object.assign(JOBS, {
   assign: { name: '割りふり：だれに頼む？', note: 'ホワイトボードで', at: 'board', run: rounds('仕事の割りふり', '得意で、手があいている人をえらぼう。', 4, 14, makeAssign, assignStage) },
   estimate: { name: '見積もりづくり', note: '自分の席で', at: 'desk', run: rounds('見積もり', '作業 ÷ 人数 ＋ 予備の日 ＝ 約束する日数', 4, 16, makeEstimate, estimateStage) },
-  steer: { name: 'かじ取り会議', note: '会議室Aで', at: 'meet', run: quizJob('かじ取り会議', 'PMとPLの判断で、プロジェクトの行き先が変わる。', STEER_QS, 18, (q, o, how) => assignStage({ a: [] }, staffNow().slice(0, 3).map(s => s.p.name + '：'), how)) },
+  steer: { name: 'かじ取り会議', note: '会議室Aで', at: 'meet', run: quizJob('かじ取り会議', 'PMとPLの判断で、プロジェクトの行き先が変わる。', STEER_QS, 18, (q, o, how) => assignStage({ a: [] }, hereNow().slice(0, 3).map(s => s.p.name + '：'), how)) },
   pitch: { name: '提案：ぴったりを届ける', note: '会議室Aで', at: 'meet', run: quizJob('お客さまへの提案', '困りごとに、いちばん合う提案は？', PITCH_QS, 16, (q, o, how, first) => talkStage(how, first)) },
   price: { name: '値段の相談', note: '会議室Aで', at: 'meet', run: done => playRelease(done, { name: '値段の相談', steps: ['まとめ買いの割引', 'お届けの日', '最後の金額'], lead: 'おたがいにうれしい、緑のところで決めよう。', btn: 'これでどうでしょう！', pic: 'price' }) },
   pick: { name: '採用面接（面接官）', note: '会議室Aで', at: 'meet', run: rounds('採用面接', '募集の条件に、2つとも合う人は？', 3, 20, makePick, pickStage) },
@@ -115,6 +115,8 @@ function noSeat(k, co) {
   if (['hr', 'acc', 'sales'].includes(k) && c.people < 40) return '小さな会社なので、' + ROLES[k].name + 'は社長がひとりでやっている。';
   return '';
 }
+// 前にやったことのある職種（転職の前もふくむ）。記録のない古いセーブでは、その職種だけの仕事の星から見つける
+const didRole = k => S.did.includes(k) || S.hist.some(h => h.role === k) || k === 'pm' && sk('estimate') > 0 || k === 'pl' && (sk('assign') > 0 || S.did.includes('pm'));
 function roleCond(k) {
   const ez = ['big', 'consul'].includes(myCo().type) ? 0.8 : 1, star = (t, v, n) => { n = Math.ceil(n * ez); return [t + 'の星 ' + Math.min(v, n) + '/' + n, v >= n]; }, g = rankIdx();
   const rest = 14 - (S.day - (S.roleDay || 1)), list = {
@@ -124,8 +126,10 @@ function roleCond(k) {
     sales: [star('打合せ', sk('talk'), 12)], hr: [star('打合せ', sk('talk'), 8), ['同僚との仲良し度 合計' + Math.min(5, teamBond()) + '/5', teamBond() >= 5]],
     acc: [star('段取り', sk('order'), 8), star('バグさがし', sk('bug'), 6)],
   }[k];
-  return list.concat([[rest > 0 ? 'いまの仕事を2週間つづける（あと' + rest + '日）' : 'いまの仕事を2週間つづけた', rest <= 0]]);
+  if ((k === 'pl' || k === 'pm') && didRole(k)) return [[(k === 'pm' ? 'PM' : 'PL') + 'の経験がある', true]].concat(restCond(rest));       // 一度やった人は、ほかの職種からでも直接もどれる
+  return list.concat(restCond(rest));
 }
+const restCond = rest => [[rest > 0 ? 'いまの仕事を2週間つづける（あと' + rest + '日）' : 'いまの仕事を2週間つづけた', rest <= 0]];
 const moveBusy = () => S.move && (S.move.st === 'iv' || S.move.st === 'ok');
 const moveReady = () => !hunting() && !isHoliday() && S.move && S.move.st === 'iv' && S.day > S.move.day;
 const canAsk = k => !S.ch.plan && !moveBusy() && !noSeat(k) && roleCond(k).every(c => c[1]) && !(S.move && S.move.st === 'no' && S.day < S.move.day + 5);
@@ -135,10 +139,24 @@ function careerNote() {
   const c = myCo(), g = rankIdx(), up = RANKS[g + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['職種', role().name], ['肩書き', titleNow()], ['年収', yearPay(c, S.role, S.sal) + '万円（会社の平均 ' + c.pay + '万円）'], ['1日のきほん給', yen(dayPay(g))], ['つぎの等級まで', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
   if (role().proj && S.proj) rows.push(['プロジェクト', projText()]);
   if (S.move) rows.push(['異動願い', moveText()]);
-  const opts = Object.keys(ROLES).filter(k => k !== S.role).map(k => { const cond = roleCond(k); return { label: ROLES[k].name, note: noSeat(k) ? 'この会社にはない' : canAsk(k) ? '希望を出せる' : '条件 ' + cond.filter(x => x[1]).length + '/' + cond.length, main: canAsk(k), on: () => roleDetail(k) }; });
+  const opts = S.biz ? [{ label: '会社の経営', note: S.biz.name, main: 1, on: () => bizHome() }] : Object.keys(ROLES).filter(k => k !== S.role).map(k => { const cond = roleCond(k); return { label: ROLES[k].name, note: noSeat(k) ? 'この会社にはない' : canAsk(k) ? '希望を出せる' : '条件 ' + cond.filter(x => x[1]).length + '/' + cond.length, main: canAsk(k), on: () => roleDetail(k) }; });
   const got = chOpen().filter(x => chOf(x).st !== 'no').length + S.ch.scouts.length; opts.unshift({ label: '転職ノート', note: S.ch.plan ? COMPANIES[S.ch.plan.c].name + 'へ あと' + (S.ch.plan.day - S.day) + '日' : got ? '動きあり ' + got + '社' : S.cv ? '職務経歴書あり' : '職務経歴書・スカウト', main: !!(got || S.ch.plan), on: () => chNote() });
+  if (!S.biz) opts.push({ label: '起業する', note: bizCond().every(x => x[1]) ? '会社を作れる' : '条件 ' + bizCond().filter(x => x[1]).length + '/2', on: () => foundHome() });
+  opts.push({ label: '職種ごとの年収', note: 'くらべてみる', on: () => payTable() });
   opts.push({ label: 'バトンをわたす', note: batonOk() ? 'つぎの主人公へ' : '条件 ' + batonCond().filter(x => x[1]).length + '/2', on: batonHome });
-  sheet('キャリアノート', 'なりたい職種をタップすると、仕事の中身と条件が見られます。', opts.concat({ label: 'とじる', on: closeSheet }), listBox(rows));
+  sheet('キャリアノート', S.biz ? '社長として、自分の会社で働いています。' : 'なりたい職種をタップすると、仕事の中身と条件が見られます。', opts.concat({ label: 'とじる', on: closeSheet }), listBox(rows));
+}
+// 職種ごとの年収を、等級を切りかえてくらべる
+function payTable() {
+  const c = S.biz ? COMPANIES[S.biz.back.c] : myCo(), sal = S.biz ? S.biz.back.sal : S.sal, body = el('div'), chips = el('div', 'chips'), box = el('div', 'org');
+  const show = g => {
+    [...chips.children].forEach((b, i) => { b.className = i === g ? 'on' : ''; });
+    const rows = Object.keys(ROLES).map(k => [k, yearPay(c, k, sal, g)]).sort((a, b) => b[1] - a[1]), top = rows[0][1];
+    box.replaceChildren(...rows.map(([k, n]) => { const r = el('div', 'dept'), bar = el('i'), me2 = k === S.role, no = noSeat(k, c); bar.style.cssText = 'width:' + n / top * 100 + '%;background:' + (me2 ? '#d0743c' : no ? '#c3ccd6' : '#3f7fc0'); r.append(el('span', '', ROLES[k].name.replace(/（.*/, '') + '（' + ROLES[k].names[g] + '）' + (me2 ? ' ← いま' : no ? '※' : '')), el('b', '', n.toLocaleString('ja-JP') + '万円'), bar); return r; }));
+  };
+  RANKS.forEach((r, i) => { const b = el('button', '', (i + 1) + '等級' + (i === rankIdx() ? '（いま）' : '')); b.onclick = () => show(i); chips.append(b); });
+  body.append(chips, box, el('p', 'say', '等級は、経験がたまると上がります（' + RANKS.map((r, i) => i + 1 + '等級 ' + r.exp).join('・') + '）。\n営業は、できばえの手当の割合が大きく、星の数で収入が上下します。' + (Object.keys(ROLES).some(k => noSeat(k, c)) ? '\n※は、この会社にはない職種です。' : '')));
+  show(rankIdx()); sheet('職種ごとの年収', c.name + 'で働いた場合' + (sal > 1 ? '（交渉で上がったぶんもふくむ）' : '') + '。会社の平均は' + c.pay + '万円です。', [{ label: 'キャリアノートにもどる', main: 1, on: careerNote }], body);
 }
 function roleDetail(k) {
   const R = ROLES[k], g = rankIdx(), jobs = Object.keys(R.jobs || myCo().mix), no = noSeat(k), body = el('div'), pay = dayPayAt(myCo(), k, S.sal);
@@ -160,7 +178,7 @@ function moveInterview() {
 // 月曜の朝：異動の日
 function applyMove() {
   if (!S.move || S.move.st !== 'ok' || weekIdx() !== 0) return null;
-  const old = role().name, was = dayPay(rankIdx()); S.role = S.move.role; S.move = null; S.roleDay = S.day; S.proj = null; addMood(15); S.log.push(role().name + 'に異動した');
+  const old = role().name, was = dayPay(rankIdx()); if (!S.did.includes(S.role)) S.did.push(S.role); S.role = S.move.role; S.move = null; S.roleDay = S.day; S.proj = null; addMood(15); S.log.push(role().name + 'に異動した');
   return () => sheet('辞令がでました', '今日からあなたは「' + titleNow() + '」です。', [{ label: 'がんばります！', main: 1, on: closeSheet }], listBox([['職種', old + ' → ' + role().name], ['1日のきほん給', yen(was) + ' → ' + yen(dayPay(rankIdx()))]]));
 }
 
@@ -178,6 +196,7 @@ const onFire = () => !!(role().proj && S.proj && S.proj.fire);
 // 1日の終わりに進める。{ rows, text } を返す
 function projDay(sum) {
   if (S.ch.plan) S.ch.plan.hand += sum;
+  if (S.biz) return bizDay(sum);
   if (!role().proj) return { rows: [], text: '' };
   const p = S.proj || (S.proj = newProj()), avg = sum / SLOTS.length, rows = [['プロジェクト', projText()]]; let text = '';
   if (p.d <= 4) { p.miss += Math.max(0, 2.6 - avg) * (p.d <= 2 ? 1.5 : 1); if (avg < 1.8) text = '\n' + phaseOf(p.d) + 'で、何か見落とした気がする…。'; }

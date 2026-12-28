@@ -1,11 +1,12 @@
 // 場面の移動：電車、ビルの案内板、エレベーター
-const SIZE = { town: [TOWN_W, TOWN_H], city: [CITY_W, CITY_H], office: [OFFICE_W, OFFICE_H] };
-function setScene(id) { scene = id; [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
+const SIZE = { town: [TOWN_W, TOWN_H], city: [CITY_W, CITY_H], office: [24, 16] };
+OFFICE = FLOORS[2].at;
+function setScene(id) { scene = id; if (id === 'office') useFloor(); [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
 // 暗転してから場面を入れかえる
 function goScene(id, tile, then) {
   closeSheet(); sheetOpen = true; $('fade').classList.add('on');
   setTimeout(() => {
-    setScene(id); putMe(tile); syncPeople(true); snapCamera(); updateHud(); updateFoot();
+    setScene(id); putMe(id === 'office' ? doorOf(byId('elev')) : tile); syncPeople(true); snapCamera(); updateHud(); updateFoot();
     setTimeout(() => { sheetOpen = false; $('fade').classList.remove('on'); if (then) then(); }, 60);
   }, 230);
 }

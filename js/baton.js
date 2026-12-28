@@ -14,7 +14,7 @@ const ROLE_WORD = {
   pm: '火事は、小さいうちに言うこと。それだけだ。', sales: '売る前に聞く。最後まで、それだけだったな。', hr: '人の話は、最後まで聞くといいよ。', acc: '1円を笑わなかった人が、最後に笑うんだ。',
 };
 function elderPerson(e) {
-  const co = COMPANIES[e.co].name;
+  const co = e.coName || COMPANIES[e.co].name;
   return { key: 'elder' + e.gen, name: e.name, job: e.gen + '代目の主人公・元' + e.title, home: e.at, work: e.gen % 2 ? 'park' : 'cafe', fun: ['cafe', 'super', 'bakery'][e.gen % 3], c: e.c, hair: e.hair, elder: 1,
     lines: ['「' + co + '」では、ほんとうにいろいろあったなあ。', ROLE_WORD[e.role] || ROLE_WORD.dev, '毎日、町がちがって見える。いい時間だよ。', e.clean ? '炎上なしのリリースが' + e.clean + '回。ちょっとした自慢さ。' : '失敗の話なら、いくらでもできるよ。', '川ぞいの桜、見てくれた？'] };
 }
@@ -32,8 +32,8 @@ function batonHome() {
 const HEIR_ROLE = { 4: 'pl', 5: 'pm', 6: 'hr', 7: 'hr', 8: 'sales', 9: 'infra', 10: 'acc', 11: 'qa' }, HEIR_EXP = { 1: 30, 4: 450, 5: 950, 13: 500 };
 // 同僚は、いまの会社の人から。仲がいいほど、教わったことが多い
 function heirs() {
-  return staffNow().filter(s => s.k !== 3).map(s => {
-    const f = S.friends[fkey(s.p)] || 0, want = HEIR_ROLE[s.k] || 'dev', role = noSeat(want) ? 'dev' : want;
+  return hereNow().filter(s => s.k !== 3).map(s => {
+    const f = S.friends[fkey(s.p)] || 0, want = HEIR_ROLE[s.k] || 'dev', role = S.biz ? 'ceo' : noSeat(want) ? 'dev' : want;
     return { p: s.p, f, role, exp: (HEIR_EXP[s.k] == null ? 160 : HEIR_EXP[s.k]) + Math.min(150, f * 15) };
   }).sort((a, b) => b.f - a.f || a.exp - b.exp);
 }
@@ -47,7 +47,7 @@ function heirList(all) {
   sheet('つぎの主人公は、だれ？', '仲良しの人ほど、あなたから教わったことが多く、少し先からはじまります。', [row(st)].concat((all ? list : list.slice(0, 5)).map(row), all ? [] : { label: 'ほかの同僚も見る', note: 'あと' + (list.length - 5) + '人', on: () => heirList(true) }, { label: 'もどる', main: 1, on: batonHome }));
 }
 function heirDetail(h) {
-  const body = el('div'), c = myCo(); body.append(facePicture(h.p, S.hero), el('p', 'say', '「' + pick(h.p.lines).replace(/^「|」$/g, '') + '」'), listBox(h.hunt ? [['はじまり', '学生（就活28日）'], ['会社', 'これから自分でえらぶ']] : [['はじまり', c.name], ['職種', ROLES[h.role].name.replace(/（.*/, '')], ['肩書き', heirTitle(h)], ['受けついだ経験', String(h.exp)]]));
+  const body = el('div'), c = myCo(); body.append(facePicture(h.p, S.hero)); if (S.biz) body.append(el('p', 'gift', h.hunt ? '「' + S.biz.name + '」は社員にまかせて、就活からはじめます。' : '「' + S.biz.name + '」の2人目の社長として、会社をつぎます。')); body.append(el('p', 'say', '「' + pick(h.p.lines).replace(/^「|」$/g, '') + '」'), listBox(h.hunt ? [['はじまり', '学生（就活28日）'], ['会社', 'これから自分でえらぶ']] : [['はじまり', c.name], ['職種', ROLES[h.role].name.replace(/（.*/, '')], ['肩書き', heirTitle(h)], ['受けついだ経験', String(h.exp)]]));
   sheet(h.p.name, h.p.job + '　仲良し度 ' + h.f, [{ label: 'この人にわたす', main: 1, on: () => giftList(h) }, { label: 'ほかの人を見る', on: () => heirList(false) }], body);
 }
 const giftMoney = () => Math.min(500000, Math.floor(S.money * 0.3 / 1000) * 1000);
@@ -65,9 +65,9 @@ function batonSure(h, gift, label) {
 }
 function elderNow(h) {
   const at = S.home === 'apart' ? 'home' : homeNow().b;
-  return { gen: S.gen, name: heroName(), c: S.hero.c, hair: S.hero.hair, co: S.company, role: S.role, title: titleNow(), days: S.day, money: S.money, pay: yearPay(myCo(), S.role, S.sal), rel: S.rec.rel, clean: S.rec.clean, jobs: S.hist.length + 1, pals: Object.values(S.friends).filter(f => f >= 6).length, at, next: h.p.name };
+  return { gen: S.gen, name: heroName(), c: S.hero.c, hair: S.hero.hair, co: S.company, coName: myCo().name, role: S.role, title: titleNow(), days: S.day, money: S.money, pay: yearPay(myCo(), S.role, S.sal), rel: S.rec.rel, clean: S.rec.clean, jobs: S.hist.length + 1, pals: Object.values(S.friends).filter(f => f >= 6).length, at, next: h.p.name };
 }
-const recordRows = e => [['さいごの会社', COMPANIES[e.co].name], ['肩書き', e.title], ['働いた日数', e.days + '日'], ['年収', e.pay + '万円'], ['リリース', e.rel + '件（炎上なし ' + e.clean + '件）'], ['つとめた会社', e.jobs + '社'], ['親しい人', e.pals + '人']];
+const recordRows = e => [['さいごの会社', e.coName || COMPANIES[e.co].name], ['肩書き', e.title], ['働いた日数', e.days + '日'], ['年収', e.pay + '万円'], ['リリース', e.rel + '件（炎上なし ' + e.clean + '件）'], ['つとめた会社', e.jobs + '社'], ['親しい人', e.pals + '人']];
 function farewell(h, gift) {
   const e = elderNow(h), n = Math.max(0, MEMO.length - S.elders.length);
   sheet('おつかれさまでした', '「ありがとう」の声と、花束。\n帰り道、川ぞいに' + (n ? '記念の桜を1本植えた。' : 'ならぶ桜を、みんなで見上げた。'), [{ label: h.p.name + 'の毎日へ', main: 1, on: () => passBaton(h, gift, e) }], listBox(recordRows(e)));
@@ -76,7 +76,7 @@ function passBaton(h, gift, e) {
   const old = S, st = newState(), give = gift === 'home', friends = Object.assign({}, old.friends); delete friends[fkey(h.p)]; friends['elder' + old.gen] = Math.max(3, h.f);
   if (give) e.at = 'home';
   Object.assign(st, { gen: old.gen + 1, hero: { name: h.p.name, key: fkey(h.p), c: h.p.c, hair: h.p.hair }, town: old.town + 40, friends, elders: old.elders.concat(e), gone: old.gone.concat(fkey(h.p)), rides: Math.max(2, old.rides), company: old.company, money: 50000 });
-  if (h.hunt) Object.assign(st, { phase: 'hunt', hunt: newHunt(), company: MY_FIRST, money: 20000 }); else Object.assign(st, { exp: h.exp, role: h.role });
+  if (h.hunt) Object.assign(st, { phase: 'hunt', hunt: newHunt(), company: MY_FIRST, money: 20000 }); else { Object.assign(st, { exp: h.exp, role: h.role }); if (old.biz) st.biz = Object.assign({}, old.biz, { last: 0, day: 1, ad: -1, hired: null, cur: null, prev: null, say: [], sal: Math.min(old.biz.sal, 500), back: { c: MY_FIRST, role: 'dev', sal: 1 } }); }
   if (gift === 'note') { if (h.hunt) ['self', 'study', 'talk'].forEach(k => { st.hunt[k] += 10; }); else st.lore = LORE_DAYS; }
   if (give) Object.assign(st, { home: old.home, loan: old.loan, items: old.items.slice() });
   if (gift === 'car') Object.assign(st, { car: old.car, carAt: 'home' });

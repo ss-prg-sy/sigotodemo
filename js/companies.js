@@ -106,7 +106,7 @@ const startText = c => STYLE[c.style].flex ? '10:00までに' : clockText(c.star
 // 年収（万円）。会社の数字は「社員みんなの平均年収」。1年目はそれより低く、3つ目の等級で平均に並び、その上でこえる
 const RANK_OVER = [0, 0, 1, 1.25, 1.55];
 const rankPay = (c, g) => { const first = 285 + (c.pay - 420) * 0.4; return g === 0 ? first : g === 1 ? (first + c.pay) / 2 : c.pay * RANK_OVER[g]; };
-const yearPay = (c, k, sal, g) => Math.round(rankPay(c, g == null ? rankIdx() : g) * (ROLES[k] || ROLES.dev).pay * (sal || 1));
+const yearPay = (c, k, sal, g) => c.id === -1 ? S.biz ? S.biz.sal : 240 : Math.round(rankPay(c, g == null ? rankIdx() : g) * (ROLES[k] || ROLES.dev).pay * (sal || 1));
 const firstPay = c => yearPay(c, 'dev', 1, 0);
 // できばえ手当が、きほん給の何割か（星6つのとき）。営業と年俸制は大きい
 const skillPart = (c, k) => (ROLES[k] || ROLES.dev).rate || (c.wage === 'annual' ? 0.2 : 0.1);

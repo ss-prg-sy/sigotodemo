@@ -47,7 +47,7 @@ Object.assign(SHOPS, {
   ramen: { lead: 'カウンターだけの小さな店。', items: [
     { label: 'しょうゆラーメン', price: 880, note: '体力+16 気分+8', min: 25, once: 1, do: () => { addSta(16); addMood(8); S.log.push('ラーメンをすすった'); } }] },
   yakitori: { lead: 'ネクタイをゆるめた人たちで満席。', items: [
-    { label: '同僚と一杯', price: 3200, note: '気分+24 / 90分\n同僚と仲良くなる', min: 90, once: 1, do: () => { if (hunting()) { addMood(24); S.log.push('焼き鳥屋で友だちと語った'); return '友だちと語り合った。気分+24'; } const q = pick(staffNow()).p, s = q.name; addMood(24); S.drank = 1; S.friends[fkey(q)] = (S.friends[fkey(q)] || 0) + 1; S.log.push(s + 'と焼き鳥屋で語った'); return s + 'と語り合った。仲良し度+1'; } }] },
+    { label: '同僚と一杯', price: 3200, note: '気分+24 / 90分\n同僚と仲良くなる', min: 90, once: 1, do: () => { if (hunting()) { addMood(24); S.log.push('焼き鳥屋で友だちと語った'); return '友だちと語り合った。気分+24'; } if (!hereNow().length) { addMood(18); return 'ひとりで一杯。明日もがんばろう。気分+18'; } const q = pick(hereNow()).p, s = q.name; addMood(24); S.drank = 1; S.friends[fkey(q)] = (S.friends[fkey(q)] || 0) + 1; S.log.push(s + 'と焼き鳥屋で語った'); return s + 'と語り合った。仲良し度+1'; } }] },
   vend: { lead: 'ブーンと低い音がしている。', items: [
     { label: '缶コーヒー', price: 130, note: '体力+3', min: 2, once: 1, do: () => { addSta(3); } },
     { label: 'おしるこ', price: 130, note: '気分+4', min: 2, once: 1, do: () => { addMood(4); } }] },
@@ -141,6 +141,7 @@ function payPerks() {
 }
 // 朝になる：日づけを進めて、夜のあいだに届いた知らせを返す（1日ずつ進むときも、まとめてスキップするときも使う）
 function dawn() {
+  if (S.biz && !isHoliday() && S.biz.last !== S.day) bizDay(0);       // 社長が休んだ日も、会社は動く
   Object.assign(S, { day: S.day + 1, t: 7 * 60, worked: false, work: null, delay: false, visit: null, leaving: null, off: 0, drank: 0, visited: {}, talked: {}, log: [], earn: 0, spend: 0, rain: Math.random() < 0.22 });
   if (has('plant')) addMood(5);
   if (has('coffee')) addSta(8);
@@ -150,12 +151,12 @@ function dawn() {
   const moved = hunting() ? null : applyMove(), changed = hunting() ? null : applyChange(), news = chMorning();
   S.duty = changed && remoteDays() ? 'first' : newDuty();
   const perk = !hunting() && weekIdx() === 5 ? payPerks() : null;
-  return { mails, moved, changed, news, perk, baton: batonNews() };
+  return { mails, moved, changed, news, perk, biz: bizMorning(), baton: batonNews() };
 }
 function nextDay() {
-  const { mails, moved, changed, news, perk, baton } = dawn();
+  const { mails, moved, changed, news, perk, biz, baton } = dawn();
   save(); morning(); closeSheet();
-  const show = [changed, perk, moved, news.length ? () => chMails(news) : null, baton].filter(Boolean);
+  const show = [changed, perk, moved, news.length ? () => chMails(news) : null, biz, baton].filter(Boolean);
   if (show.length) { const first = show.shift(); waiting = show; return first(); }
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (mails && mails.length) return showMails(mails);

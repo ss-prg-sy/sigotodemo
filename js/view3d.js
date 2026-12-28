@@ -192,13 +192,13 @@ function drawWorld(now, dt, me, target, overview) {
   const gloom = rain ? 1 : 0, low = mix(mix([0.7, 0.87, 0.98], [0.72, 0.77, 0.83], gloom), [1, 0.78, 0.55], sky.dusk * 0.8), top = mix([0.07, 0.36, 0.86], [0.5, 0.57, 0.67], gloom);
   const bg = room ? [0.74, 0.84, 0.93] : low.map((c, i) => c * tint[i]), power = (rain ? 0.3 : 1) * (1 - sky.dark * 0.55);
   // 影の地図がおおう広さ。いま見ている場所のまわり
-  const far = overview || !playing, R = sc ? sc.R : room ? 16 : far ? 62 : 24, fwd = far ? 16 : 3, px = R / 1024, cx = Math.round((cam.x - Math.sin(cam.yaw) * fwd) / px) * px, cz = Math.round((cam.z - Math.cos(cam.yaw) * fwd) / px) * px, D = vh / 2 / (cam.s * TAN);
+  const far = overview || !playing, R = sc ? sc.R : room ? (overview ? Math.max(16, MAP_W * 0.62) : 16) : far ? 62 : 24, fwd = far ? 16 : 3, px = R / 1024, cx = Math.round((cam.x - Math.sin(cam.yaw) * fwd) / px) * px, cz = Math.round((cam.z - Math.cos(cam.yaw) * fwd) / px) * px, D = vh / 2 / (cam.s * TAN);
   gl.useProgram(prog); gl.uniformMatrix4fv(U.VP, false, view.m); gl.uniform3f(U.sun, sun[0] / L, sun[1] / L, sun[2] / L); gl.uniform3fv(U.tint, tint); gl.uniform3f(U.mul, 1, 1, 1); gl.uniform1f(U.dark, sky.dark); gl.uniform1f(U.time, now / 1000 % 3600); gl.uniform1f(U.gloom, gloom);
   gl.uniform4f(U.sh, shx, shz, cx, cz); gl.uniform1f(U.shR, R); gl.uniform3fv(U.eye, view.E); gl.uniform3fv(U.fogCol, bg); gl.uniform3fv(U.skyTop, top.map((c, i) => c * tint[i])); gl.uniform2f(U.fog, room ? 1e5 : D * 1.5, 330);
   gl.uniform3fv(U.amb, room ? [0.8, 0.8, 0.82] : rain ? [0.78, 0.8, 0.84] : [0.62, 0.67, 0.77]); gl.uniform3fv(U.sunc, (room ? [0.3, 0.29, 0.27] : [0.52, 0.48, 0.39]).map(c => c * power));
   gl.uniformMatrix3fv(U.ray, false, [...view.R.map(c => c * TAN * view.a), ...view.Up.map(c => c * TAN), ...view.F]);
   if (S && !sc) ME = LOOKS[outfit()];
-  const crowd = sc ? [] : npcs.filter(n => !n.inside).map(n => [n, n.p]); if (me) crowd.push([me, ME]);
+  const crowd = sc ? [] : npcs.filter(n => !n.inside && (!room || overview || Math.abs(n.x - cam.x) < 14 && Math.abs(n.y - cam.z) < 14)).map(n => [n, n.p]); if (me) crowd.push([me, ME]);
   crowd.forEach(([w]) => { let d = (w.face != null ? w.face : YAW[w.dir]) - w.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.yaw += d * (1 - Math.exp(-dt * 14)); });
   const k = clamp(24 / cam.s, 1, 1.35) * 1.12, tx = sc ? sc.train == null ? null : sc.train : room ? null : trainX(now), tm = tx == null ? null : place(scene === 'city' && !sc ? tx - 12 : tx, 0, scene === 'city' && !sc ? 30 : 0, 0, 1);
   const spot = sc ? sc.car : carSpot(), out = sc && outer.town || outerNow(), drawCars = () => {
