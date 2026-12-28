@@ -139,7 +139,8 @@ function payPerks() {
   S.log.push(rows.map(r => r[0]).join('と') + 'が入った'); if (rows.some(r => r[0] === 'ボーナス')) addMood(12);
   return () => sheet(rows.length > 1 || S.weeks % 8 === 0 ? 'ボーナスの日！' : '手当が入りました', c.name + 'から、口座にふりこみがありました。', [{ label: 'やった！', main: 1, on: closeSheet }], listBox(rows));
 }
-function nextDay() {
+// 朝になる：日づけを進めて、夜のあいだに届いた知らせを返す（1日ずつ進むときも、まとめてスキップするときも使う）
+function dawn() {
   Object.assign(S, { day: S.day + 1, t: 7 * 60, worked: false, work: null, delay: false, visit: null, leaving: null, off: 0, drank: 0, visited: {}, talked: {}, log: [], earn: 0, spend: 0, rain: Math.random() < 0.22 });
   if (has('plant')) addMood(5);
   if (has('coffee')) addSta(8);
@@ -149,7 +150,10 @@ function nextDay() {
   const moved = hunting() ? null : applyMove(), changed = hunting() ? null : applyChange(), news = chMorning();
   S.duty = changed && remoteDays() ? 'first' : newDuty();
   const perk = !hunting() && weekIdx() === 5 ? payPerks() : null;
-  const baton = batonNews();
+  return { mails, moved, changed, news, perk, baton: batonNews() };
+}
+function nextDay() {
+  const { mails, moved, changed, news, perk, baton } = dawn();
   save(); morning(); closeSheet();
   const show = [changed, perk, moved, news.length ? () => chMails(news) : null, baton].filter(Boolean);
   if (show.length) { const first = show.shift(); waiting = show; return first(); }

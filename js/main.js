@@ -49,8 +49,7 @@ function updateFoot() {
   $('btnEnter').hidden = !n; if (n) setText($('btnEnter'), n.verb || '店に入る');
   $('btnGo').hidden = !overview || lookout; $('btnFast').hidden = !overview; $('btnFast').classList.toggle('on', fast);
   setText($('btnView'), lookout ? '窓からはなれる' : overview ? '自分にもどる' : scene === 'office' ? '全体を見る' : '町の地図');
-  $('btnNote').hidden = overview;
-  const sk = !overview && !me.path.length && skipTarget(); $('btnSkip').hidden = !sk; if (sk) setText($('btnSkip'), sk);
+  $('btnNote').hidden = overview; $('btnTime').hidden = overview || !!me.path.length || !(canSkip() || skipTarget());
 }
 
 let spin = 0;           // ながめる画面で町を回した角度
@@ -168,7 +167,6 @@ addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') || !playing ||
 addEventListener('keyup', e => keys.delete(e.key));
 $('btnView').onclick = () => { overview = !overview; lookout = false; fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); updateFoot(); };
 $('btnFast').onclick = () => { fast = !fast; updateFoot(); };
-$('btnSkip').onclick = askSkip;
 $('btnNote').onclick = () => { me.path = []; wantPlace = null; if (hunting()) huntNote(); else careerNote(); };
 $('btnEnter').onclick = () => { const b = nearDoor(); if (b) enterPlace(b); };
 $('btnCont').onclick = () => startGame(load() || newState());
