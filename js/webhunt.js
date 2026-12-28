@@ -18,12 +18,10 @@ function webList(k) {
 function callView(c) {
   const cvs = document.createElement('canvas'); cvs.width = 720; cvs.height = 270; const g = cvs.getContext('2d'); g.scale(2, 2);
   g.fillStyle = '#2c3350'; g.fillRect(0, 0, 360, 135);
-  const boss = teamOf(c)[7].p;
-  [[boss, 8, CO_TYPES[c.type].c, '面接官'], [S.hero, 184, '#cbb893', 'あなた']].forEach(([p, x, bg, name]) => {
+  const boss = teamOf(c)[7].p, back = new Mesh(); back.box(-3, 0, -1.2, 3, 3, -1, [0.93, 0.95, 0.97]); back.box(-1, 0.5, -1, -0.5, 1.25, -0.8, [0.72, 0.56, 0.4]); [0.55, 0.78, 1].forEach((y, i) => back.box(-0.96, y, -0.82, -0.6 - i * 0.05, y + 0.15, -0.76, [[0.2, 0.42, 0.72], [0.85, 0.36, 0.2], [0.93, 0.72, 0.26]][i])); back.ball(0.85, 0.75, -0.8, 0.18, 0.35, 0.15, [0.36, 0.68, 0.2], 9, 6);
+  [[boss, 8, CO_TYPES[c.type].c, '面接官'], [S.hero, 184, '#cfe0f0', S.gen > 1 ? S.hero.name : 'あなた']].forEach(([p, x, bg, name]) => {
     g.save(); rr(g, x, 8, 168, 119, 8, bg); g.clip(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, 8, 168, 119);
-    const m = x + 84; rr(g, m - 38, 92, 76, 60, 24, p.c); g.fillStyle = p.hair; g.beginPath(); g.arc(m, 62, 30, 0, 7); g.fill();
-    g.fillStyle = '#f3cfae'; g.beginPath(); g.ellipse(m, 69, 23, 22, 0, 0, 7); g.fill(); g.fillStyle = '#33272a'; [-9, 9].forEach(d => { g.beginPath(); g.arc(m + d, 69, 2.6, 0, 7); g.fill(); });
-    g.strokeStyle = '#a5604c'; g.lineWidth = 2; g.beginPath(); g.arc(m, 76, 5, 0.3, 2.8); g.stroke();
+    g.drawImage(drawStill(document.createElement('canvas'), 504, 357, [{ o: back }].concat(bodyParts(p, 0, 0, 0, 0, 1.25)), { x: 0, y: 0.8, z: 0, yaw: 0, pitch: 0.04, dist: 2.3, tan: 0.25 }, { R: 4, bg: rgb(bg) }), x, 8, 168, 119);
     rr(g, x + 6, 108, 46, 15, 4, 'rgba(30,36,66,.75)'); g.fillStyle = '#fff'; g.font = '10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, x + 29, 116); g.restore();
   });
   return cvs;

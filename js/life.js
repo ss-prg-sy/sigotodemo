@@ -92,17 +92,6 @@ function carDetail(k, col) {
     sheet('納車です！', '家の前にとめておきました。\n車をタップするか、家の中から乗れます。', [{ label: 'やった！', main: 1, on: () => up ? showTownUp(up) : closeSheet() }], carPicture(k, S.car.col));
   } }, { label: 'ほかの車を見る', on: enterCarShop }], body);
 }
-function carPicture(k, col) {
-  const cvs = document.createElement('canvas'); cvs.width = 720; cvs.height = 260; const c = cvs.getContext('2d'); c.scale(2, 2);
-  c.fillStyle = '#dfe9ee'; c.fillRect(0, 0, 360, 130); c.fillStyle = '#b9bfc6'; c.fillRect(0, 96, 360, 34);
-  const L = { kei: 112, family: 160, sport: 170 }[k], H = { kei: 46, family: 40, sport: 24 }[k], x = 180 - L / 2, base = 100;
-  c.fillStyle = 'rgba(30,36,66,.2)'; c.beginPath(); c.ellipse(180, 108, L * 0.56, 7, 0, 0, 7); c.fill();
-  const body = { kei: 26, family: 26, sport: 22 }[k]; c.fillStyle = shade(col, 0.96); c.beginPath(); c.moveTo(x + L * 0.14, base - body); c.lineTo(x + L * (k === 'sport' ? 0.36 : 0.22), base - body - H); c.lineTo(x + L * (k === 'sport' ? 0.66 : 0.76), base - body - H); c.lineTo(x + L * 0.88, base - body); c.closePath(); c.fill();
-  c.fillStyle = '#4d6478'; c.beginPath(); c.moveTo(x + L * 0.2, base - body); c.lineTo(x + L * (k === 'sport' ? 0.38 : 0.26), base - body - H + 5); c.lineTo(x + L * (k === 'sport' ? 0.64 : 0.73), base - body - H + 5); c.lineTo(x + L * 0.82, base - body); c.closePath(); c.fill(); c.fillStyle = col; c.fillRect(x + L * 0.5 - 2, base - body - H + 3, 5, H);
-  rr(c, x, base - body, L, body + 2, 9, col); rr(c, x + L - 9, base - body + 6, 8, 7, 3, '#fff2c0'); rr(c, x + 1, base - body + 6, 6, 7, 3, '#c9402f');
-  [0.22, 0.78].forEach(p => { c.fillStyle = '#2b2d38'; c.beginPath(); c.arc(x + L * p, base + 1, 13, 0, 7); c.fill(); c.fillStyle = '#c9ced6'; c.beginPath(); c.arc(x + L * p, base + 1, 6, 0, 7); c.fill(); });
-  return cvs;
-}
 // とめてある場所（いまの場面に見えるときだけ）
 function carSpot() {
   if (!S.car) return null;
@@ -137,24 +126,9 @@ function goTrip(t, cost) {
     sheet(t.name + 'に行ってきた', t.text + (f ? '\n' + f.p.name + 'と仲良くなった（仲良し度+1）' : ''), [{ label: 'いい休日だ', main: 1, on: closeSheet }]);
   }, t);
 }
-// 運転席からのながめ
+// 走っている車を、うしろから見る
 function drive(title, text, min, then, trip) {
-  const cvs = document.createElement('canvas'); cvs.width = 880; cvs.height = 420; const c = cvs.getContext('2d'), t0 = performance.now(), night = skyTint(S.t).dark; let live = true;
-  const end = () => { if (!live) return; live = false; S.t = Math.min(S.t + min, 24 * 60 - 2); updateHud(); then(); };
-  const mix = (a, b) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * night)).join(',') + ')', sky = trip ? trip.sky : [168, 214, 235], far = trip ? trip.far : [150, 178, 196];
-  const paint = now => {
-    if (!live) return; const t = (now - t0) / 1000, hz = 84; c.setTransform(2.2, 0, 0, 2.2, 0, 0);
-    c.fillStyle = mix(sky, [30, 36, 78]); c.fillRect(0, 0, 400, 191); c.fillStyle = mix(far, [44, 50, 92]);
-    if (trip && trip.name === '海') c.fillRect(0, hz - 14, 400, 20); else for (let i = 0; i < 16; i++) { const h = 14 + rnd(i, 5) * 34; if (trip) { c.beginPath(); c.moveTo(i * 28 - 40, hz); c.lineTo(i * 28, hz - h * 1.3); c.lineTo(i * 28 + 40, hz); c.fill(); } else c.fillRect(i * 26 - 4, hz - h, 20, h); }
-    c.fillStyle = mix([150, 190, 110], [36, 56, 60]); c.fillRect(0, hz, 400, 110); c.fillStyle = mix([120, 124, 132], [52, 56, 78]); c.beginPath(); c.moveTo(190, hz); c.lineTo(210, hz); c.lineTo(430, 191); c.lineTo(-30, 191); c.fill();
-    c.fillStyle = '#f4f1e8'; for (let i = 0; i < 7; i++) { const z = ((i + t * 3.2) % 7) / 7, k = z * z, y = hz + k * 107, w = 1 + k * 11; c.fillRect(200 - w / 2, y, w, 2 + k * 16); }
-    for (let i = 0; i < 8; i++) { const z = ((i / 8 + t * 0.42) % 1), k = z * z, s = i % 2 ? 1 : -1, x = 200 + s * (22 + k * 330), y = hz + k * 107, r = 3 + k * 46; c.fillStyle = mix([112, 84, 60], [50, 44, 56]); c.fillRect(x - r * 0.1, y - r, r * 0.2, r); c.fillStyle = mix([88, 150, 84], [38, 66, 66]); c.beginPath(); c.arc(x, y - r * 1.4, r * 0.7, 0, 7); c.fill(); }
-    if (S.rain) { c.strokeStyle = 'rgba(230,240,255,.5)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i < 40; i++) { const x = rnd(i, 1) * 400, y = (rnd(i, 2) * 191 + t * 320) % 191; c.moveTo(x, y); c.lineTo(x - 3, y + 9); } c.stroke(); }
-    c.fillStyle = '#2f3444'; c.beginPath(); c.moveTo(0, 191); c.lineTo(0, 160); c.quadraticCurveTo(200, 138, 400, 160); c.lineTo(400, 191); c.fill(); c.fillStyle = S.car.col; c.fillRect(0, 0, 400, 7); c.fillRect(0, 0, 9, 170); c.fillRect(391, 0, 9, 170);
-    c.save(); c.translate(120, 182); c.rotate(Math.sin(t * 1.3) * 0.12); c.strokeStyle = '#171a26'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 36, 0, 7); c.moveTo(-34, 0); c.lineTo(34, 0); c.stroke(); c.restore();
-    if (t > 3.4) return end(); requestAnimationFrame(paint);
-  };
-  sheet(title, text, [{ label: '着くまで飛ばす', note: (min >= 120 ? min / 60 + '時間' : min + '分'), on: end }], cvs); updateHud(); requestAnimationFrame(paint);
+  travel(title, text, min >= 120 ? min / 60 + '時間' : min + '分', 3.8, carShot(trip), () => { S.t = Math.min(S.t + min, 24 * 60 - 2); updateHud(); then(); });
 }
 Object.assign(ACTS, { home: () => S.home === 'apart' ? enterHome() : visitHome('apart'), estate: enterEstate, carshop: enterCarShop });
 ['mansion', 'house', 'tower'].forEach(k => { ACTS[HOMES[k].b] = () => S.home === k ? enterHome() : visitHome(k); });

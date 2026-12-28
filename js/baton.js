@@ -46,13 +46,6 @@ function heirList(all) {
   const list = heirs(), st = studentHeir(), row = h => ({ label: h.p.name + '\n' + h.p.job, note: (h.hunt ? '就活からはじめる' : heirTitle(h) + 'からはじめる') + '\n仲良し度 ' + h.f, on: () => heirDetail(h) });
   sheet('つぎの主人公は、だれ？', '仲良しの人ほど、あなたから教わったことが多く、少し先からはじまります。', [row(st)].concat((all ? list : list.slice(0, 5)).map(row), all ? [] : { label: 'ほかの同僚も見る', note: 'あと' + (list.length - 5) + '人', on: () => heirList(true) }, { label: 'もどる', main: 1, on: batonHome }));
 }
-function facePicture(p, q) {
-  const cvs = document.createElement('canvas'); cvs.width = 720; cvs.height = 240; const c = cvs.getContext('2d'); c.scale(2, 2); c.fillStyle = '#cfe6ee'; c.fillRect(0, 0, 360, 120); c.fillStyle = '#a9d07c'; c.fillRect(0, 96, 360, 24);
-  for (let i = 0; i < 7; i++) { c.fillStyle = ['#f3b9c8', '#f7cbd6'][i % 2]; c.beginPath(); c.arc(20 + i * 54, 20 + rnd(i, 4) * 14, 20, 0, 7); c.fill(); }
-  const one = (w, m) => { rr(c, m - 24, 84, 48, 50, 16, w.c); c.fillStyle = w.hair; c.beginPath(); c.arc(m, 62, 23, 0, 7); c.fill(); c.fillStyle = '#f3cfae'; c.beginPath(); c.ellipse(m, 67, 18, 17, 0, 0, 7); c.fill(); c.fillStyle = '#33272a'; [-7, 7].forEach(d => { c.beginPath(); c.arc(m + d, 67, 2.1, 0, 7); c.fill(); }); c.strokeStyle = '#a5604c'; c.lineWidth = 1.7; c.beginPath(); c.arc(m, 72, 4, 0.3, 2.8); c.stroke(); };
-  if (!q) one(p, 180); else { one(q, 130); one(p, 230); rr(c, 164, 95, 32, 7, 3, '#c9502c'); }
-  return cvs;
-}
 function heirDetail(h) {
   const body = el('div'), c = myCo(); body.append(facePicture(h.p, S.hero), el('p', 'say', '「' + pick(h.p.lines).replace(/^「|」$/g, '') + '」'), listBox(h.hunt ? [['はじまり', '学生（就活28日）'], ['会社', 'これから自分でえらぶ']] : [['はじまり', c.name], ['職種', ROLES[h.role].name.replace(/（.*/, '')], ['肩書き', heirTitle(h)], ['受けついだ経験', String(h.exp)]]));
   sheet(h.p.name, h.p.job + '　仲良し度 ' + h.f, [{ label: 'この人にわたす', main: 1, on: () => giftList(h) }, { label: 'ほかの人を見る', on: () => heirList(false) }], body);

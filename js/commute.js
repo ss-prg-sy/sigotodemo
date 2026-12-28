@@ -1,6 +1,6 @@
 // 場面の移動：電車、ビルの案内板、エレベーター
 const SIZE = { town: [TOWN_W, TOWN_H], city: [CITY_W, CITY_H], office: [OFFICE_W, OFFICE_H] };
-function setScene(id) { scene = id; [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id === 'city') resetCars(); }
+function setScene(id) { scene = id; [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
 // 暗転してから場面を入れかえる
 function goScene(id, tile, then) {
   closeSheet(); sheetOpen = true; $('fade').classList.add('on');
@@ -21,29 +21,7 @@ function trainEvent(toCity) {
   return pick(['窓の外を、川がゆっくり流れていく。', 'となりの人の本の題名が気になる。', 'つり革につかまって、ぼんやり。', '車内アナウンスの声がいい声だ。']);
 }
 function rideTrain(toCity) {
-  const text = trainEvent(toCity), cvs = document.createElement('canvas'); cvs.width = 880; cvs.height = 420;
-  const c = cvs.getContext('2d'), t0 = performance.now(), night = skyTint(S.t).dark, crowd = /満員/.test(text) ? 7 : 3; let live = true;
-  const end = () => { if (!live) return; live = false; S.t += RIDE_MIN; S.rides++; goScene(toCity ? 'city' : 'town', doorOf(byId(toCity ? 'cstation' : 'station'))); };
-  const paint = now => {
-    if (!live) return;
-    const t = (now - t0) / 1000; c.setTransform(2.2, 0, 0, 2.2, 0, 0);
-    const mixc = (a, b) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * night)).join(',') + ')';
-    c.fillStyle = mixc([168, 214, 235], [30, 36, 78]); c.fillRect(0, 0, 400, 191);
-    [[18, 0.5, [150, 178, 196], [44, 50, 92]], [60, 0.8, [118, 158, 120], [34, 48, 70]], [150, 1.15, [214, 190, 160], [60, 56, 86]]].forEach(([v, k, d, n], q) => {
-      for (let i = -1; i < 14; i++) { const w = 38, n0 = Math.floor(t * v / w), x = i * w - (t * v) % w, h = (24 + rnd(i + n0, q + 1) * 46) * k; c.fillStyle = mixc(d, n); if (q === 1) { c.beginPath(); c.arc(x + 19, 150, h * 0.5, 0, 7); c.fill(); } else c.fillRect(x, 150 - h, w - 6, h + 10); if (q === 2) { c.fillStyle = night > 0.4 ? '#ffdc8a' : 'rgba(255,255,255,.55)'; for (let y = 156 - h; y < 140; y += 12) { c.fillRect(x + 6, y, 7, 6); c.fillRect(x + 19, y, 7, 6); } } }
-    });
-    c.fillStyle = mixc([150, 190, 110], [36, 56, 60]); c.fillRect(0, 146, 400, 45);
-    // 車内
-    const y = Math.sin(t * 9) * 0.7; c.save(); c.translate(0, y); c.fillStyle = '#e9e4d8';
-    c.fillRect(-5, -5, 410, 25); c.fillRect(-5, 128, 410, 70); [-5, 128, 262, 395].forEach(x => c.fillRect(x, 0, 15, 190)); c.fillStyle = '#4f8f7a'; c.fillRect(-5, 152, 410, 40); c.fillStyle = '#437c69'; c.fillRect(-5, 150, 410, 4);
-    c.strokeStyle = '#aab2ba'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 16); c.lineTo(400, 16); c.stroke();
-    for (let i = 0; i < 9; i++) { const a = Math.sin(t * 2.4 + i * 0.4) * 0.14; c.save(); c.translate(28 + i * 44, 16); c.rotate(a); c.fillStyle = '#d8c7a0'; c.fillRect(-1.5, 0, 3, 17); c.strokeStyle = '#f7f4ea'; c.lineWidth = 3.4; c.beginPath(); c.arc(0, 23, 6.5, 0, 7); c.stroke(); c.restore(); }
-    for (let i = 0; i < crowd; i++) { const x = (i + 0.5) * 400 / crowd + rnd(i, 3) * 14, mine = i === Math.floor(crowd / 2), up = Math.sin(t * 9 + i) * 0.6; rr(c, x - 21, 132 + up, 42, 70, 14, mine ? S.hero.c : CROWD_LOOKS[i].c); c.fillStyle = mine ? S.hero.hair : CROWD_LOOKS[i].hair; c.beginPath(); c.arc(x, 116 + up, 19, 0, 7); c.fill(); }
-    c.restore();
-    if (t > 3.6) return end();
-    requestAnimationFrame(paint);
-  };
-  sheet(toCity ? 'オフィス街ゆき' : 'みなと駅ゆき', text, [{ label: '着くまで飛ばす', note: RIDE_MIN + '分', on: end }], cvs); updateHud(); requestAnimationFrame(paint);
+  travel(toCity ? 'オフィス街ゆき' : 'みなと駅ゆき', trainEvent(toCity), RIDE_MIN + '分', 3.8, trainShot(toCity), () => { S.t += RIDE_MIN; S.rides++; goScene(toCity ? 'city' : 'town', doorOf(byId(toCity ? 'cstation' : 'station'))); });
 }
 const rideOption = () => ({ label: scene === 'town' ? '電車に乗る（オフィス街へ）' : '電車に乗る（家のある町へ）', note: '定期券 / ' + RIDE_MIN + '分', main: 1, on: () => rideTrain(scene === 'town') });
 function enterCityStation() { sheet('オフィス街駅', 'たくさんの人が、改札を行きかっている。', [rideOption(), { label: 'もどる', on: closeSheet }]); }

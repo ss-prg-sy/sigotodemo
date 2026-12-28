@@ -13,34 +13,74 @@ function resize() {
   cv.width = vw * dpr; cv.height = vh * dpr; fx.width = vw * dpr; fx.height = vh * dpr;
 }
 
+// pass 0 = ふつう / 1 = 影の地図をつくる / 2 = 空
+// 影の地図：太陽の向きに地面へ「ずらして」ためておき、あとで「自分より上に何かあるか」を調べる
 const VS = `#version 300 es
 in vec3 p; in vec3 n; in vec3 c; in vec2 t;
-uniform mat4 VP, M; uniform vec3 shadow; uniform vec3 sun;
-out vec3 col; out vec2 uv;
+uniform mat4 VP, M; uniform int pass; uniform vec4 sh; uniform float shR;
+out vec3 col, wp, nn; out vec2 uv;
 void main(){
-  vec4 w = M * vec4(p, 1.0);
-  if (shadow.z > 0.5) { float h = max(w.y, 0.0); w.x += h * shadow.x; w.z += h * shadow.y; w.y = 0.02; }
-  col = c * (0.8 + 0.34 * max(dot(normalize(mat3(M) * n), sun), 0.0));
-  uv = t; gl_Position = VP * w;
+  vec4 w = M * vec4(p, 1.0); wp = w.xyz; col = c; uv = t; nn = mat3(M) * n;
+  if (pass == 1) gl_Position = vec4((w.xz + w.y * sh.xy - sh.zw) / shR, 1.0 - (w.y + 4.0) / 25.0, 1.0);
+  else if (pass == 2) gl_Position = vec4(p.xy, 0.9999, 1.0);
+  else gl_Position = VP * w;
 }`;
 const FS = `#version 300 es
-precision highp float;
-in vec3 col; in vec2 uv; uniform sampler2D tex, lit; uniform vec3 tint, mul; uniform float dark; uniform int mode; uniform vec4 flatCol;
+precision highp float; precision highp int; precision highp sampler2DShadow;
+in vec3 col, wp, nn; in vec2 uv; uniform sampler2D tex, lit; uniform sampler2DShadow smap; uniform vec3 tint, mul, sun, amb, sunc, eye, fogCol, skyTop; uniform vec2 fog; uniform float dark, time, shR, gloom; uniform vec4 sh; uniform int mode, pass; uniform vec4 flatCol; uniform mat3 ray; uniform vec4 hole; uniform vec2 who;
 out vec4 o;
+float hash(vec2 q){ q = fract(q * vec2(123.34, 456.21)); q += dot(q, q + 45.32); return fract(q.x * q.y); }
+float noise(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 q){ return noise(q) * 0.5 + noise(q * 2.1 + 7.0) * 0.27 + noise(q * 4.3 + 3.0) * 0.15 + noise(q * 8.7) * 0.08; }
+float shade(vec3 n){
+  float px = shR / 1024.0; vec3 q = wp + n * (px * 1.6 + 0.02); vec2 s = (q.xz + q.y * sh.xy - sh.zw) / shR * 0.5 + 0.5; float z = 1.0 - (q.y + 4.0) / 50.0 - 0.0006;
+  if (s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0) return 1.0;
+  float d = 0.0004; return (texture(smap, vec3(s + vec2(d, d * 0.4), z)) + texture(smap, vec3(s + vec2(-d * 0.4, d), z)) + texture(smap, vec3(s + vec2(-d, -d * 0.4), z)) + texture(smap, vec3(s + vec2(d * 0.4, -d), z))) * 0.25;
+}
 void main(){
+  if (pass == 1) { o = vec4(1.0); return; }
   if (mode == 2) { o = flatCol; return; }
-  vec3 b = col * mul * texture(tex, uv).rgb; vec4 L = texture(lit, uv);
-  if (mode == 1) o = vec4(b * (tint + L.rgb * dark), 1.0);
-  else o = vec4(b * tint * (1.0 - L.a * dark) + L.rgb * dark, 1.0);
+  if (mode == 3) {
+    vec3 d = normalize(ray * vec3(wp.xy, 1.0)); float e = max(d.y, 0.0), a = abs(atan(d.x * 0.3 + d.z * 0.954, d.x * 0.954 - d.z * 0.3)); vec3 c = mix(fogCol, skyTop, smoothstep(0.0, 0.24, e));
+float g = 0.0, s = 0.0;       // もくもくした雲を、空の向きごとに置く
+    for (int k = 0; k < 2; k++) {
+      float fk = float(k), q = a * (3.4 + fk * 2.3) + time * 0.0015 + fk * 5.3, id = floor(q), x = (fract(q) - 0.5) / (3.4 + fk * 2.3), r1 = hash(vec2(id, 3.0 + fk)), r2 = hash(vec2(id, 9.0 + fk));
+      vec2 p = vec2(x + (r2 - 0.5) * 0.05, e - 0.035 - r1 * 0.13); float w = 0.05 + r2 * 0.05 - fk * 0.015, hh = p.y > 0.0 ? w * 0.42 : w * 0.16;
+      float m = length(vec2(p.x / w, p.y / hh)) - (fbm(vec2(a * 42.0, e * 60.0) + id) - 0.46) * 1.5, c1 = smoothstep(1.0, 0.86, m); if (c1 > g) { g = c1; s = smoothstep(0.35, -0.5, p.y / hh + (fbm(vec2(a * 42.0, e * 60.0) + id) - 0.5)); }
+    }
+    o = vec4(mix(c, mix(vec3(1.0), vec3(0.78, 0.87, 0.96), s) * tint, g * (1.0 - gloom * 0.6) * (1.0 - dark * 0.7)), 1.0); return;
+  }
+  // 手前の建物で自分が隠れるときは、そこだけ網目にすかす
+  if (hole.z > 0.0 && wp.y > 0.35 && dot(wp.xz - who, normalize(eye.xz - who)) > 0.45) { float r = distance(gl_FragCoord.xy, hole.xy) / hole.z; if (r < 1.0 && hash(floor(gl_FragCoord.xy / 2.0)) > smoothstep(0.55, 1.0, r)) discard; }
+  vec3 n = normalize(nn); float dist = distance(wp, eye), vis = shade(n); vec3 L3 = amb * (0.9 + 0.1 * n.y) + sunc * max(dot(n, sun), 0.0) * vis, c;
+  if (mode == 4) {
+    vec2 q = wp.xz; float w1 = fbm(q * vec2(0.55, 1.1) + vec2(time * 0.12, time * 0.05)), w2 = noise(q * vec2(2.2, 5.0) + vec2(-time * 0.5, time * 0.25)), k = exp(-dist * 0.012);
+    c = mix(vec3(0.03, 0.22, 0.50), vec3(0.07, 0.42, 0.70), w1) + vec3(0.10, 0.15, 0.16) * smoothstep(0.62, 0.85, w2 * 0.7 + w1 * 0.4) * k; c += vec3(0.75, 0.85, 0.9) * smoothstep(0.90, 0.97, w2 * 0.75 + w1 * 0.45) * k;
+    c = c * L3 * tint;
+  } else {
+    vec3 b = col * mul * texture(tex, uv).rgb; vec4 L = texture(lit, uv);
+    if (mode == 1) c = b * (L3 * tint + L.rgb * dark); else c = b * L3 * tint * (1.0 - L.a * dark) + L.rgb * dark;
+  }
+  float h = 1.0 - exp(-max(dist - fog.x, 0.0) / fog.y); o = vec4(mix(c, fogCol, h), 1.0);
 }`;
-let prog, U, town, flatM, ground, train, car, legs, umbrella, myCars = {}, texWall, texWallLit, texGround, texGroundLit, people = new Map();
+let prog, U, town, flatM, ground, train, car, bus, legs, umbrella, myCars = {}, texWall, texWallLit, texGround, texGroundLit, outer, texOut, texOutLit, water, skyQ, smapT, smapF, people = new Map();
 
 function makeProgram() {
   const add = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(prog, s); };
   prog = gl.createProgram(); add(gl.VERTEX_SHADER, VS); add(gl.FRAGMENT_SHADER, FS);
-  ['p', 'n', 'c', 't'].forEach((k, i) => gl.bindAttribLocation(prog, i, k)); gl.linkProgram(prog); gl.useProgram(prog);
-  U = {}; ['VP', 'M', 'shadow', 'sun', 'tex', 'lit', 'tint', 'mul', 'dark', 'mode', 'flatCol'].forEach(k => { U[k] = gl.getUniformLocation(prog, k); });
-  gl.uniform1i(U.tex, 0); gl.uniform1i(U.lit, 1);
+  ['p', 'n', 'c', 't'].forEach((k, i) => gl.bindAttribLocation(prog, i, k)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(prog)); gl.useProgram(prog);
+  U = {}; ['VP', 'M', 'pass', 'sh', 'shR', 'smap', 'amb', 'sunc', 'eye', 'fog', 'fogCol', 'skyTop', 'time', 'gloom', 'ray', 'hole', 'who', 'sun', 'tex', 'lit', 'tint', 'mul', 'dark', 'mode', 'flatCol'].forEach(k => { U[k] = gl.getUniformLocation(prog, k); });
+  gl.uniform1i(U.tex, 0); gl.uniform1i(U.lit, 1); gl.uniform1i(U.smap, 2);
+  smapT = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, smapT); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 2048, 2048);
+  [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b));
+  smapF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, smapF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, smapT, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0);
+  const q = new Mesh(); q.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 0], [1, 1, 1]); skyQ = upload(q); outer = {};
+}
+// まわりの景色は、場面ごとに1回だけ作って使いまわす
+function outerNow() {
+  if (scene === 'office') return null; if (outer[scene]) return outer[scene];
+  const at = makeAtlas(outerCells(), 58, 1024); if (!texOut) { texOut = texture(at.color); texOutLit = texture(at.light); }
+  const o = makeOuterMesh(at.uv, scene === 'city'); return outer[scene] = { m: upload(o.m), f: upload(o.f), w: o.w.d.length ? upload(o.w) : null };
 }
 function upload(m) {
   const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -68,18 +108,18 @@ function buildArt() {
   drop(town); drop(flatM); drop(ground); town = upload(tm.m); flatM = upload(tm.f);
   const m = new Mesh(), q = (x0, z0, x1, z1) => { const u = (x, z) => [x / MAP_W, z / MAP_H]; m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], [0, 1, 0], ONE, [u(x0, z1), u(x1, z1), u(x1, z0), u(x0, z0)]); };
   if (scene === 'town') { q(0, 0, MAP_W, RIVER[0]); q(0, RIVER[1], MAP_W, MAP_H); q(6, RIVER[0], 8, RIVER[1]); q(22, RIVER[0], 24, RIVER[1]); } else q(0, 0, MAP_W, MAP_H);
-  ground = upload(m);
-  if (!legs) { train = upload(makeTrainMesh()); car = upload(makeCarMesh()); legs = upload(makeLegMesh()); umbrella = upload(makeUmbrellaMesh()); }
+  ground = upload(m); outerNow();
+  if (!legs) { train = upload(makeTrainMesh()); car = upload(makeCarMesh()); bus = upload(makeBusMesh()); legs = upload(makeLegMesh()); umbrella = upload(makeUmbrellaMesh()); }
 }
 // スマホで別アプリに行ったあとなどに絵が消えたら、作りなおす
 cv.addEventListener('webglcontextlost', e => e.preventDefault());
-cv.addEventListener('webglcontextrestored', () => { prog = town = flatM = ground = legs = texWall = texWallLit = texGround = texGroundLit = null; people = new Map(); myCars = {}; buildArt(); });
+cv.addEventListener('webglcontextrestored', () => { prog = town = flatM = ground = legs = texOut = texOutLit = texWall = texWallLit = texGround = texGroundLit = null; people = new Map(); myCars = {}; buildArt(); });
 
 // ---- カメラの計算 ----
 function setCamera() {
   const d = vh / 2 / (cam.s * TAN), sp = Math.sin(cam.pitch), cp = Math.cos(cam.pitch), sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
-  const R = [cy, 0, -sy], F = [-sy * cp, -sp, -cy * cp], Up = [-sy * sp, cp, -cy * sp], E = [cam.x - F[0] * d, -F[1] * d, cam.z - F[2] * d];
-  const a = vw / vh, n = d * 0.25, f = d * 4 + 60, dot = v => -(v[0] * E[0] + v[1] * E[1] + v[2] * E[2]);
+  const R = [cy, 0, -sy], F = [-sy * cp, -sp, -cy * cp], Up = [-sy * sp, cp, -cy * sp], E = [cam.x - F[0] * d, (cam.y || 0) - F[1] * d, cam.z - F[2] * d];
+  const a = vw / vh, n = d * 0.18, f = d * 4 + 620, dot = v => -(v[0] * E[0] + v[1] * E[1] + v[2] * E[2]);
   const px = 1 / (TAN * a), py = 1 / TAN, A = (f + n) / (n - f), B = 2 * f * n / (n - f), dF = dot(F);
   const m = new Float32Array(16);
   for (let i = 0; i < 3; i++) { m[i * 4] = R[i] * px; m[i * 4 + 1] = Up[i] * py; m[i * 4 + 2] = -F[i] * A; m[i * 4 + 3] = F[i]; }
@@ -139,33 +179,46 @@ function trainX(now) {
 }
 
 function drawWorld(now, dt, me, target, overview) {
+  // sc = 移動の場面。カメラと、走る電車や車だけを入れかえる
+  const sc = shot && shot(now), keep = [Object.assign({}, cam), TAN]; if (sc) { me = null; target = null; TAN = tanOf(48) * Math.min(1, Math.sqrt(0.85 / (vw / vh))); Object.assign(cam, sc.see, { s: vh / 2 / (sc.see.dist * TAN * (vw < vh ? 1 : 1)) }); }
   setCamera();
-  const room = scene === 'office', rain = S.rain && !room;
+  const room = scene === 'office' && !sc, here = !sc || scene === 'town', rain = S.rain && !room;
   const sky = skyTint(S.t), h = S.t / 60, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   let tint = rain ? [0.8, 0.85, 0.94] : [1, 1, 1];
   tint = mix(tint, [1.1, 0.8, 0.63], sky.dusk * 0.85); tint = mix(tint, [0.3, 0.36, 0.66], sky.dark);
   if (room) tint = [1, 1, 1];             // 会社の中は、いつも明るい
   // 太陽の向き。朝は東から、夕方は西から。影の長さと向きもこれで決まる
-  const sx = room ? 0.12 : clamp((h - 12.3) / 6, -1, 1), len = 0.35 + Math.abs(sx) * 0.85, shx = sky.dark > 0.95 ? 0.35 : Math.sign(sx || 1) * len * Math.min(1, Math.abs(sx) * 1.6 + 0.15), shz = room ? -0.12 : -0.38;
-  const sun = [-shx, 1.05, 0.62], L = Math.hypot(...sun);
-  gl.viewport(0, 0, cv.width, cv.height); const bg = room ? [0.2, 0.24, 0.34] : scene === 'city' ? [0.72, 0.72, 0.7] : [0.5, 0.68, 0.38]; gl.clearColor(bg[0] * tint[0], bg[1] * tint[1], bg[2] * tint[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
-  gl.uniformMatrix4fv(U.VP, false, view.m); gl.uniform3f(U.sun, sun[0] / L, sun[1] / L, sun[2] / L); gl.uniform3fv(U.tint, tint); gl.uniform3f(U.mul, 1, 1, 1); gl.uniform1f(U.dark, sky.dark); gl.uniform3f(U.shadow, 0, 0, 0);
-  const crowd = npcs.filter(n => !n.inside).map(n => [n, n.p]); if (me) crowd.push([me, ME]);
+  const sx = room ? 0.12 : clamp((h - 10.4) / 6.5, -1, 1), shx = sky.dark > 0.95 ? 0.5 : sx * 1.05, shz = room ? -0.12 : -0.55, sun = [-shx, 1.05, -shz + 0.1], L = Math.hypot(...sun);
+  const gloom = rain ? 1 : 0, low = mix(mix([0.7, 0.87, 0.98], [0.72, 0.77, 0.83], gloom), [1, 0.78, 0.55], sky.dusk * 0.8), top = mix([0.07, 0.36, 0.86], [0.5, 0.57, 0.67], gloom);
+  const bg = room ? [0.74, 0.84, 0.93] : low.map((c, i) => c * tint[i]), power = (rain ? 0.3 : 1) * (1 - sky.dark * 0.55);
+  // 影の地図がおおう広さ。いま見ている場所のまわり
+  const far = overview || !playing, R = sc ? sc.R : room ? 16 : far ? 62 : 24, fwd = far ? 16 : 3, px = R / 1024, cx = Math.round((cam.x - Math.sin(cam.yaw) * fwd) / px) * px, cz = Math.round((cam.z - Math.cos(cam.yaw) * fwd) / px) * px, D = vh / 2 / (cam.s * TAN);
+  gl.useProgram(prog); gl.uniformMatrix4fv(U.VP, false, view.m); gl.uniform3f(U.sun, sun[0] / L, sun[1] / L, sun[2] / L); gl.uniform3fv(U.tint, tint); gl.uniform3f(U.mul, 1, 1, 1); gl.uniform1f(U.dark, sky.dark); gl.uniform1f(U.time, now / 1000 % 3600); gl.uniform1f(U.gloom, gloom);
+  gl.uniform4f(U.sh, shx, shz, cx, cz); gl.uniform1f(U.shR, R); gl.uniform3fv(U.eye, view.E); gl.uniform3fv(U.fogCol, bg); gl.uniform3fv(U.skyTop, top.map((c, i) => c * tint[i])); gl.uniform2f(U.fog, room ? 1e5 : D * 1.5, 330);
+  gl.uniform3fv(U.amb, room ? [0.8, 0.8, 0.82] : rain ? [0.78, 0.8, 0.84] : [0.62, 0.67, 0.77]); gl.uniform3fv(U.sunc, (room ? [0.3, 0.29, 0.27] : [0.52, 0.48, 0.39]).map(c => c * power));
+  gl.uniformMatrix3fv(U.ray, false, [...view.R.map(c => c * TAN * view.a), ...view.Up.map(c => c * TAN), ...view.F]);
+  const crowd = sc ? [] : npcs.filter(n => !n.inside).map(n => [n, n.p]); if (me) crowd.push([me, ME]);
   crowd.forEach(([w]) => { let d = YAW[w.dir] - w.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.yaw += d * (1 - Math.exp(-dt * 14)); });
-  const k = clamp(24 / cam.s, 1, 1.7) * 1.12, tx = room ? null : trainX(now), tm = tx == null ? null : place(scene === 'city' ? tx - 12 : tx, 0, scene === 'city' ? 30 : 0, 0, 1);
-  const spot = carSpot(), drawCars = () => {
+  const k = clamp(24 / cam.s, 1, 1.35) * 1.12, tx = sc ? sc.train == null ? null : sc.train : room ? null : trainX(now), tm = tx == null ? null : place(scene === 'city' && !sc ? tx - 12 : tx, 0, scene === 'city' && !sc ? 30 : 0, 0, 1);
+  const spot = sc ? sc.car : carSpot(), out = sc && outer.town || outerNow(), drawCars = () => {
     if (spot) { const kind = S.car.kind; if (!myCars[kind]) myCars[kind] = upload(makeCarMesh(kind)); gl.uniform3fv(U.mul, rgb(S.car.col)); draw(myCars[kind], place(spot[0], 0, spot[1], spot[2], 1.12)); gl.uniform3f(U.mul, 1, 1, 1); }
-    if (scene !== 'city') return; cars.forEach(c => { gl.uniform3fv(U.mul, c.col); draw(car, place(c.x, 0, c.z, c.dir > 0 ? 0 : Math.PI, 1.12)); }); gl.uniform3f(U.mul, 1, 1, 1); };
+    if (room || sc) return; cars.forEach(c => { gl.uniform3fv(U.mul, c.col); draw(c.bus ? bus : car, place(c.x, 0, c.z, (c.ns ? -Math.PI / 2 : 0) + (c.dir > 0 ? 0 : Math.PI), 1.12)); }); gl.uniform3f(U.mul, 1, 1, 1); };
 
-  bind(texWall, texWallLit); gl.uniform1i(U.mode, 0); draw(flatM);
-  bind(texGround, texGroundLit); gl.uniform1i(U.mode, 1); draw(ground);
-  // 影：つぶした形を1回だけうすく重ねる
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false);
-  gl.uniform1i(U.mode, 2); gl.uniform4f(U.flatCol, 0.13, 0.13, 0.3, (rain ? 0.14 : 0.3) * (1 - sky.dark * 0.5)); gl.uniform3f(U.shadow, shx, shz, 1);
-  draw(town); if (tm) draw(train, tm); drawCars(); crowd.forEach(([w, p]) => drawBody(w, p, k)); if (rain) crowd.forEach(([w, p]) => drawUmbrella(w, p, k));
-  gl.uniform3f(U.shadow, 0, 0, 0); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true);
-  bind(texWall, texWallLit); gl.uniform1i(U.mode, 0); draw(town); if (tm) draw(train, tm); drawCars();
+  const hp = me && !overview && !room && hidden() && project(me.x + 0.5, 0.45, me.y + 0.62), hole = on => on && hp ? gl.uniform4f(U.hole, hp.x * dpr, (vh - hp.y) * dpr, cam.s * 2.3 * dpr, 1) : gl.uniform4f(U.hole, 0, 0, 0, 0);
+  hole(0); if (me) gl.uniform2f(U.who, me.x + 0.5, me.y + 0.62);
+  // 1回目：太陽から見た「影の地図」
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, smapF); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.pass, 1); gl.uniform1i(U.mode, 2);
+  if (here) draw(town); if (out && (far || sc || quality > 1)) draw(out.m); if (tm) draw(train, tm); drawCars(); crowd.forEach(([w, p]) => drawBody(w, p, k)); if (rain) crowd.forEach(([w, p]) => drawUmbrella(w, p, k));
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, smapT); gl.activeTexture(gl.TEXTURE0);
+  // 2回目：画面に描く
+  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  if (!room && Math.tan(cam.pitch) / TAN < 1) { gl.uniform1i(U.pass, 2); gl.uniform1i(U.mode, 3); gl.depthMask(false); draw(skyQ); gl.depthMask(true); }
+  gl.uniform1i(U.pass, 0); if (out) { if (out.w) { gl.uniform1i(U.mode, 4); draw(out.w); } gl.uniform1i(U.mode, 0); bind(texOut, texOutLit); draw(out.f); hole(1); draw(out.m); hole(0); }
+  bind(texWall, texWallLit); gl.uniform1i(U.mode, 0); if (here) draw(flatM);
+  bind(texGround, texGroundLit); gl.uniform1i(U.mode, 1); if (here) draw(ground);
+  bind(texWall, texWallLit); gl.uniform1i(U.mode, 0); hole(1); if (here) draw(town); hole(0); if (tm) draw(train, tm); drawCars();
   // 建物や木のうしろに隠れた自分は、うすい影絵で見せる
   if (me) {
     gl.enable(gl.BLEND); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 77, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.depthFunc(gl.GREATER); gl.depthMask(false);
@@ -174,6 +227,7 @@ function drawWorld(now, dt, me, target, overview) {
   }
   crowd.forEach(([w, p]) => drawBody(w, p, k)); if (rain) crowd.forEach(([w, p]) => drawUmbrella(w, p, k));
 
+  if (sc) { Object.assign(cam, { y: 0 }, keep[0]); TAN = keep[1]; }
   // 手前の2Dの紙：矢印と雨
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
   if (rain) {

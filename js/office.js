@@ -57,9 +57,9 @@ const fkey = p => p.key || p.name;        // 仲良し度の名札
 function paintOffice(c) {
   const co = rgb(CO_TYPES[officeCo().type].c), tone = (a, k) => 'rgb(' + rgb(a).map((v, i) => Math.round((v * (1 - k) + co[i] * k) * 255)).join(',') + ')';   // じゅうたんに会社の色を少し混ぜる
   const area = (x, y, w, h, a, b) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { c.fillStyle = (i + j) % 2 ? a : b; c.fillRect(x + i, y + j, 1, 1); } };
-  area(0, 0, 24, 16, tone('#c3c9cf', 0.16), tone('#bcc4cb', 0.18));                               // じゅうたん
-  area(0, 0, 7.5, 4.5, '#c9b79c', '#c4b195'); area(7.5, 0, 7, 4.5, '#a9bfb4', '#a3baae'); area(14.5, 0, 4, 4.5, '#8c96a3', '#86909d'); area(18.5, 0, 5.5, 4.5, '#d8b98d', '#d2b285');
-  c.fillStyle = '#d9d5cc'; c.fillRect(0, 13, 9, 1); c.fillRect(8, 5, 1, 9); c.fillRect(0, 5, 24, 1);      // 通路
+  area(0, 0, 24, 16, tone('#c9d5e2', 0.1), tone('#c1cedd', 0.12));                               // じゅうたん
+  area(0, 0, 7.5, 4.5, '#dcd3c2', '#d6ccba'); area(7.5, 0, 7, 4.5, '#bcd0e4', '#b4cade'); area(14.5, 0, 4, 4.5, '#8c96a3', '#86909d'); area(18.5, 0, 5.5, 4.5, '#dcc096', '#d5b88c');
+  c.fillStyle = '#eef1f4'; c.fillRect(0, 13, 9, 1); c.fillRect(8, 5, 1, 9); c.fillRect(0, 5, 24, 1);      // 通路
   c.fillStyle = 'rgba(40,50,70,.13)'; ISLANDS.forEach(([x, y]) => c.fillRect(x - 0.1, y - 0.9, 3.2, 3.8));
   rr(c, 19.3, 1.6, 2.6, 1.9, 0.3, '#c9826a'); rr(c, 19.45, 1.75, 2.3, 1.6, 0.25, '#d8957c');
 }
@@ -67,7 +67,7 @@ function paintOffice(c) {
 function officeCells() {
   return [
     { key: 'sky', w: 24, h: 2.3, paint(c, l, w, h) {
-      c.fillStyle = '#eceae4'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#eff2f5'; c.fillRect(0, 0, w, h);
       const scene2 = (k, sky, blds, night) => { for (let x = 0.4; x < w - 0.5; x += 2.35) {
         k.save(); k.beginPath(); k.rect(x, 0.25, 2.1, 1.35); k.clip(); const gr = k.createLinearGradient(0, 0.2, 0, 1.7); gr.addColorStop(0, sky[0]); gr.addColorStop(1, sky[1]); k.fillStyle = gr; k.fillRect(x, 0.2, 2.2, 1.5);
         for (let i = 0; i < 40; i++) { const bx = i * 0.62 + rnd(i, 1) * 0.3, bh = 0.35 + rnd(i, 2) * 0.75; k.fillStyle = blds[i % 3]; k.fillRect(bx, 1.65 - bh, 0.55, bh); if (night) { k.fillStyle = '#ffdf8e'; for (let y = 1.7 - bh; y < 1.55; y += 0.13) for (let q = 0; q < 3; q++) if (rnd(i * 3 + q, y * 9) > 0.45) k.fillRect(bx + 0.08 + q * 0.15, y, 0.08, 0.06); } }
@@ -84,12 +84,12 @@ function officeCells() {
   ];
 }
 function makeOfficeMesh(uv) {
-  const m = new Mesh(), f = new Mesh(), W = OFFICE_W, H = OFFICE_H, wall = [0.93, 0.92, 0.89], wood = [0.85, 0.72, 0.55], leg = [0.45, 0.48, 0.54], dark = [0.2, 0.23, 0.31];
+  const m = new Mesh(), f = new Mesh(), W = OFFICE_W, H = OFFICE_H, wall = [0.95, 0.96, 0.97], wood = [0.9, 0.83, 0.72], leg = [0.45, 0.48, 0.54], dark = [0.2, 0.23, 0.31];
   const pic = (k, x, y, z, w, h) => m.quad([x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [0, 0, 1], ONE, uv[k]);
   f.box(-0.25, -0.5, -0.25, W + 0.25, -0.02, H + 0.25, [0.62, 0.6, 0.58]);
   pic('sky', 0, 0, 0, W, 2.3); f.box(-0.25, 0, -0.25, W + 0.25, 2.36, -0.01, wall); f.box(-0.25, 0, -0.01, 0, 1.25, H, wall); f.box(W, 0, -0.01, W + 0.25, 1.25, H, wall);
   // 部屋の仕切り：下は板、上はガラスの枠だけ
-  const part = (x0, z0, x1, z1) => { const X = x1 > x0, t = 0.05; m.box(x0 - (X ? 0 : t), 0, z0 - (X ? t : 0), x1 + (X ? 0 : t), 0.5, z1 + (X ? t : 0), [0.86, 0.87, 0.86]); m.box(x0 - (X ? 0 : t), 1.25, z0 - (X ? t : 0), x1 + (X ? 0 : t), 1.32, z1 + (X ? t : 0), leg); const n = Math.max(1, Math.round(X ? x1 - x0 : z1 - z0)); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; m.box(x - 0.03, 0.5, z - 0.03, x + 0.03, 1.25, z + 0.03, leg); } };
+  const part = (x0, z0, x1, z1) => { const X = x1 > x0, t = 0.05; m.box(x0 - (X ? 0 : t), 0, z0 - (X ? t : 0), x1 + (X ? 0 : t), 0.5, z1 + (X ? t : 0), [0.62, 0.78, 0.92]); m.box(x0 - (X ? 0 : t), 1.25, z0 - (X ? t : 0), x1 + (X ? 0 : t), 1.32, z1 + (X ? t : 0), leg); const n = Math.max(1, Math.round(X ? x1 - x0 : z1 - z0)); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; m.box(x - 0.03, 0.5, z - 0.03, x + 0.03, 1.25, z + 0.03, leg); } };
   PART_X.forEach(x => part(x + 0.5, 0, x + 0.5, 4.5)); [[0, 5], [6, 9], [10, 16], [17, 21], [22, 24]].forEach(([a, b]) => part(a, 4.5, b, 4.5));
   const desk = (x, z, w, d) => { m.box(x, 0.4, z, x + w, 0.46, z + d, wood); [[x + 0.04, z + 0.06], [x + w - 0.1, z + 0.06], [x + 0.04, z + d - 0.12], [x + w - 0.1, z + d - 0.12]].forEach(([a, b]) => m.box(a, 0, b, a + 0.06, 0.4, b + 0.06, leg)); };
   const chair = (x, z, dir, col) => { const b = dir === 'up' ? 1 : -1; m.tube(x, 0, z, 0.2, 0.05, 0.05, leg, 5); m.box(x - 0.2, 0.2, z - 0.18, x + 0.2, 0.27, z + 0.18, col); m.box(x - 0.18, 0.3, z + b * 0.24 - 0.03, x + 0.18, 0.62, z + b * 0.24 + 0.03, col); };
@@ -109,13 +109,13 @@ function makeOfficeMesh(uv) {
   for (let i = 0; i < 3; i++) { m.box(15.05 + i, 0, 0.1, 15.95 + i, 1.62, 0.9, dark); pic('rack', 15.05 + i, 0.01, 0.91, 0.9, 1.6); }
   // 休憩室
   m.box(19.05, 0, 0.1, 19.95, 1.56, 0.85, [0.7, 0.22, 0.17]); pic('vend', 19.05, 0, 0.86, 0.9, 1.55); m.box(20.05, 0, 0.1, 21.95, 0.8, 0.8, [0.93, 0.9, 0.84]); m.box(20.02, 0.8, 0.06, 21.98, 0.86, 0.86, wood); m.box(20.9, 0.86, 0.2, 21.3, 1.3, 0.6, dark); [20.3, 20.45, 20.6].forEach(x => m.tube(x, 0.86, 0.5, 0.98, 0.05, 0.05, ONE, 7));
-  [[22, 1], [22, 3]].forEach(([x, z]) => { m.box(x + 0.05, 0.08, z + 0.1, 23.95, 0.32, z + 0.9, [0.35, 0.55, 0.53]); m.box(23.65, 0.32, z + 0.1, 23.95, 0.7, z + 0.9, [0.3, 0.5, 0.48]); }); m.tube(21, 0, 2.6, 0.36, 0.05, 0.05, leg, 5); m.tube(21, 0.36, 2.6, 0.41, 0.42, 0.42, wood, 12);
+  [[22, 1], [22, 3]].forEach(([x, z]) => { m.box(x + 0.05, 0.08, z + 0.1, 23.95, 0.32, z + 0.9, [0.22, 0.38, 0.62]); m.box(23.65, 0.32, z + 0.1, 23.95, 0.7, z + 0.9, [0.17, 0.31, 0.53]); }); m.tube(21, 0, 2.6, 0.36, 0.05, 0.05, leg, 5); m.tube(21, 0.36, 2.6, 0.41, 0.42, 0.42, wood, 12);
   // エレベーター・受付・部長席・コピー機
-  m.box(0, 0, 10, 4, 1.9, 12.98, [0.84, 0.82, 0.78]); pic('elev', 0, 0, 13, 4, 1.9); m.box(5, 0, 13.05, 7, 0.62, 13.7, [0.75, 0.6, 0.45]); m.box(4.95, 0.62, 13, 7.05, 0.68, 13.78, [0.95, 0.93, 0.88]); m.ball(6.6, 0.84, 13.4, 0.14, 0.14, 0.14, [0.85, 0.5, 0.6], 7, 5);
+  m.box(0, 0, 10, 4, 1.9, 12.98, [0.9, 0.92, 0.94]); pic('elev', 0, 0, 13, 4, 1.9); m.box(5, 0, 13.05, 7, 0.62, 13.7, [0.75, 0.6, 0.45]); m.box(4.95, 0.62, 13, 7.05, 0.68, 13.78, [0.95, 0.93, 0.88]); m.ball(6.6, 0.84, 13.4, 0.14, 0.14, 0.14, [0.85, 0.5, 0.6], 7, 5);
   desk(20, 8, 2, 1); pc(20.5, 8.4, 'down', 'code'); chair(20.5, 7.62, 'down', [0.25, 0.22, 0.24]); m.box(21.3, 0.46, 8.3, 21.8, 0.6, 8.7, [0.96, 0.96, 0.93]);
   m.box(23.1, 0, 11.1, 23.95, 0.75, 12.8, [0.9, 0.91, 0.92]); m.box(23.05, 0.75, 11.2, 23.95, 0.95, 12.4, [0.35, 0.38, 0.45]);
   // 観葉植物
-  [[0, 6], [23, 5], [8, 15], [22, 15], [0, 15], [0, 0]].forEach(([x, y]) => { m.tube(x + 0.5, 0, y + 0.5, 0.32, 0.17, 0.22, [0.92, 0.9, 0.86], 9); [[0, 0.75, 0], [0.16, 0.6, 0.1], [-0.17, 0.62, 0.05], [0.03, 0.58, -0.17]].forEach(([a, h, b]) => m.ball(x + 0.5 + a, h, y + 0.5 + b, 0.17, 0.28, 0.17, [0.3, 0.56, 0.33], 7, 5)); });
+  [[0, 6], [23, 5], [8, 15], [22, 15], [0, 15], [0, 0]].forEach(([x, y]) => { m.tube(x + 0.5, 0, y + 0.5, 0.32, 0.17, 0.22, [0.92, 0.9, 0.86], 9); [[0, 0.75, 0], [0.16, 0.6, 0.1], [-0.17, 0.62, 0.05], [0.03, 0.58, -0.17]].forEach(([a, h, b]) => m.ball(x + 0.5 + a, h, y + 0.5 + b, 0.17, 0.28, 0.17, [0.38, 0.7, 0.2], 7, 5)); });
   return { m, f };
 }
 

@@ -1,7 +1,7 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-:root{--ink:#2b3145;--paper:#fffaf0;--line:#e3d8c3;--sub:#6d6a70;--go:#c9502c}
-html,body{height:100%;overflow:hidden;background:#86b35a;color:var(--ink);
+:root{--ink:#1f2d4a;--paper:#fff;--line:#dbe3ec;--sub:#5d6b82;--go:#1f66c1;--soft:#e9f0f8;--sel:#d6e5f6}
+html,body{height:100%;overflow:hidden;background:#b5dcf5;color:var(--ink);
   font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo",sans-serif;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #3f7fb5;outline-offset:2px}
@@ -17,56 +17,56 @@ button:focus-visible{outline:3px solid #3f7fb5;outline-offset:2px}
 .money b{font-size:17px;margin-left:8px;font-variant-numeric:tabular-nums}
 .bars{display:flex;gap:12px;margin-top:5px}
 .bar{flex:1;display:flex;align-items:center;gap:5px;font-size:11.5px;white-space:nowrap}
-.bar i{flex:1;height:8px;border-radius:4px;background:#e9dfcb;overflow:hidden}
+.bar i{flex:1;height:8px;border-radius:4px;background:#dde5ee;overflow:hidden}
 .bar em{display:block;height:100%;width:50%;border-radius:4px;transition:width .4s}
 #goal{font-size:14px;line-height:1.4;margin-bottom:8px}
 .btns{display:flex;gap:8px}
-.btns button{flex:1;min-height:46px;border-radius:10px;background:#ece2cd;font-size:14.5px}
+.btns button{flex:1;min-height:46px;border-radius:10px;background:var(--soft);font-size:14.5px}
 button.main{background:var(--go);color:#fff;font-weight:bold}
 #btnFast.on{background:var(--ink);color:#fff}
 
 #toast{position:fixed;left:50%;top:112px;transform:translate(-50%,-8px);background:var(--ink);color:#fff;font-size:14px;padding:9px 15px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;width:max-content;max-width:90%;z-index:9}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
-#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:rgba(30,36,66,.42);color:#fff;padding:24px}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:linear-gradient(rgba(10,50,110,.1),rgba(10,40,90,.5));color:#fff;padding:24px}
 #title h1{font-size:clamp(42px,13vw,68px);letter-spacing:.06em;line-height:1.1}
 #title p{line-height:1.8;font-size:16px;margin-bottom:16px}
 #title button{width:min(260px,80%);min-height:54px;border-radius:12px;font-size:18px}
 
-#back{position:fixed;inset:0;background:rgba(30,36,66,.5);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#back{position:fixed;inset:0;background:rgba(16,38,72,.45);display:flex;align-items:flex-end;justify-content:center;z-index:5}
 #sheet{background:var(--paper);width:min(100%,480px);max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(40px)}}
 @media(min-height:700px) and (min-width:600px){#back{align-items:center}#sheet{border-radius:18px}}
 #sheet h2{font-size:21px;line-height:1.35}
-#sheet .lead{font-size:14.5px;line-height:1.7;color:#4b4c5a;margin-top:6px;white-space:pre-line}
+#sheet .lead{font-size:14.5px;line-height:1.7;color:#44516a;margin-top:6px;white-space:pre-line}
 #sheet canvas{width:100%;border-radius:10px;margin-top:12px;display:block}
 .opts{display:grid;gap:8px;margin-top:16px}
-.opts button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;min-height:52px;padding:9px 14px;border-radius:11px;background:#ece2cd;font-size:15.5px}
+.opts button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;min-height:52px;padding:9px 14px;border-radius:11px;background:var(--soft);font-size:15.5px}
 .opts button.main{background:var(--go)}
 .opts small{white-space:pre-line;flex:none;font-size:12.5px;font-weight:normal;opacity:.85;text-align:right;line-height:1.35}
 .opts button:disabled{opacity:.45;cursor:default}
 .list{margin-top:12px;border-top:1px solid var(--line)}
 .list div{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
 
-.clock{height:9px;border-radius:5px;background:#e9dfcb;overflow:hidden;margin:14px 0}
+.clock{height:9px;border-radius:5px;background:#dde5ee;overflow:hidden;margin:14px 0}
 .clock em{display:block;height:100%;background:var(--go)}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .grid button{aspect-ratio:1;border-radius:9px;background:#232a40;color:#b9efc6;font:bold 22px Consolas,"BIZ UDGothic",monospace}
 .grid button.ng{background:#8d2f22}
 .steps{display:grid;gap:7px;margin-top:14px}
-.steps button{min-height:46px;border-radius:10px;background:#ece2cd;text-align:left;padding:8px 14px;font-size:15px}
+.steps button{min-height:46px;border-radius:10px;background:var(--soft);text-align:left;padding:8px 14px;font-size:15px}
 .steps button{white-space:pre-line}
 .steps button.ok{background:#3b7a57;color:#fff}
 .steps button.ng{background:#e6a597}
 .steps button.soso{background:#ecd08a}
 .say{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-top:12px;font-size:16px;line-height:1.6}
-.gauge{position:relative;height:44px;border-radius:10px;background:#d8cdb7;margin:18px 0;overflow:hidden}
+.gauge{position:relative;height:44px;border-radius:10px;background:#d3dde8;margin:18px 0;overflow:hidden}
 .gauge .zone{position:absolute;top:0;bottom:0;background:#5fa777}
 .gauge .pin{position:absolute;top:0;bottom:0;width:5px;margin-left:-2px;background:var(--ink)}
 .stars{font-size:34px;letter-spacing:.15em;color:#e2a11d;margin-top:8px}
-.stars s{text-decoration:none;color:#ddd2bd}
+.stars s{text-decoration:none;color:#d3dde8}
 @media(prefers-reduced-motion:reduce){#sheet{animation:none}}
-.gift{margin-top:10px;padding:12px 14px;border-radius:12px;background:#fbe3b4;font-size:15px;line-height:1.65;white-space:pre-line}
+.gift{margin-top:10px;padding:12px 14px;border-radius:12px;background:#fff3cf;font-size:15px;line-height:1.65;white-space:pre-line}
 .when,.money{white-space:nowrap}
 #fade{position:fixed;inset:0;background:#1e2442;opacity:0;pointer-events:none;transition:opacity .22s;z-index:4}
 #fade.on{opacity:1}
@@ -78,6 +78,32 @@ button.main{background:var(--go);color:#fff;font-weight:bold}
 
 .colors{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:12px}
 .colors button{min-height:44px;border-radius:10px;font-size:14px;border:3px solid transparent}
-.colors button.on{box-shadow:0 0 0 2px #fffaf0,0 0 0 5px #33405e}
+.colors button.on{box-shadow:0 0 0 2px #fff,0 0 0 5px #33405e}
 .opts span{white-space:pre-line}
 .say{white-space:pre-line}
+
+/* 町の色（白と青）に合わせた仕上げ */
+#hud,#foot{border-radius:18px;box-shadow:0 6px 20px rgba(16,44,86,.22)}
+.btns button,.opts button,.steps button{border-radius:13px}
+button.main{box-shadow:0 2px 0 #154a90}
+button:active{transform:translateY(1px)}
+#sheet{border-radius:24px 24px 0 0;box-shadow:0 -8px 30px rgba(16,44,86,.25)}
+#sheet h2{color:#174f9c}
+.opts button:not(.main):not(:disabled):hover{background:var(--sel)}
+.say{border-radius:14px}
+#title{justify-content:space-between;padding:calc(64px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom))}
+#title h1{text-shadow:0 3px 14px rgba(10,50,110,.55)}
+#title p{margin:-6px 0 auto;text-shadow:0 1px 8px rgba(10,50,110,.75)}
+#title button{border-radius:16px}
+#title button+button:not([hidden]){margin-top:0}
+#btnCont:not([hidden])+#btnNew{background:#fff;color:#174f9c;box-shadow:0 2px 0 #b9cce4}
+/* 選ぶものが多いときは2列にして、たての長さを半分に */
+.opts:has(button:nth-child(8)){grid-template-columns:1fr 1fr}
+.opts:has(button:nth-child(8)) button:not(.main){flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;font-size:14.5px;line-height:1.35}
+.opts:has(button:nth-child(8)) button:not(.main) small{text-align:left}
+.opts:has(button:nth-child(8)) button.main{grid-column:1/-1}
+.when b{margin-right:6px}.when span,.money span{font-size:11.5px}.money b{font-size:16px;margin-left:6px}
+/* 移動の場面は、うしろを暗くしない */
+#back.clear{background:none}
+#back.clear #sheet{margin:0 8px calc(8px + env(safe-area-inset-bottom));border-radius:20px;width:min(100% - 16px,460px)}
+@media(min-height:700px) and (min-width:600px){#back.clear{align-items:flex-end}}

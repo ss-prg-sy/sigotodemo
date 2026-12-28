@@ -54,19 +54,26 @@ function updateFoot() {
 
 let spin = 0;           // ながめる画面で町を回した角度
 function snapCamera() { moveCamera(9); }
+const YAW0 = 0.7;       // 町はななめから見る（会社の中はまっすぐ）
+// 手前の建物に隠れるときは、カメラを高くして上から見る
+function hidden() {
+  for (let t = 1; t < 16; t += 0.6) { const x = me.x + 0.5 + Math.sin(YAW0) * 0.79 * t, z = me.y + 0.5 + Math.cos(YAW0) * 0.79 * t, y = 0.4 + 0.613 * t; const w = places().find(b => built(b) && b.tall + (b.kind === 'tower' || b.kind === 'hall' ? 0 : 0.8) > y && x > b.x && x < b.x + b.w && z > b.y && z < b.y + b.h); if (w) return w; }
+  return null;
+}
 function moveCamera(dt) {
-  let s, x, z, pitch, yaw = 0; const wide = tanOf(playing && lookout ? 62 : 28); if (wide !== TAN) { TAN = wide; dt = 9; }
-  if (!playing) { s = Math.max(vw / 17, 24); x = 14.5; z = 15; pitch = 0.74; yaw = Math.sin(lastT / 9000) * 0.22; }
-  else if (lookout) {                 // タワーの窓から、町を見おろす
+  const room = scene === 'office', wideView = !playing || overview && !lookout && !room, a = vw / vh; let s, x, z, pitch, yaw = 0;
+  const wide = lookout ? tanOf(62) : wideView ? tanOf(70) * Math.min(1, Math.sqrt(0.85 / a)) : tanOf(room ? 28 : 38); if (wide !== TAN) { TAN = wide; dt = 9; }
+  if (lookout) {                 // タワーの窓から、町を見おろす
     pitch = 0.6; yaw = Math.PI + 0.5 + clamp(spin, -0.55, 0.55); s = vh / 2 / (TAN * 36); const d = 36 * Math.cos(pitch); x = 2.5 - Math.sin(yaw) * d; z = 2.5 - Math.cos(yaw) * d;
+  } else if (wideView) {              // 空と海まで見わたす
+    pitch = Math.atan(TAN * 0.7); yaw = YAW0 + (playing ? spin : Math.sin(lastT / 9000) * 0.12); s = vh / 2 / (TAN * (scene === 'city' ? 40 : 45)); x = MAP_W / 2 - (scene === 'city' ? 0 : 4); z = scene === 'city' ? 12 : 21;
   } else if (overview) {
-    pitch = 0.86; yaw = spin; const c = Math.abs(Math.cos(yaw)), n = Math.abs(Math.sin(yaw));
-    s = Math.min(vw / (MAP_W * c + MAP_H * n + 1), (vh - HEAD - FOOT) / ((MAP_H * c + MAP_W * n) * Math.sin(pitch) + (scene === 'city' ? 9 : 4))); x = MAP_W / 2; z = MAP_H / 2;
+    pitch = 0.86; yaw = spin + 0.5; const c = Math.abs(Math.cos(yaw)), n = Math.abs(Math.sin(yaw));
+    s = Math.min(vw / (MAP_W * c + MAP_H * n + 1), (vh - HEAD - FOOT) / ((MAP_H * c + MAP_W * n) * Math.sin(pitch) + 4)); x = MAP_W / 2; z = MAP_H / 2;
     const off = (FOOT - HEAD) / 2 / s; x += Math.sin(yaw) * off; z += Math.cos(yaw) * off;
-  } else {
-    const room = scene === 'office'; s = clamp(Math.min(vw, vh) / (room ? 7.6 : 8.4), 42, 70); pitch = room ? 0.86 : 0.78;
-    const hw = vw / 2 / s - 1.2; x = hw * 2 > MAP_W ? MAP_W / 2 : clamp(me.x + 0.5, hw, MAP_W - hw); z = clamp(me.y + 0.2 + 14 / s, 3, MAP_H - 1);
-  }
+  } else if (room) {
+    s = clamp(Math.min(vw, vh) / 7.8, 42, 70); pitch = 0.8; yaw = 0.5; x = me.x + 0.5; z = me.y + 0.5;
+  } else { s = clamp(Math.min(vw, vh) / 9.4, 38, 64); const w = hidden(); pitch = w && w.tall > 3 ? 1.02 : 0.66; yaw = YAW0; x = me.x + 0.5; z = me.y + 0.5; }
   const k = 1 - Math.exp(-dt * 6);
   cam.s *= Math.pow(s / cam.s, k); cam.x += (x - cam.x) * k; cam.z += (z - cam.z) * k; cam.pitch += (pitch - cam.pitch) * k; cam.yaw += (yaw - cam.yaw) * k;
 }
@@ -148,7 +155,7 @@ $('btnNew').onclick = () => {
 addEventListener('resize', resize);
 
 // 題名の画面では、うしろで町が動いている
-S = newState(); S.t = 17.3 * 60; S.town = 400; resize();
+S = newState(); S.t = 10.5 * 60; S.town = 720; resize();
 if (!gl) { $('title').querySelector('p').textContent = 'このブラウザでは3Dの町を表示できません。ChromeやSafariの新しい版で開いてください。'; $('btnNew').hidden = true; throw new Error('WebGL2 が使えない'); }
 homeSigns(); setScene('town'); syncPeople(true);
 $('btnCont').hidden = !load();

@@ -39,6 +39,11 @@ const BUILDINGS = [
   { id: 'h11', x: 27, y: 35, roof: '#5b87a8' },
 ].map(b => Object.assign({ w: 3, h: 3, kind: 'house', name: '住人の家', wall: '#f6ecda', lv: 1, sign: b.name, tall: b.kind === 'shop' ? 1.8 : 1.45 }, b));
 
+// 町の壁の色：白いコンクリートと、あたたかい木の色のお店でそろえる
+const SHOP_WALL = ['#dcc096', '#cfae7e', '#e6d3ae'];
+function paintWalls(list) { list.forEach((b, i) => { if (b.kind === 'shop' && b.id !== 'game') b.wall = SHOP_WALL[i % 3]; else if (b.kind === 'tower' || b.kind === 'hall') b.wall = ['#eef0f2', '#e2e6ea', '#f1efe9'][i % 3]; else if (b.kind === 'house' || b.kind === 'apart') b.wall = ['#f4f1ea', '#ece6d8', '#e9ecef'][i % 3]; }); }
+paintWalls(BUILDINGS);
+
 const PARK = { x: 8, y: 8, w: 6, h: 6 };
 const POND = [[10, 10], [11, 10], [10, 11], [11, 11]];
 const LAMPS = [[5, 5], [8, 5], [13, 5], [16, 5], [21, 5], [24, 5], [5, 13], [16, 13], [21, 13], [24, 13], [5, 21], [8, 21], [13, 21], [16, 21], [21, 21], [24, 21],

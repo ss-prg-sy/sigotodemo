@@ -27,7 +27,7 @@ const CITY_LAMPS = [[5, 5], [8, 5], [13, 5], [16, 5], [21, 5], [24, 5], [5, 13],
 const FOUNTAIN = [[10, 10], [11, 10], [10, 11], [11, 11]];
 
 function paintCity(c, l) {
-  c.fillStyle = '#ddd6c9'; c.fillRect(0, 0, CITY_W, CITY_H);
+  c.fillStyle = '#d6dadd'; c.fillRect(0, 0, CITY_W, CITY_H);
   for (let y = 0; y < CITY_H; y++) for (let x = 0; x < CITY_W; x++) { const r = rnd(x, y); c.fillStyle = r > 0.6 ? 'rgba(255,255,255,.16)' : 'rgba(120,110,100,.05)'; c.fillRect(x + 0.02, y + 0.02, 0.47, 0.96); c.fillRect(x + 0.51, y + 0.02, 0.47, 0.96); }
   paintRoads(c, CITY_ROAD_X, CITY_ROAD_Y, CITY_W, CITY_H);
   rr(c, 8.05, 8.05, 5.9, 5.9, 0.3, '#cbbfa9'); c.strokeStyle = '#b8a98d'; c.lineWidth = 0.1; [1.7, 2.2, 2.7].forEach(r => { c.beginPath(); c.arc(11, 11, r, 0, 7); c.stroke(); });
@@ -42,18 +42,9 @@ function makeCityMesh(uv) {
   // 噴水
   m.tube(11, 0, 11, 0.32, 1.02, 0.98, stone, 16); m.tube(11, 0.32, 11, 0.33, 0.86, 0.86, [0.5, 0.76, 0.88], 16); m.tube(11, 0.3, 11, 0.95, 0.16, 0.12, stone, 8); m.tube(11, 0.95, 11, 1.02, 0.45, 0.4, stone, 12); m.tube(11, 1, 11, 1.5, 0.05, 0.12, [0.78, 0.9, 0.96], 7);
   [[8.9, 11.2], [12.6, 11.2]].forEach(([x, z]) => { m.box(x - 0.2, 0.2, z - 0.55, x + 0.2, 0.27, z + 0.55, [0.6, 0.43, 0.3]); m.box(x - 0.14, 0, z - 0.45, x + 0.14, 0.2, z - 0.35, [0.35, 0.35, 0.4]); m.box(x - 0.14, 0, z + 0.35, x + 0.14, 0.2, z + 0.45, [0.35, 0.35, 0.4]); });
-  // まわりのビル群：四角・丸・段つきを混ぜる
-  for (let i = 0; i < 50; i++) {
-    const s = i % 3, a = rnd(i, 4), q = rnd(i, 9), w = 2.6 + rnd(i, 2) * 2, h = 2.5 + rnd(i, 6) * (s === 2 ? 11 : 5), blue = rnd(i, 12) > 0.6, col = blue ? [0.5, 0.72, 0.88] : [0.93, 0.95, 0.96], band = blue ? [0.93, 0.96, 0.98] : [0.5, 0.68, 0.8];
-    const x = s === 0 ? -2.8 - w - q * 8 : s === 1 ? CITY_W + 2.8 + q * 8 : -5 + i * 0.85, z = s === 2 ? -6.5 - q * 7 : a * 24 - 2, cx = x + w / 2, cz = z + w / 2, kind = i % 4;
-    if (kind === 1) { m.tube(cx, 0, cz, h, w / 2, w / 2, col, 14); for (let y = 0.6; y < h - 0.2; y += 0.6) m.tube(cx, y, cz, y + 0.26, w / 2 + 0.02, w / 2 + 0.02, band, 14); m.tube(cx, h, cz, h + 0.25, w / 2 * 0.8, w / 2 * 0.8, [0.85, 0.88, 0.9], 14); continue; }
-    const part = (g0, y0, y1) => { m.box(x + g0, y0, z + g0, x + w - g0, y1, z + w - g0, col); for (let y = y0 + 0.4; y < y1 - 0.3; y += 0.62) m.box(x + g0 - 0.015, y, z + g0 - 0.015, x + w - g0 + 0.015, y + 0.28, z + w - g0 + 0.015, band, rnd(i, y) > 0.45); };
-    if (kind === 2 && h > 5) { part(0, 0, h * 0.5); part(w * 0.13, h * 0.5, h * 0.8); part(w * 0.26, h * 0.8, h); } else { part(0, 0, h); m.box(x + w * 0.2, h, z + w * 0.2, x + w * 0.6, h + 0.35, z + w * 0.55, [0.8, 0.83, 0.86]); }
-  }
   // 線路（駅の手前がわ）
   f.box(-40, -0.05, 26.7, 70, 0.06, 28.5, [0.6, 0.58, 0.55]); for (let x = -12; x < 42; x += 0.7) f.box(x, 0.06, 26.9, x + 0.22, 0.1, 28.3, [0.45, 0.38, 0.32]); [27.15, 28.02].forEach(z => f.box(-40, 0.1, z, 70, 0.17, z + 0.06, [0.75, 0.78, 0.82]));
   m.box(0, 0, 26.1, 30, 0.35, 26.2, [0.85, 0.86, 0.86]);
-  f.quad([-90, -0.03, 120], [120, -0.03, 120], [120, -0.03, -90], [-90, -0.03, -90], [0, 1, 0], [0.74, 0.73, 0.7]);
   return { m, f };
 }
 
@@ -80,14 +71,17 @@ function stepCrowd(dt) {
 const CAR_COL = [[0.93, 0.94, 0.95], [0.8, 0.27, 0.22], [0.25, 0.47, 0.75], [0.95, 0.76, 0.25], [0.3, 0.32, 0.38], [0.45, 0.66, 0.6]];
 let cars = [];
 function resetCars() {
+  if (scene === 'town') {        // 町：港へつづく道と、東の大通り
+    cars = [0, 1, 2, 3].map(i => ({ x: -20 + i * 24, z: 14 + (i % 2 ? 0.66 : 1.36), v: 0, dir: i % 2 ? -1 : 1, col: CAR_COL[i], lo: -24, hi: 78 })).concat([0, 1, 2, 3, 4].map(i => ({ ns: 1, x: 30 + (i % 2 ? 0.66 : 1.36), z: i * 14, v: 0, dir: i % 2 ? -1 : 1, bus: i === 2, col: i === 2 ? [0.98, 0.72, 0.16] : CAR_COL[(i + 3) % 6], lo: -58, hi: 66 }))); return;
+  }
   cars = []; CITY_ROAD_Y.forEach((y, r) => { for (let i = 0; i < 4; i++) { const back = i % 2; cars.push({ x: -14 + i * 15 + r * 4, z: y + (back ? 0.66 : 1.36), v: 0, dir: back ? -1 : 1, col: CAR_COL[(i + r * 2) % 6] }); } });
 }
 function stepCars(dt) {
   const folk = npcs.filter(n => !n.inside).concat(me ? [me] : []);
   cars.forEach(c => {
-    const near = (x, z, d) => { const a = (x - c.x) * c.dir; return a > 0 && a < d && Math.abs(z - c.z) < 0.62; };
-    const stop = folk.some(n => near(n.x + 0.5, n.y + 0.62, 1.9)) || cars.some(o => o !== c && o.dir === c.dir && Math.abs(o.z - c.z) < 0.1 && near(o.x, o.z, 2));
-    c.v += ((stop ? 0 : 3.4) - c.v) * Math.min(1, dt * (stop ? 12 : 1.5)); c.x += c.v * c.dir * dt;
-    if (c.x > 46) c.x = -16; if (c.x < -16) c.x = 46;
+    const near = (x, z, d) => { const a = (c.ns ? z - c.z : x - c.x) * c.dir; return a > 0 && a < d && Math.abs(c.ns ? x - c.x : z - c.z) < 0.62; };
+    const stop = folk.some(n => near(n.x + 0.5, n.y + 0.62, 1.9)) || cars.some(o => o !== c && o.dir === c.dir && !o.ns === !c.ns && near(o.x, o.z, o.bus || c.bus ? 2.9 : 2));
+    c.v += ((stop ? 0 : 3.4) - c.v) * Math.min(1, dt * (stop ? 12 : 1.5)); const ax = c.ns ? 'z' : 'x', lo = c.lo || -16, hi = c.hi || 46; c[ax] += c.v * c.dir * dt;
+    if (c[ax] > hi) c[ax] = lo; if (c[ax] < lo) c[ax] = hi;
   });
 }

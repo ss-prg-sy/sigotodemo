@@ -67,7 +67,8 @@ function buildingCells(list) {
   return cells;
 }
 // 絵を台紙にすきまなく並べ、どこに置いたかを返す
-function makeAtlas(cells, ppu) {
+function makeAtlas(cells, ppu, H) {
+  const ATLAS_H = H || 4096;
   const [cc, c] = canvasOf(ATLAS_W, ATLAS_H, 1), [lc, l] = canvasOf(ATLAS_W / 2, ATLAS_H / 2, 0.5);
   c.fillStyle = '#fff'; c.fillRect(0, 0, 32, 10); l.fillStyle = '#ffe2a0'; l.fillRect(14, 0, 18, 10);
   cells.sort((a, b) => b.h - a.h);
@@ -81,7 +82,7 @@ function makeAtlas(cells, ppu) {
     const e = 0.6; uv[o.key] = [[(x + e) / ATLAS_W, (y + h - e) / ATLAS_H], [(x + w - e) / ATLAS_W, (y + h - e) / ATLAS_H], [(x + w - e) / ATLAS_W, (y + e) / ATLAS_H], [(x + e) / ATLAS_W, (y + e) / ATLAS_H]];
     x += w + 6;
   });
-  uv.bottom = y + row; if (uv.bottom > ATLAS_H) return makeAtlas(cells, ppu * 0.93);   // 入りきらなければ、少し小さく描きなおす
+  uv.bottom = y + row; if (uv.bottom > ATLAS_H) return makeAtlas(cells, ppu * 0.93, H);   // 入りきらなければ、少し小さく描きなおす
   return { color: cc, light: lc, uv };
 }
 
@@ -95,7 +96,7 @@ function addBuilding(m, b, uv) {
   const sign = (y, z, w) => { const s = uv[b.id + 'P'], c = (x0 + x1) / 2, W = Math.min(b.w - 0.3, 4.4) * w / 2, h = 0.42 * w; m.box(c - W - 0.05, y - 0.05, z - 0.1, c + W + 0.05, y + h + 0.05, z - 0.005, rgb(b.roof, 0.65)); m.quad([c - W, y, z], [c + W, y, z], [c + W, y + h, z], [c - W, y + h, z], [0, 0, 1], ONE, s); };
   const step = () => m.box(dx - 0.55, 0, z1, dx + 0.55, 0.07, z1 + 0.32, [0.83, 0.8, 0.74]);
   const flat = () => {   // 平らな屋上とふちの壁
-    const c = rgb(b.roof), e = rgb(b.roof, 0.82);
+    const c = ROOFTOP, e = [0.93, 0.94, 0.95];
     m.quad([x0, H, z1], [x1, H, z1], [x1, H, z0], [x0, H, z0], [0, 1, 0], c);
     m.box(x0 - 0.06, H - 0.06, z1 - 0.14, x1 + 0.06, H + 0.24, z1 + 0.06, e); m.box(x0 - 0.06, H - 0.06, z0 - 0.06, x1 + 0.06, H + 0.24, z0 + 0.14, e);
     m.box(x0 - 0.06, H - 0.06, z0, x0 + 0.14, H + 0.24, z1, e); m.box(x1 - 0.14, H - 0.06, z0, x1 + 0.06, H + 0.24, z1, e);
@@ -105,11 +106,11 @@ function addBuilding(m, b, uv) {
     for (let i = 0; i < n; i++) { const a = x0 + i * (x1 - x0) / n, c = x0 + (i + 1) * (x1 - x0) / n, col = i % 2 ? [1, 0.98, 0.94] : rgb(b.roof, 1.05); m.quad([a, yb, zb], [c, yb, zb], [c, ya, z1], [a, ya, z1], [0, 0.87, 0.5], col); m.quad([a, yb - 0.1, zb], [c, yb - 0.1, zb], [c, yb, zb], [a, yb, zb], [0, 0, 1], col); }
   };
   if (b.kind === 'house' || b.kind === 'apart') {
-    m.roof(x0 - 0.11, z0 - 0.2, x1 + 0.11, z1 + 0.26, H, b.kind === 'apart' ? 1.2 : 1.15, b.roof, b.kind === 'apart', b.wall); step();
-    if (b.kind === 'house') { m.box(x0 + 0.35, H + 0.3, z0 + 0.5, x0 + 0.62, H + 1.25, z0 + 0.77, [0.68, 0.5, 0.42]); [[b.x + 0.12, 0.8], [b.x + b.w - 0.92, 0.8]].forEach(([hx, w]) => m.box(hx, 0, z1 + 0.12, hx + w, 0.28, z1 + 0.36, [0.36, 0.6, 0.35])); }
+    m.roof(x0 - 0.11, z0 - 0.2, x1 + 0.11, z1 + 0.26, H, b.kind === 'apart' ? 1.2 : 1.05, slate(b.x + b.y), b.kind === 'apart', b.wall); step();
+    if (b.kind === 'house') { m.box(x0 + 0.35, H + 0.3, z0 + 0.5, x0 + 0.62, H + 1.25, z0 + 0.77, [0.68, 0.5, 0.42]); [[b.x + 0.12, 0.8], [b.x + b.w - 0.92, 0.8]].forEach(([hx, w]) => m.box(hx, 0, z1 + 0.12, hx + w, 0.28, z1 + 0.36, [0.36, 0.66, 0.2])); }
     else { m.box(x0 - 0.02, H - 1.33, z1, x1 + 0.02, H - 1.23, z1 + 0.34, rgb(b.wall, 0.85)); m.box(x0, H - 1.23, z1 + 0.29, x1, H - 0.98, z1 + 0.34, rgb(b.roof, 0.85)); sign(H - 1.23, z1 + 0.39, 0.56); }
   } else if (b.kind === 'shop') {
-    if (b.w > 3 || b.id === 'game') { flat(); m.box(x1 - 1.3, H, z0 + 0.5, x1 - 0.5, H + 0.45, z0 + 1.1, [0.82, 0.84, 0.86]); } else m.roof(x0 - 0.11, z0 - 0.14, x1 + 0.11, z1 + 0.16, H, 0.95, b.roof, true, b.wall);
+    if (b.w > 3 || b.id === 'game') { flat(); m.box(x1 - 1.3, H, z0 + 0.5, x1 - 0.5, H + 0.45, z0 + 1.1, [0.82, 0.84, 0.86]); } else m.roof(x0 - 0.11, z0 - 0.14, x1 + 0.11, z1 + 0.16, H, 0.85, slate(b.x * 3 + b.y), true, b.wall);
     awning(); sign(H - 0.5, z1 + 0.2, 1); step();
     if (b.id === 'flower') [[-1.1, '#e06a7a'], [-0.75, '#f3c94e'], [0.75, '#b98ad6'], [1.1, '#f08a4a']].forEach(([o, c]) => { m.box(dx + o - 0.14, 0, z1 + 0.1, dx + o + 0.14, 0.22, z1 + 0.36, [0.65, 0.45, 0.32]); m.ball(dx + o, 0.34, z1 + 0.23, 0.19, 0.16, 0.17, rgb(c), 7, 4); });
     if (b.id === 'cafe') { m.tube(dx - 1, 0, z1 + 0.62, 0.36, 0.04, 0.04, [0.4, 0.3, 0.25], 5); m.tube(dx - 1, 0.36, z1 + 0.62, 0.4, 0.26, 0.26, [0.95, 0.9, 0.8], 9); }
@@ -122,17 +123,22 @@ function addBuilding(m, b, uv) {
     [-0.85, 0.85].forEach(o => m.tube(dx + o, 0, z, 1.85, 0.11, 0.09, r, 8)); m.box(dx - 1.05, 1.35, z - 0.06, dx + 1.05, 1.5, z + 0.06, r); m.box(dx - 1.3, 1.82, z - 0.11, dx + 1.3, 2.02, z + 0.11, r); m.box(dx - 1.36, 2.02, z - 0.14, dx + 1.36, 2.1, z + 0.14, [0.2, 0.2, 0.26]);
   } else {
     flat(); step(); m.box(dx - 0.9, 0.95, z1, dx + 0.9, 1.05, z1 + 0.5, rgb(b.roof, 0.75));
+    if (b.id === 'station' || b.id === 'cstation') {   // ガラスの丸い屋根
+      const R = 1.55, cz = (z0 + z1) / 2, n = 10; for (let i = 0; i < n; i++) { const a = Math.PI * i / n, q = Math.PI * (i + 1) / n, p = (t, x) => [x, H + Math.sin(t) * R * 0.85, cz + Math.cos(t) * R], N = (a + q) / 2, k = 9, W = x1 - x0 - 0.4; for (let j = 0; j < k; j++) { const u0 = x0 + 0.2 + W * j / k, u1 = u0 + W / k, c = [0.2 + (i + j) % 3 * 0.05, 0.5 + (i + j) % 3 * 0.05, 0.84]; m.quad(p(a, u0), p(a, u1), p(q, u1), p(q, u0), [0, Math.sin(N), Math.cos(N)], [0.9, 0.94, 0.97]); const g = 0.05, s2 = 1.012, r = (t, x) => [x, H + Math.sin(t) * R * 0.85 * s2, cz + Math.cos(t) * R * s2]; m.quad(r(a + g * 0.6, u0 + g), r(a + g * 0.6, u1 - g), r(q - g * 0.6, u1 - g), r(q - g * 0.6, u0 + g), [0, Math.sin(N), Math.cos(N)], c); }
+        m.tri([x1 - 0.2, H, cz], p(a, x1 - 0.2), p(q, x1 - 0.2), [1, 0, 0], [0.35, 0.6, 0.85]); m.tri([x0 + 0.2, H, cz], p(a, x0 + 0.2), p(q, x0 + 0.2), [-1, 0, 0], [0.35, 0.6, 0.85]); }
+    }
     if (b.kind === 'hall') sign(H - 0.52, z1 + 0.06, 1); else sign(1.14, z1 + 0.5, 0.95);
     if (b.kind === 'tower') { m.box(x0 + 0.5, H, z0 + 0.5, x0 + 1.7, H + 0.6, z0 + 1.4, [0.8, 0.83, 0.86]); m.box(x1 - 1.4, H, z0 + 0.6, x1 - 0.6, H + 0.4, z0 + 1.3, [0.72, 0.76, 0.8]); }
     if (b.ant || b.id === 'tower') { const h = b.ant || 2.4; m.tube(dx, H, (z0 + z1) / 2, H + h, 0.06, 0.03, [0.85, 0.35, 0.28], 6); m.ball(dx, H + h, (z0 + z1) / 2, 0.09, 0.09, 0.09, [1, 0.3, 0.2], 6, 4); }
     if (b.id === 'school') { m.box(dx - 0.75, H, z1 - 0.9, dx + 0.75, H + 1.1, z1 + 0.02, rgb(b.wall)); m.roof(dx - 0.9, z1 - 1.05, dx + 0.9, z1 + 0.17, H + 1.1, 0.6, b.roof, true, b.wall); m.tube(dx, H + 0.55, z1 + 0.02, H + 0.56, 0.01, 0.01, ONE, 4); m.box(dx - 0.28, H + 0.27, z1 + 0.02, dx + 0.28, H + 0.83, z1 + 0.05, [1, 1, 0.97], true); m.box(dx - 0.02, H + 0.53, z1 + 0.05, dx + 0.02, H + 0.76, z1 + 0.07, [0.2, 0.2, 0.3]); m.box(dx, H + 0.53, z1 + 0.05, dx + 0.16, H + 0.57, z1 + 0.07, [0.2, 0.2, 0.3]); }
   }
 }
-function addTree(m, x, z, seed, round, cherry) {
-  const s = 0.88 + rnd(seed, 5) * 0.35, g1 = cherry ? [0.93, 0.66, 0.74] : [0.29, 0.54, 0.3], g2 = cherry ? [0.98, 0.78, 0.84] : [0.38, 0.64, 0.35];
+function addTree(m, x, z, seed, round, cherry, low) {
+  const s = 0.88 + rnd(seed, 5) * 0.35, g1 = cherry ? [0.95, 0.62, 0.74] : [0.24, 0.56, 0.12], g2 = cherry ? [1, 0.78, 0.86] : [0.42, 0.74, 0.18], g3 = cherry ? [1, 0.88, 0.93] : [0.56, 0.84, 0.26];
   m.tube(x, 0, z, 0.6 * s, 0.12, 0.09, [0.52, 0.35, 0.23], 6);
-  if (!round && rnd(seed, 9) > 0.72) { [[0.45, 0.62], [0.85, 0.48], [1.2, 0.32]].forEach(([y, r], i) => m.tube(x, y * s, z, (y + 0.72) * s, r * s, 0.02, i % 2 ? g2 : g1, 8)); return; }
-  m.ball(x, 1.02 * s, z, 0.56 * s, 0.52 * s, 0.56 * s, g1, 8, 5); m.ball(x - 0.12, 1.36 * s, z + 0.08, 0.38 * s, 0.34 * s, 0.38 * s, g2, 7, 5);
+  if (low) { m.ball(x, 0.95 * s, z, 0.52 * s, 0.46 * s, 0.52 * s, g1, 6, 4); m.ball(x + 0.1, 1.25 * s, z + 0.1, 0.38 * s, 0.34 * s, 0.38 * s, g2, 6, 3); return; }
+  if (!round && rnd(seed, 9) > 1) { [[0.45, 0.62], [0.85, 0.48], [1.2, 0.32]].forEach(([y, r], i) => m.tube(x, y * s, z, (y + 0.72) * s, r * s, 0.02, i % 2 ? g2 : g1, 8)); return; }
+  m.ball(x, 0.95 * s, z, 0.52 * s, 0.42 * s, 0.52 * s, g1, 9, 5); for (let i = 0; i < 5; i++) { const a = i * 1.257 + seed; m.ball(x + Math.cos(a) * 0.32 * s, (1.02 + (i % 2) * 0.12) * s, z + Math.sin(a) * 0.32 * s, 0.28 * s, 0.26 * s, 0.28 * s, i % 2 ? g1 : g2, 7, 4); } m.ball(x + 0.03, 1.36 * s, z + 0.05, 0.34 * s, 0.3 * s, 0.34 * s, g3, 8, 5);
 }
 function addLamps(m, list) {
   list.forEach(([x, y]) => { const X = x + 0.5, Z = y + 0.5; m.tube(X, 0, Z, 1.45, 0.05, 0.035, [0.3, 0.33, 0.4], 6); m.box(X - 0.13, 1.42, Z - 0.13, X + 0.13, 1.68, Z + 0.13, [1, 0.95, 0.78], true); m.box(X - 0.17, 1.68, Z - 0.17, X + 0.17, 1.74, Z + 0.17, [0.3, 0.33, 0.4]); });
@@ -147,37 +153,29 @@ function makeTownMesh(uv) {
   });
   TREES.forEach(([x, y], i) => addTree(m, x + 0.5, y + 0.5, i));
   memoTrees().forEach(([x, y], i) => { addTree(m, x + 0.5, y + 0.5, i + 3, true, true); m.box(x + 0.66, 0, y + 0.8, x + 0.72, 0.3, y + 0.85, [0.52, 0.35, 0.23]); m.box(x + 0.5, 0.24, y + 0.85, x + 0.88, 0.44, y + 0.89, [1, 0.97, 0.9]); });   // 歴代の主人公の記念の桜
-  for (let i = 0; i < 60; i++) {          // 町の外の林
-    const side = i % 3, r = rnd(i, 21), q = rnd(i, 33);
-    if (side === 0) addTree(m, -1.2 - q * 5, r * (MAP_H + 2), i + 90); else if (side === 1) addTree(m, MAP_W + 1.2 + q * 5, r * (MAP_H + 2), i + 90); else addTree(m, r * (MAP_W + 8) - 4, MAP_H + 0.6 + q * 4, i + 90);
-  }
-  for (let i = 0; i < 16; i++) addTree(m, i * 2.4 - 3, -4.6 - rnd(i, 3) * 2, i + 200);
   addLamps(m, LAMPS);
   // 川：地面より低い水面と土手
-  const [r0, r1] = RIVER, W0 = -40, W1 = MAP_W + 40, wy = -0.45, bank = [0.72, 0.65, 0.5];
-  f.quad([W0, wy, r1], [W1, wy, r1], [W1, wy, r0], [W0, wy, r0], [0, 1, 0], [0.42, 0.7, 0.82]);
+  const [r0, r1] = RIVER, W0 = 0, W1 = MAP_W, wy = -1.2, bank = [0.8, 0.81, 0.8];
   f.quad([W0, wy, r0], [W1, wy, r0], [W1, 0, r0], [W0, 0, r0], [0, 0, 1], bank); f.quad([W0, wy, r1], [W1, wy, r1], [W1, 0, r1], [W0, 0, r1], [0, 0, -1], bank);
-  for (let i = 0; i < 30; i++) { const x = rnd(i, 3) * 34 - 2, z = r0 + 0.3 + rnd(i, 8) * 2.4; f.box(x, wy, z, x + 0.7, wy + 0.012, z + 0.05, [0.68, 0.86, 0.93]); }
-  [6, 22].forEach(x => { f.box(x, -0.2, r0, x + 2, -0.01, r1, [0.55, 0.4, 0.27]); [x - 0.06, x + 1.94].forEach(X => { f.box(X, 0.42, r0 - 0.3, X + 0.12, 0.52, r1 + 0.3, [0.76, 0.33, 0.24]); for (let z = r0 - 0.3; z <= r1 + 0.3; z += 0.6) f.box(X + 0.01, 0, z, X + 0.11, 0.45, z + 0.1, [0.76, 0.33, 0.24]); }); [r0 + 0.9, r1 - 1].forEach(z => f.box(x + 0.1, wy - 0.3, z, x + 1.9, -0.2, z + 0.2, [0.45, 0.33, 0.24])); });
+  [[0, 6], [8, 14], [16, 22], [24, 30]].forEach(([a, b]) => [r0 - 0.12, r1 + 0.04].forEach(z => { f.box(a, 0.3, z, b, 0.36, z + 0.08, [0.93, 0.94, 0.95]); for (let x = a + 0.1; x < b; x += 0.75) f.box(x, 0, z + 0.01, x + 0.05, 0.3, z + 0.07, [0.93, 0.94, 0.95]); }));
+  [6, 22].forEach(x => { f.box(x, -0.32, r0, x + 2, -0.01, r1, [0.74, 0.76, 0.78]); [x - 0.1, x + 1.92].forEach(X => { m.box(X, -0.2, r0 - 0.4, X + 0.18, 0.4, r1 + 0.4, [0.9, 0.91, 0.92]); [r0 - 0.5, r1 + 0.3].forEach(z => m.box(X - 0.04, 0, z, X + 0.22, 0.55, z + 0.22, [0.95, 0.96, 0.96])); }); m.box(x + 0.1, -1.2, r0 + 1.35, x + 1.9, -0.3, r0 + 1.65, [0.72, 0.74, 0.76]); });
   f.box(14, 0, r0 - 0.35, 16, 0.4, r0 - 0.25, [0.9, 0.88, 0.82]); f.box(14, 0, r1 + 0.25, 16, 0.4, r1 + 0.35, [0.9, 0.88, 0.82]);
   // 公園：ベンチ・池のふち・はすの葉
   m.box(9.1, 0.2, 13.2, 10.2, 0.27, 13.5, [0.72, 0.51, 0.33]); m.box(9.1, 0.32, 13.14, 10.2, 0.55, 13.2, [0.66, 0.46, 0.3]); [9.18, 10.05].forEach(x => m.box(x, 0, 13.2, x + 0.08, 0.2, 13.48, [0.35, 0.35, 0.4]));
   for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; m.ball(11 + Math.cos(a) * 1.02, 0.05, 11 + Math.sin(a) * 1.02, 0.17, 0.12, 0.17, [0.74, 0.73, 0.7], 6, 3); }
   [[10.6, 10.7], [11.35, 11.25]].forEach(([x, z]) => m.tube(x, 0, z, 0.03, 0.17, 0.17, [0.33, 0.62, 0.4], 8)); m.ball(11.35, 0.1, 11.25, 0.08, 0.08, 0.08, [0.96, 0.72, 0.8], 6, 4);
   // 線路とホーム
-  f.box(-40, -0.05, -3.3, MAP_W + 40, 0.06, -1.5, [0.68, 0.63, 0.56]); for (let x = -12; x < MAP_W + 12; x += 0.7) f.box(x, 0.06, -3.1, x + 0.22, 0.1, -1.7, [0.5, 0.36, 0.26]);
-  [-2.85, -1.98].forEach(z => f.box(-40, 0.1, z, MAP_W + 40, 0.17, z + 0.06, [0.75, 0.78, 0.82])); m.box(20, 0, -1.4, MAP_W + 2, 0.32, -0.4, [0.8, 0.78, 0.74]); m.box(20, 0.32, -1.4, MAP_W + 2, 0.33, -1.25, [0.95, 0.8, 0.3]);
-  m.box(23, 1.55, -1.3, MAP_W, 1.66, -0.4, rgb('#b5533c')); [23.4, 26.5, 29.5].forEach(x => m.box(x, 0.32, -0.7, x + 0.1, 1.55, -0.6, [0.6, 0.62, 0.66]));
+  f.box(-60, -0.05, -3.3, MAP_W + 70, 0.06, -1.5, [0.68, 0.63, 0.56]); for (let x = -40; x < MAP_W + 40; x += 0.7) f.box(x, 0.06, -3.1, x + 0.22, 0.1, -1.7, [0.5, 0.36, 0.26]);
+  [-2.85, -1.98].forEach(z => f.box(-60, 0.1, z, MAP_W + 70, 0.17, z + 0.06, [0.75, 0.78, 0.82])); m.box(20, 0, -1.4, MAP_W + 2, 0.32, -0.4, [0.8, 0.78, 0.74]); m.box(20, 0.32, -1.4, MAP_W + 2, 0.33, -1.25, [0.95, 0.8, 0.3]);
+  m.box(23, 1.55, -1.3, MAP_W, 1.66, -0.4, rgb('#4b78ad')); [23.4, 26.5, 29.5].forEach(x => m.box(x, 0.32, -0.7, x + 0.1, 1.55, -0.6, [0.6, 0.62, 0.66]));
   for (let x = -2; x < 20; x += 1.1) m.box(x, 0, -1.25, x + 0.08, 0.42, -1.17, [0.93, 0.92, 0.88]); m.box(-2, 0.3, -1.24, 20, 0.36, -1.19, [0.93, 0.92, 0.88]);
-  const grass = [0.61, 0.79, 0.43];
-  f.quad([-90, -0.03, RIVER[0]], [120, -0.03, RIVER[0]], [120, -0.03, -90], [-90, -0.03, -90], [0, 1, 0], grass); f.quad([-90, -0.03, 140], [120, -0.03, 140], [120, -0.03, RIVER[1]], [-90, -0.03, RIVER[1]], [0, 1, 0], grass);
   return { m, f };
 }
 function makeTrainMesh() {
   const m = new Mesh();
   for (let k = 0; k < 3; k++) {
-    const x = k * 4.6; m.box(x, 0.3, -2.95, x + 4.4, 1.5, -1.75, [0.95, 0.94, 0.9]); m.box(x + 0.05, 1.5, -2.85, x + 4.35, 1.6, -1.85, [0.7, 0.73, 0.77]); m.box(x - 0.005, 0.42, -2.96, x + 4.405, 0.62, -1.74, [0.3, 0.6, 0.5]);
-    for (let i = 0; i < 5; i++) m.box(x + 0.2 + i * 0.84, 0.82, -2.97, x + 0.84 + i * 0.84, 1.24, -1.73, [0.55, 0.72, 0.8], true); m.box(x + 0.3, 0.16, -2.8, x + 4.1, 0.3, -1.9, [0.25, 0.26, 0.3]);
+    const x = k * 4.6; m.box(x, 0.3, -2.95, x + 4.4, 1.5, -1.75, [0.95, 0.94, 0.9]); m.box(x + 0.05, 1.5, -2.85, x + 4.35, 1.6, -1.85, [0.7, 0.73, 0.77]); m.box(x - 0.005, 0.42, -2.96, x + 4.405, 0.62, -1.74, [0.16, 0.42, 0.78]);
+    for (let i = 0; i < 5; i++) m.box(x + 0.2 + i * 0.84, 0.82, -2.97, x + 0.84 + i * 0.84, 1.24, -1.73, [0.2, 0.34, 0.52], true); m.box(x + 0.3, 0.16, -2.8, x + 4.1, 0.3, -1.9, [0.25, 0.26, 0.3]);
   }
   return m;
 }
@@ -211,3 +209,5 @@ function makeCarMesh(kind) {                 // 前が +x。色は塗るとき�
   [-0.36, 0.36].forEach(x => m.box(x - 0.12, 0, -0.29, x + 0.12, 0.22, 0.29, [0.16, 0.16, 0.2])); [-0.18, 0.18].forEach(z => { m.box(0.6, 0.22, z - 0.06, 0.635, 0.3, z + 0.06, [1, 0.97, 0.8], true); m.box(-0.635, 0.22, z - 0.06, -0.6, 0.3, z + 0.06, [0.85, 0.2, 0.18]); });
   return m;
 }
+
+function makeBusMesh() { const m = new Mesh(); m.box(-1.2, 0.16, -0.33, 1.2, 0.95, 0.33, ONE); m.box(-1.1, 0.5, -0.34, 1.1, 0.82, 0.34, [0.18, 0.28, 0.4], true); m.box(-1.21, 0.48, -0.28, 1.21, 0.84, 0.28, [0.18, 0.28, 0.4]); [-0.75, 0.75].forEach(x => m.box(x - 0.16, 0, -0.35, x + 0.16, 0.28, 0.35, [0.13, 0.13, 0.17])); return m; }
