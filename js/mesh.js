@@ -81,7 +81,7 @@ function makeAtlas(cells, ppu) {
     const e = 0.6; uv[o.key] = [[(x + e) / ATLAS_W, (y + h - e) / ATLAS_H], [(x + w - e) / ATLAS_W, (y + h - e) / ATLAS_H], [(x + w - e) / ATLAS_W, (y + e) / ATLAS_H], [(x + e) / ATLAS_W, (y + e) / ATLAS_H]];
     x += w + 6;
   });
-  uv.bottom = y + row;
+  uv.bottom = y + row; if (uv.bottom > ATLAS_H) return makeAtlas(cells, ppu * 0.93);   // 入りきらなければ、少し小さく描きなおす
   return { color: cc, light: lc, uv };
 }
 
@@ -128,8 +128,8 @@ function addBuilding(m, b, uv) {
     if (b.id === 'school') { m.box(dx - 0.75, H, z1 - 0.9, dx + 0.75, H + 1.1, z1 + 0.02, rgb(b.wall)); m.roof(dx - 0.9, z1 - 1.05, dx + 0.9, z1 + 0.17, H + 1.1, 0.6, b.roof, true, b.wall); m.tube(dx, H + 0.55, z1 + 0.02, H + 0.56, 0.01, 0.01, ONE, 4); m.box(dx - 0.28, H + 0.27, z1 + 0.02, dx + 0.28, H + 0.83, z1 + 0.05, [1, 1, 0.97], true); m.box(dx - 0.02, H + 0.53, z1 + 0.05, dx + 0.02, H + 0.76, z1 + 0.07, [0.2, 0.2, 0.3]); m.box(dx, H + 0.53, z1 + 0.05, dx + 0.16, H + 0.57, z1 + 0.07, [0.2, 0.2, 0.3]); }
   }
 }
-function addTree(m, x, z, seed, round) {
-  const s = 0.88 + rnd(seed, 5) * 0.35, g1 = [0.29, 0.54, 0.3], g2 = [0.38, 0.64, 0.35];
+function addTree(m, x, z, seed, round, cherry) {
+  const s = 0.88 + rnd(seed, 5) * 0.35, g1 = cherry ? [0.93, 0.66, 0.74] : [0.29, 0.54, 0.3], g2 = cherry ? [0.98, 0.78, 0.84] : [0.38, 0.64, 0.35];
   m.tube(x, 0, z, 0.6 * s, 0.12, 0.09, [0.52, 0.35, 0.23], 6);
   if (!round && rnd(seed, 9) > 0.72) { [[0.45, 0.62], [0.85, 0.48], [1.2, 0.32]].forEach(([y, r], i) => m.tube(x, y * s, z, (y + 0.72) * s, r * s, 0.02, i % 2 ? g2 : g1, 8)); return; }
   m.ball(x, 1.02 * s, z, 0.56 * s, 0.52 * s, 0.56 * s, g1, 8, 5); m.ball(x - 0.12, 1.36 * s, z + 0.08, 0.38 * s, 0.34 * s, 0.38 * s, g2, 7, 5);
@@ -146,6 +146,7 @@ function makeTownMesh(uv) {
     m.box(x - 0.7, 0.35, z + 0.03, x + 0.7, 0.8, z + 0.1, [1, 0.97, 0.9]); [0.48, 0.6].forEach(y => m.box(x - 0.5, y, z + 0.1, x + 0.5, y + 0.05, z + 0.11, [0.6, 0.5, 0.4]));
   });
   TREES.forEach(([x, y], i) => addTree(m, x + 0.5, y + 0.5, i));
+  memoTrees().forEach(([x, y], i) => { addTree(m, x + 0.5, y + 0.5, i + 3, true, true); m.box(x + 0.66, 0, y + 0.8, x + 0.72, 0.3, y + 0.85, [0.52, 0.35, 0.23]); m.box(x + 0.5, 0.24, y + 0.85, x + 0.88, 0.44, y + 0.89, [1, 0.97, 0.9]); });   // 歴代の主人公の記念の桜
   for (let i = 0; i < 60; i++) {          // 町の外の林
     const side = i % 3, r = rnd(i, 21), q = rnd(i, 33);
     if (side === 0) addTree(m, -1.2 - q * 5, r * (MAP_H + 2), i + 90); else if (side === 1) addTree(m, MAP_W + 1.2 + q * 5, r * (MAP_H + 2), i + 90); else addTree(m, r * (MAP_W + 8) - 4, MAP_H + 0.6 + q * 4, i + 90);
@@ -197,8 +198,15 @@ function makePersonMesh(p) {
 }
 function makeLegMesh() { const m = new Mesh(); m.box(-0.055, -0.19, -0.06, 0.055, 0.02, 0.06, [0.23, 0.25, 0.32]); m.box(-0.06, -0.2, -0.06, 0.06, -0.14, 0.1, [0.3, 0.2, 0.17]); return m; }
 function makeUmbrellaMesh() { const m = new Mesh(); m.tube(0.16, 0.4, 0.12, 1.3, 0.015, 0.015, [0.35, 0.37, 0.42], 5); m.ball(0.1, 0.98, 0.06, 0.52, 0.32, 0.52, ONE, 10, 4, 0.5); return m; }
-function makeCarMesh() {                 // 前が +x。色は塗るときにかける
+function makeCarMesh(kind) {                 // 前が +x。色は塗るときにかける
   const m = new Mesh(), g2 = [0.35, 0.45, 0.55];
+  if (kind) {                            // 自分の車：軽は短く背が高い、スポーツは長くて低い
+    const [L, H, a, b] = { kei: [0.46, 0.68, -0.4, 0.24], family: [0.64, 0.66, -0.56, 0.3], sport: [0.68, 0.44, -0.34, 0.16] }[kind], B = kind === 'sport' ? 0.29 : 0.36;
+    m.box(-L, 0.12, -0.28, L, B, 0.28, ONE); m.box(a, B, -0.24, b, H, 0.24, ONE); m.box(a + 0.06, B + 0.02, -0.25, b - 0.05, H - 0.04, 0.25, g2); m.box(a - 0.01, B + 0.02, -0.2, b + 0.01, H - 0.04, 0.2, g2);
+    if (kind === 'sport') { m.box(-L, 0.4, -0.27, -L + 0.12, 0.44, 0.27, ONE); [-0.2, 0.2].forEach(z => m.box(-L + 0.03, B, z - 0.02, -L + 0.08, 0.4, z + 0.02, ONE)); }
+    [-L * 0.6, L * 0.6].forEach(x => m.box(x - 0.12, 0, -0.3, x + 0.12, 0.23, 0.3, [0.16, 0.16, 0.2])); [-0.18, 0.18].forEach(z => { m.box(L - 0.02, 0.2, z - 0.06, L + 0.015, 0.28, z + 0.06, [1, 0.97, 0.8], true); m.box(-L - 0.015, 0.2, z - 0.06, -L + 0.02, 0.28, z + 0.06, [0.85, 0.25, 0.2], true); });
+    return m;
+  }
   m.box(-0.62, 0.13, -0.27, 0.62, 0.36, 0.27, ONE); m.box(-0.42, 0.36, -0.23, 0.3, 0.57, 0.23, ONE); m.box(-0.36, 0.39, -0.24, 0.24, 0.53, 0.24, g2); m.box(-0.43, 0.39, -0.19, 0.31, 0.53, 0.19, g2);
   [-0.36, 0.36].forEach(x => m.box(x - 0.12, 0, -0.29, x + 0.12, 0.22, 0.29, [0.16, 0.16, 0.2])); [-0.18, 0.18].forEach(z => { m.box(0.6, 0.22, z - 0.06, 0.635, 0.3, z + 0.06, [1, 0.97, 0.8], true); m.box(-0.635, 0.22, z - 0.06, -0.6, 0.3, z + 0.06, [0.85, 0.2, 0.18]); });
   return m;

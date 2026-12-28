@@ -169,7 +169,7 @@ function decide(c) { sheet(c.name + 'に決める？', '就活はここで終わ
 function join(c) {
   const study = S.hunt.study, tried = Object.keys(S.hunt.apps).length;
   S.phase = 'job'; S.company = c.id; S.visit = null; S.exp = Math.min(140, Math.round(study * 1.3)); S.day++; while (weekIdx() !== 0) S.day++;
-  Object.assign(S, { leaving: null, ot: null, weeks: 0, role: 'dev', roleDay: S.day, sk: {}, move: null, proj: null, rem: null, solo: 0, duty: remoteDays() ? 'first' : null, t: 7 * 60, worked: false, work: null, delay: false, visited: {}, talked: {}, log: [], earn: 0, spend: 0, rain: false, rides: Math.max(S.rides, 0) }); addSta(100); addMood(20);
+  Object.assign(S, { cv: null, sal: 1, coDay: S.day, hist: [], rec: { rel: 0, clean: 0, saved: 0 }, ch: { apps: {}, scouts: [], plan: null }, kept: 0, off: 0, leaving: null, ot: null, weeks: 0, role: 'dev', roleDay: S.day, sk: {}, move: null, proj: null, rem: null, solo: 0, duty: remoteDays() ? 'first' : null, t: 7 * 60, worked: false, work: null, delay: false, visited: {}, talked: {}, log: [], earn: 0, spend: 0, rain: false, rides: Math.max(S.rides, 0) }); addSta(100); addMood(20);
   save(); morning();
   sheet(c.name + ' 入社の日', (tried ? tried + '社に応募して、たどりついた場所。\n' : '') + '今日から社会人です。', [{ label: 'いってきます', main: 1, on: closeSheet }], listBox([['タイプ', CO_TYPES[c.type].name]].concat(standRows(c), [['勤務地', c.bld.name + ' ' + c.floor + '階'], ['始業', startText(c)], ['新人の1日のきほん給', yen(dayPay(0))], ['いそがしさ', dots(c.busy)]])));
 }
@@ -179,7 +179,7 @@ function huntGoal() {
   if (scene === 'office') return ['面接おつかれさま。エレベーターで1階へおりよう。', byId('elev')];
   const iv = Object.keys(h.apps).map(i => COMPANIES[i]).find(c => /^iv/.test(h.apps[c.id].st));
   const web = COMPANIES.find(onlineOk);
-  if (web && scene === 'town' && !isHoliday() && S.t < 17.5 * 60) return ['オンライン面接：' + web.name + '（家のパソコンで・平日9〜18時）', byId('home')];
+  if (web && scene === 'town' && !isHoliday() && S.t < 17.5 * 60) return ['オンライン面接：' + web.name + '（家のパソコンで・平日9〜18時）', homeB()];
   if (iv && !isHoliday() && S.t < 17.5 * 60) return ['面接：' + iv.name + '（' + iv.bld.name + ' ' + iv.floor + '階・平日9〜18時）', scene === 'town' ? byId('station') : iv.bld];
   if (offers().length) return ['内定があります。就活ノートで会社を決めるか、続けるか選ぼう。' + left, null];
   if (S.t > 20 * 60) return ['今日はここまで。家でゆっくり休もう。' + left, wayTo('home')];

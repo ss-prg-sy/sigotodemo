@@ -135,7 +135,7 @@ const working = () => S.work && !S.worked;
 const lunchTime = () => working() && S.work.slot === 1 && !S.work.task && S.t < 13 * 60;
 function atSpot(id) {
   const w = S.work, back = [{ label: 'もどる', main: 1, on: closeSheet }], b = byId(id);
-  if (hunting()) return S.visit != null && id === 'meet' ? interview() : sheet(b.name, S.visit != null ? '社員さんの場所みたい。会議室Aへ行こう。' : '面接は終わった。そっと帰ろう。', back);
+  if (guestNow()) return S.visit != null && id === 'meet' ? hunting() ? interview() : chInterview(COMPANIES[S.visit]) : sheet(b.name, S.visit != null ? '社員さんの場所みたい。会議室Aへ行こう。' : '面接は終わった。そっと帰ろう。', back);
   if (id === 'meet' && moveReady() && !(working() && w.task && JOBS[w.task].at === 'meet')) return sheet('会議室A', '人事が待っている。「' + ROLES[S.move.role].name + '」への面談を受ける？', [{ label: '面談を受ける', note: '30分 / 体力-5', main: 1, on: moveInterview }, { label: 'またあとで', on: closeSheet }]);
   if (!working()) return sheet(b.name, S.worked ? '今日の仕事はもう終わり。帰ろう。' : 'いまは用事がない。', back);
   if (w.task) {
@@ -156,7 +156,7 @@ function chooseJob() {
   } })), remoteBody());
 }
 function jobDone(n, text) {
-  const w = S.work; w.stars.push(n); S.sk[w.task] = sk(w.task) + n; addSta(-Math.round((onFire() ? 1.3 : 1) * (isRemote() ? 11 : 14) * (0.7 + myCo().busy * 0.1))); addMood(n === 3 ? -3 : -7);
+  const w = S.work; w.stars.push(n); S.sk[w.task] = sk(w.task) + n; addSta(-Math.round((onFire() ? 1.3 : 1) * (isRemote() ? 11 * (w.place === 'home' ? (hasBig('desk') ? 0.8 : 1) * (S.home === 'house' ? 0.9 : 1) : 1) : 14) * (0.7 + myCo().busy * 0.1))); addMood(n === 3 ? -3 : -7);
   const e = addExp(n * 10); w.last = w.task; w.task = null; w.opts = null;
   S.t = Math.max(S.t, slotEnd(w.slot)); w.slot++; syncPeople(true); updateHud();
   sheet(n === 3 ? 'かんぺき！' : n === 2 ? 'いい仕事！' : 'なんとか終わった', text + '\n経験 +' + e, [{ label: w.slot === 1 ? 'お昼休みにする' : 'つぎへ', main: 1, on: () => w.slot >= SLOTS.length ? endWork() : isRemote() && w.slot > 1 ? chooseJob() : closeSheet() }], starsBox(n));

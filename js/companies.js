@@ -103,7 +103,7 @@ const startAt = () => myCo().start || (isFlex() ? 10 * 60 : WORK_START);
 const endAt = () => isFlex() && S.work ? clamp(Math.ceil((S.work.inT + 540) / 10) * 10, 16 * 60, 19 * 60) : 18 * 60;
 const startText = c => STYLE[c.style].flex ? '10:00までに' : clockText(c.start || WORK_START);
 // 会社の年収の目安に合わせて、1日のきほん給が変わる（かもめ坂 = 1倍。新人のうちは差が小さめ）
-const dayPay = r => Math.round(RANKS[r].pay * role().pay * Math.pow(myCo().pay / COMPANIES[MY_FIRST].pay, 0.6) * (myCo().wage === 'fixed' ? 1.08 : 1) / 100) * 100;
+const dayPay = r => Math.round(RANKS[r].pay * role().pay * Math.pow(myCo().pay / COMPANIES[MY_FIRST].pay, 0.6) * (myCo().wage === 'fixed' ? 1.08 : 1) * (S.sal || 1) / 100) * 100;
 const FIXED_OT = 10;                      // みなし残業にふくまれる回数（4週ごと）
 const otMonth = () => Math.floor((S.day - 1) / 28);
 const otCount = () => S.ot && S.ot.m === otMonth() ? S.ot.n : 0;

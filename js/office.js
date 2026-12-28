@@ -44,11 +44,14 @@ const GUEST = townie('あやさん');
 const NAME_POOL = 'いずみ,かなえ,そら,まこと,ちはる,ゆうと,れい,みさき,だいち,ことね,はやと,あかり,けんじ,なお,しんや,ふうか,たいが,めぐみ,りょうこ,つばさ,まさる,えり,こうへい,ひかり,よしこ,ゆうき,さとる,まなみ,いつき,ちなつ,てつや,あんな,かずま,みつき,のりこ,せいじ,はづき,とおる,ゆりか,じんぺい'.split(',');
 const LOOK_C = ['#4c8f8a', '#5c9a4a', '#6fb3b8', '#4b5063', '#b5563f', '#3f4a5c', '#e0909c', '#6f9fc4', '#2f5f9e', '#5a6b4a', '#8f7a4f', '#7f5fa0', '#d08a3a', '#4f6f6a'], LOOK_H = ['#3a2c28', '#2f2622', '#8a5a3c', '#77736f', '#4a3026', '#c9c5c0', '#6b4028', '#2b2623'];
 const teams = {};
-const officeCo = () => S.visit != null ? COMPANIES[S.visit] : S.leaving != null && hunting() ? COMPANIES[S.leaving] : myCo();
-function staffNow() {
-  const c = officeCo(); if (c.id === MY_FIRST) return STAFF;
-  return teams[c.id] || (teams[c.id] = STAFF.map((s, i) => { const nm = NAME_POOL[(c.id * 7 + i * 3) % NAME_POOL.length] + (i === 3 ? '部長' : i === 4 ? 'PL' : 'さん'); return { k: i, seat: s.seat, p: { name: nm, key: c.id + ':' + nm, job: s.p.job, lines: s.p.lines, c: LOOK_C[(i * 5 + c.id) % 14], hair: LOOK_H[(i * 3 + c.id) % 8] } }; }));
+const officeCo = () => S.visit != null ? COMPANIES[S.visit] : S.leaving != null ? COMPANIES[S.leaving] : myCo();
+// 主人公になった人の席には、新しい人が入る
+function teamOf(c) {
+  const key = c.id + '|' + S.gone.join(); if (teams[key]) return teams[key];
+  const make = (s, i, n) => { const nm = NAME_POOL[(c.id * 7 + i * 3 + n) % NAME_POOL.length] + (i === 3 ? '部長' : i === 4 ? 'PL' : 'さん'); return { name: nm, key: c.id + ':' + nm + (n ? ':' + n : ''), job: s.p.job, lines: s.p.lines, c: LOOK_C[(i * 5 + c.id + n * 3) % 14], hair: LOOK_H[(i * 3 + c.id + n) % 8] }; };
+  return teams[key] = STAFF.map((s, i) => { let p = c.id === MY_FIRST ? s.p : make(s, i, 0), n = 0; while (S.gone.includes(fkey(p))) p = make(s, i, ++n); return { k: i, seat: s.seat, p }; });
 }
+const staffNow = () => teamOf(officeCo());
 const fkey = p => p.key || p.name;        // 仲良し度の名札
 
 function paintOffice(c) {
@@ -131,7 +134,7 @@ function staffGoal(n) {
 }
 function syncStaff() {
   const boss = staffNow()[7].p, all = staffNow().filter(s => S.visit == null || s.k !== 7).concat([{ p: S.visit != null ? Object.assign({}, boss, { job: '人事・面接官' }) : GUEST, seat: [1, 1, 'right'], k: 99, guest: 1 }]);
-  npcs = all.map(s => Object.assign(makeWalker(2, 13, 1.8 + Math.random() * 0.5), s, { inT: s.guest ? 0 : 480 + s.k * 4 % 50, outT: s.guest ? 1080 : 1085 + s.k * 47 % 190, roam: false, wait: 10 + Math.random() * 50, plan: '' }));
+  npcs = all.map(s => Object.assign(makeWalker(2, 13, 1.8 + Math.random() * 0.5), s, { inT: s.guest ? 0 : 480 + s.k * 4 % 50, outT: s.guest ? (S.visit != null ? 1320 : 1080) : 1085 + s.k * 47 % 190, roam: false, wait: 10 + Math.random() * 50, plan: '' }));
   npcs.forEach(n => { n.plan = staffPlan(n); const g2 = staffGoal(n); n.x = g2.x; n.y = g2.y; staffArrive(n); });
 }
 function staffArrive(n) {

@@ -109,8 +109,8 @@ Object.assign(JOBS, {
 const sk = k => (S.sk && S.sk[k]) || 0;
 const teamBond = () => staffNow().reduce((a, s) => a + (S.friends[fkey(s.p)] || 0), 0);
 // この会社にその席がない理由
-function noSeat(k) {
-  const c = myCo();
+function noSeat(k, co) {
+  const c = co || myCo();
   if (k === 'pm' && c.flow === 'third') return '3次請けのこの会社には、PMの席がない。元請けや自社サービスの会社にはある。';
   if (['hr', 'acc', 'sales'].includes(k) && c.people < 40) return '小さな会社なので、' + ROLES[k].name + 'は社長がひとりでやっている。';
   return '';
@@ -128,21 +128,23 @@ function roleCond(k) {
 }
 const moveBusy = () => S.move && (S.move.st === 'iv' || S.move.st === 'ok');
 const moveReady = () => !hunting() && !isHoliday() && S.move && S.move.st === 'iv' && S.day > S.move.day;
-const canAsk = k => !moveBusy() && !noSeat(k) && roleCond(k).every(c => c[1]) && !(S.move && S.move.st === 'no' && S.day < S.move.day + 5);
+const canAsk = k => !S.ch.plan && !moveBusy() && !noSeat(k) && roleCond(k).every(c => c[1]) && !(S.move && S.move.st === 'no' && S.day < S.move.day + 5);
 const moveText = () => !S.move ? '' : { iv: ROLES[S.move.role].name + '：' + (S.day > S.move.day ? '会社の会議室Aで面談' : '面談は明日から'), ok: ROLES[S.move.role].name + '：月曜から異動', no: ROLES[S.move.role].name + '：今回は見送り' }[S.move.st];
 
 function careerNote() {
-  const c = myCo(), g = rankIdx(), up = RANKS[g + 1], rows = [['会社', c.name], ['職種', role().name], ['肩書き', titleNow()], ['1日のきほん給', yen(dayPay(g))], ['つぎの等級まで', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
+  const c = myCo(), g = rankIdx(), up = RANKS[g + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['職種', role().name], ['肩書き', titleNow()], ['1日のきほん給', yen(dayPay(g))], ['つぎの等級まで', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
   if (role().proj && S.proj) rows.push(['プロジェクト', projText()]);
   if (S.move) rows.push(['異動願い', moveText()]);
   const opts = Object.keys(ROLES).filter(k => k !== S.role).map(k => { const cond = roleCond(k); return { label: ROLES[k].name, note: noSeat(k) ? 'この会社にはない' : canAsk(k) ? '希望を出せる' : '条件 ' + cond.filter(x => x[1]).length + '/' + cond.length, main: canAsk(k), on: () => roleDetail(k) }; });
+  const got = chOpen().filter(x => chOf(x).st !== 'no').length + S.ch.scouts.length; opts.unshift({ label: '転職ノート', note: S.ch.plan ? COMPANIES[S.ch.plan.c].name + 'へ あと' + (S.ch.plan.day - S.day) + '日' : got ? '動きあり ' + got + '社' : S.cv ? '職務経歴書あり' : '職務経歴書・スカウト', main: !!(got || S.ch.plan), on: () => chNote() });
+  opts.push({ label: 'バトンをわたす', note: batonOk() ? 'つぎの主人公へ' : '条件 ' + batonCond().filter(x => x[1]).length + '/2', on: batonHome });
   sheet('キャリアノート', 'なりたい職種をタップすると、仕事の中身と条件が見られます。', opts.concat({ label: 'とじる', on: closeSheet }), listBox(rows));
 }
 function roleDetail(k) {
   const R = ROLES[k], g = rankIdx(), jobs = Object.keys(R.jobs || myCo().mix), no = noSeat(k), body = el('div'), pay = Math.round(dayPay(g) / role().pay * R.pay / 100) * 100;
   body.append(listBox([['肩書き', R.names[g]], ['1日のきほん給', yen(dayPay(g)) + ' → ' + yen(pay)], ['できばえの手当', R.rate ? 'とても大きい' : 'ふつう']]), el('p', 'say', 'おもな仕事：' + jobs.map(j => j === 'talk' && (k === 'hr' || k === 'acc') ? '社員の相談にのる' : JOBS[j].name).join('、')));
   body.append(el('p', 'gift', no || roleCond(k).map(c => (c[1] ? '○ ' : '・ ') + c[0]).join('\n')));
-  sheet(R.name, R.about, [{ label: '異動願いを出す', note: no ? 'この会社にはない' : moveBusy() ? 'ほかの希望を出している' : canAsk(k) ? '人事と面談' : S.move && S.move.st === 'no' && S.day < S.move.day + 5 ? '少し日をあけよう' : '条件がたりない', main: 1, off: !canAsk(k), on: () => { S.move = { role: k, st: 'iv', day: S.day }; S.log.push(R.name + 'への異動願いを出した'); careerNote(); toast('異動願いを出した。面談は明日から'); } }, { label: 'ノートにもどる', on: careerNote }], body);
+  sheet(R.name, R.about, [{ label: '異動願いを出す', note: no ? 'この会社にはない' : S.ch.plan ? '転職が決まっている' : moveBusy() ? 'ほかの希望を出している' : canAsk(k) ? '人事と面談' : S.move && S.move.st === 'no' && S.day < S.move.day + 5 ? '少し日をあけよう' : '条件がたりない', main: 1, off: !canAsk(k), on: () => { S.move = { role: k, st: 'iv', day: S.day }; S.log.push(R.name + 'への異動願いを出した'); careerNote(); toast('異動願いを出した。面談は明日から'); } }, { label: 'ノートにもどる', on: careerNote }], body);
 }
 const MOVE_MOTIVE = {
   dev: '「もう一度、自分の手で作る力をみがきたいです」', infra: '「止まらない仕組みで、みんなの毎日を支えたいです」', qa: '「使う人が困る前に、見つけて直せるようにしたいです」', pl: '「一人ひとりの得意を生かして、チームで進めたいです」',
@@ -181,18 +183,19 @@ const projText = () => phaseOf(S.proj.d) + ' ' + S.proj.d + '/' + PROJ_DAYS + '�
 const onFire = () => !!(role().proj && S.proj && S.proj.fire);
 // 1日の終わりに進める。{ rows, text } を返す
 function projDay(sum) {
+  if (S.ch.plan) S.ch.plan.hand += sum;
   if (!role().proj) return { rows: [], text: '' };
   const p = S.proj || (S.proj = newProj()), avg = sum / SLOTS.length, rows = [['プロジェクト', projText()]]; let text = '';
   if (p.d <= 4) { p.miss += Math.max(0, 2.6 - avg) * (p.d <= 2 ? 1.5 : 1); if (avg < 1.8) text = '\n' + phaseOf(p.d) + 'で、何か見落とした気がする…。'; }
   else if (p.fire) {
     p.burn++;
-    if (avg >= 2.3) { p.fire -= S.role === 'pm' || S.role === 'pl' ? 2 : 1; if (p.fire <= 0) { p.fire = 0; p.miss *= 0.4; addMood(8); text = '\n炎上がおさまった！ みんなでひと息。'; } else text = '\n火は小さくなってきた。もうひとふんばり。'; }
+    if (avg >= 2.3) { p.fire -= S.role === 'pm' || S.role === 'pl' ? 2 : 1; if (p.fire <= 0) { p.fire = 0; S.rec.saved++; p.miss *= 0.4; addMood(8); text = '\n炎上がおさまった！ みんなでひと息。'; } else text = '\n火は小さくなってきた。もうひとふんばり。'; }
     else { p.fire = Math.min(3, p.fire + 1); text = '\n火が広がっている…。'; }
   } else if (p.d < PROJ_DAYS && Math.random() < p.miss * 0.07 + Math.max(0, myCo().busy - 2) * 0.015) {
     p.fire = 2; addMood(-6); S.log.push('「' + p.n + '」が炎上した'); text = p.miss > 1 ? '\n要件定義と設計の見落としが、' + phaseOf(p.d) + 'で見つかって炎上！' : '\nお客さまの急な変更で、プロジェクトが炎上！';
   }
   if (p.d >= PROJ_DAYS) {
-    const k = p.burn === 0 && !p.fire ? 1 : p.burn < 3 && !p.fire ? 0.5 : 0.2, b = Math.round(dayPay(rankIdx()) * k / 100) * 100; earn(b); addMood(k === 1 ? 15 : 6);
+    const k = p.burn === 0 && !p.fire ? 1 : p.burn < 3 && !p.fire ? 0.5 : 0.2, b = Math.round(dayPay(rankIdx()) * k / 100) * 100; earn(b); S.rec.rel++; if (k === 1) S.rec.clean++; addMood(k === 1 ? 15 : 6);
     rows.push(['リリース手当', '+' + yen(b)]); S.log.push('「' + p.n + '」をリリースした'); text = '\n「' + p.n + '」をリリース！ ' + (k === 1 ? '炎上なしの大成功。' : k === 0.5 ? '苦労したけど、無事に出せた。' : 'ぼろぼろだけど、なんとか出せた。'); S.proj = null;
   } else p.d++;
   return { rows, text };

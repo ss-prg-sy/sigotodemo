@@ -75,3 +75,9 @@ button.main{background:var(--go);color:#fff;font-weight:bold}
 .racks button{height:74px;border-radius:10px;background:#232a40;color:#8f9bbd;font-size:20px;border-bottom:7px solid #39435f}
 .racks button.on{background:#2f6f5a;color:#fff;border-bottom-color:#7dffc0}
 .racks button.ng{background:#8d2f22;color:#fff}
+
+.colors{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:12px}
+.colors button{min-height:44px;border-radius:10px;font-size:14px;border:3px solid transparent}
+.colors button.on{box-shadow:0 0 0 2px #fffaf0,0 0 0 5px #33405e}
+.opts span{white-space:pre-line}
+.say{white-space:pre-line}

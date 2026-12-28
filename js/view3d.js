@@ -2,7 +2,8 @@
 const cv = document.getElementById('view'), fx = document.getElementById('fx'), g = fx.getContext('2d');
 const gl = cv.getContext('webgl2', { antialias: true, stencil: true, alpha: false });
 let vw = 0, vh = 0, dpr = 1, quality = 2;
-const FOV = 28 * Math.PI / 180, TAN = Math.tan(FOV / 2);
+const tanOf = deg => Math.tan(deg * Math.PI / 360);
+let TAN = tanOf(28);     // 見える広さ（タワーの窓からは広角にする）
 // x,z = 見ている地面の位置 / s = 1マスが画面で何ピクセルか / pitch = 見下ろす角度 / yaw = 町の回転
 const cam = { x: 15, z: 20, s: 14, pitch: 0.85, yaw: 0 };
 let view = null;       // 計算ずみのカメラ
@@ -32,7 +33,7 @@ void main(){
   if (mode == 1) o = vec4(b * (tint + L.rgb * dark), 1.0);
   else o = vec4(b * tint * (1.0 - L.a * dark) + L.rgb * dark, 1.0);
 }`;
-let prog, U, town, flatM, ground, train, car, legs, umbrella, texWall, texWallLit, texGround, texGroundLit, people = new Map();
+let prog, U, town, flatM, ground, train, car, legs, umbrella, myCars = {}, texWall, texWallLit, texGround, texGroundLit, people = new Map();
 
 function makeProgram() {
   const add = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(prog, s); };
@@ -72,7 +73,7 @@ function buildArt() {
 }
 // スマホで別アプリに行ったあとなどに絵が消えたら、作りなおす
 cv.addEventListener('webglcontextlost', e => e.preventDefault());
-cv.addEventListener('webglcontextrestored', () => { prog = town = flatM = ground = legs = texWall = texWallLit = texGround = texGroundLit = null; people = new Map(); buildArt(); });
+cv.addEventListener('webglcontextrestored', () => { prog = town = flatM = ground = legs = texWall = texWallLit = texGround = texGroundLit = null; people = new Map(); myCars = {}; buildArt(); });
 
 // ---- カメラの計算 ----
 function setCamera() {
@@ -153,7 +154,9 @@ function drawWorld(now, dt, me, target, overview) {
   const crowd = npcs.filter(n => !n.inside).map(n => [n, n.p]); if (me) crowd.push([me, ME]);
   crowd.forEach(([w]) => { let d = YAW[w.dir] - w.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.yaw += d * (1 - Math.exp(-dt * 14)); });
   const k = clamp(24 / cam.s, 1, 1.7) * 1.12, tx = room ? null : trainX(now), tm = tx == null ? null : place(scene === 'city' ? tx - 12 : tx, 0, scene === 'city' ? 30 : 0, 0, 1);
-  const drawCars = () => { if (scene !== 'city') return; cars.forEach(c => { gl.uniform3fv(U.mul, c.col); draw(car, place(c.x, 0, c.z, c.dir > 0 ? 0 : Math.PI, 1.12)); }); gl.uniform3f(U.mul, 1, 1, 1); };
+  const spot = carSpot(), drawCars = () => {
+    if (spot) { const kind = S.car.kind; if (!myCars[kind]) myCars[kind] = upload(makeCarMesh(kind)); gl.uniform3fv(U.mul, rgb(S.car.col)); draw(myCars[kind], place(spot[0], 0, spot[1], spot[2], 1.12)); gl.uniform3f(U.mul, 1, 1, 1); }
+    if (scene !== 'city') return; cars.forEach(c => { gl.uniform3fv(U.mul, c.col); draw(car, place(c.x, 0, c.z, c.dir > 0 ? 0 : Math.PI, 1.12)); }); gl.uniform3f(U.mul, 1, 1, 1); };
 
   bind(texWall, texWallLit); gl.uniform1i(U.mode, 0); draw(flatM);
   bind(texGround, texGroundLit); gl.uniform1i(U.mode, 1); draw(ground);

@@ -1,6 +1,6 @@
 // 3Dの町に貼る「絵」を描くところ（地面・建物の壁・自分の部屋）
 const PPU = 80;                       // 壁の絵の細かさ（1マスあたりの点の数）
-const ATLAS_W = 2048, ATLAS_H = 3072; // 壁の絵をまとめて貼る台紙
+const ATLAS_W = 2048, ATLAS_H = 4096; // 壁の絵をまとめて貼る台紙
 
 function rr(c, x, y, w, h, r, f) { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 function rgb(hex, k) { const n = parseInt(hex.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => clamp(v * (k || 1) / 255, 0, 1)); }
@@ -132,16 +132,30 @@ function skyTint(t) {
 }
 
 // 部屋の絵（買った家具がふえていく）
+// 高い階の窓：町の屋根と、遠くのビル
+function roomView(c, night) {
+  c.fillStyle = '#c9ced4'; c.fillRect(140, 10, 420, 112); c.save(); c.beginPath(); c.rect(146, 16, 408, 100); c.clip(); c.fillStyle = night ? '#232b57' : '#a9d8ea'; c.fillRect(146, 16, 408, 100);
+  for (let i = 0; i < 22; i++) { const h = 18 + rnd(i, 7) * 42, x = 140 + i * 20; c.fillStyle = night ? '#38427a' : '#c3d6df'; c.fillRect(x, 92 - h, 16, h + 30); c.fillStyle = night ? '#ffdf94' : 'rgba(255,255,255,.7)'; for (let y = 98 - h; y < 90; y += 9) { if (rnd(i, y) > 0.35) c.fillRect(x + 3, y, 4, 4); if (rnd(y, i) > 0.35) c.fillRect(x + 9, y, 4, 4); } }
+  for (let i = 0; i < 30; i++) { c.fillStyle = ['#b8553a', '#5b87a8', '#6a9a6d', '#c98a3f'][i % 4]; c.globalAlpha = night ? 0.45 : 1; c.fillRect(144 + i * 14, 94 + (i % 3) * 4, 11, 24); } c.globalAlpha = 1; c.restore();
+  c.fillStyle = '#c9ced4'; [280, 416].forEach(x => c.fillRect(x, 14, 5, 104));
+}
 function drawRoom(c2) {
-  c2.width = 880; c2.height = 480;
-  const c = c2.getContext('2d'); c.scale(2.2, 2.2);
-  c.fillStyle = '#f1e2c6'; c.fillRect(0, 0, 400, 130); c.fillStyle = '#cfa673'; c.fillRect(0, 130, 400, 90);
-  c.fillStyle = '#bd935f'; for (let i = 0; i < 4; i++) c.fillRect(0, 148 + i * 20, 400, 1.5);
-  c.fillStyle = '#e0cda9'; c.fillRect(0, 124, 400, 6);
+  const home = S.home, big = homeNow().big, RW = big ? 570 : 400, k = 880 / RW, look = { apart: ['#f1e2c6', '#cfa673'], mansion: ['#e6e4ec', '#c9ae8c'], house: ['#f4ead2', '#b98a5c'], tower: ['#e3e6ea', '#a79a8f'] }[home] || ['#f1e2c6', '#cfa673'];
+  c2.width = 880; c2.height = Math.round(220 * k) - (big ? 0 : 4);
+  const c = c2.getContext('2d'); c.scale(k, k);
+  c.fillStyle = look[0]; c.fillRect(0, 0, RW, 130); c.fillStyle = look[1]; c.fillRect(0, 130, RW, 90);
+  c.fillStyle = 'rgba(90,60,30,.2)'; for (let i = 0; i < 4; i++) c.fillRect(0, 148 + i * 20, RW, 1.5);
+  c.fillStyle = 'rgba(150,120,80,.25)'; c.fillRect(0, 124, RW, 6);
   const night = skyTint(S.t).dark > 0.4;
+  if (home === 'tower') roomView(c, night); else {
   rr(c, 150, 24, 100, 70, 4, '#8a6242'); rr(c, 156, 30, 88, 58, 2, night ? '#27305e' : '#a9d8ea');
   if (night) { c.fillStyle = '#ffeeb0'; c.beginPath(); c.arc(222, 46, 8, 0, 7); c.fill(); [[170, 40], [186, 62], [206, 72]].forEach(p => c.fillRect(p[0], p[1], 2, 2)); }
   c.fillStyle = '#8a6242'; c.fillRect(198, 30, 4, 58);
+  }
+  if (home === 'mansion') { rr(c, 418, 24, 110, 70, 4, '#8a6242'); rr(c, 424, 30, 98, 58, 2, night ? '#27305e' : '#a9d8ea'); c.fillStyle = '#8a6242'; c.fillRect(471, 30, 4, 58); }
+  if (home === 'house') { rr(c, 412, 18, 130, 112, 3, '#8a6242'); rr(c, 418, 24, 118, 104, 2, night ? '#27305e' : '#bfe3ee'); c.fillStyle = night ? '#2f4a4a' : '#8fc36a'; c.fillRect(418, 92, 118, 36); [[438, '#e58aa0'], [462, '#f2c14e'], [500, '#e58aa0'], [522, '#fff']].forEach(([x, v]) => { c.fillStyle = v; c.beginPath(); c.arc(x, 100, 4, 0, 7); c.fill(); }); c.fillStyle = '#8a6242'; c.fillRect(475, 24, 4, 104); }
+  if (big && has('tv')) { rr(c, home === 'tower' ? 440 : 272, home === 'tower' ? 84 : 8, 92, 52, 4, '#232733'); rr(c, home === 'tower' ? 444 : 276, home === 'tower' ? 88 : 12, 84, 44, 2, '#5f8fc0'); if (home === 'tower') { c.fillStyle = '#232733'; c.fillRect(480, 136, 12, 6); } }
+  if (big && has('sofa')) { rr(c, 420, 138, 128, 34, 10, '#6f8f86'); rr(c, 412, 152, 144, 34, 10, '#7fa398'); rr(c, 424, 150, 58, 18, 7, '#93b5aa'); rr(c, 486, 150, 58, 18, 7, '#93b5aa'); }
   if (has('bed')) { rr(c, 18, 98, 118, 60, 8, '#8a5a3c'); rr(c, 24, 90, 108, 48, 10, '#fffaf0'); rr(c, 54, 92, 78, 52, 10, '#6f8fbf'); rr(c, 27, 95, 24, 30, 8, '#fff'); }
   else { rr(c, 22, 150, 110, 38, 8, '#fffaf0'); rr(c, 52, 148, 80, 42, 8, '#c98a7a'); rr(c, 26, 156, 22, 24, 7, '#fff'); }
   rr(c, 176, 150, 76, 10, 4, '#9b6b43'); c.fillStyle = '#7a5233'; c.fillRect(184, 160, 6, 22); c.fillRect(238, 160, 6, 22); rr(c, 206, 141, 14, 10, 3, '#fffaf0');

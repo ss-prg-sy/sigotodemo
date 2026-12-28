@@ -25,7 +25,8 @@ function sheet(title, lead, opts, body) {
   $('back').hidden = false; sheetOpen = true;
   return s;
 }
-function closeSheet() { $('back').hidden = true; sheetOpen = false; }
+let waiting = [];         // 朝の知らせが重なったとき、閉じるたびに次を出す
+function closeSheet() { $('back').hidden = true; sheetOpen = false; if (waiting.length) waiting.shift()(); }
 function listBox(rows) {
   const d = el('div', 'list');
   rows.forEach(([a, b]) => { const r = el('div'); r.append(el('span', '', a), el('b', '', b)); d.append(r); });

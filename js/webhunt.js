@@ -18,7 +18,7 @@ function webList(k) {
 function callView(c) {
   const cvs = document.createElement('canvas'); cvs.width = 720; cvs.height = 270; const g = cvs.getContext('2d'); g.scale(2, 2);
   g.fillStyle = '#2c3350'; g.fillRect(0, 0, 360, 135);
-  const boss = (c.id === MY_FIRST ? STAFF[7].p : { c: LOOK_C[(35 + c.id) % 14], hair: LOOK_H[(21 + c.id) % 8] });
+  const boss = teamOf(c)[7].p;
   [[boss, 8, CO_TYPES[c.type].c, '面接官'], [S.hero, 184, '#cbb893', 'あなた']].forEach(([p, x, bg, name]) => {
     g.save(); rr(g, x, 8, 168, 119, 8, bg); g.clip(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, 8, 168, 119);
     const m = x + 84; rr(g, m - 38, 92, 76, 60, 24, p.c); g.fillStyle = p.hair; g.beginPath(); g.arc(m, 62, 30, 0, 7); g.fill();
