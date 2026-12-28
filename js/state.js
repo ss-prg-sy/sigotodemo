@@ -6,7 +6,8 @@ let S = null;
 function newState() {
   return { day: 1, t: 7 * 60, money: 3000, sta: 80, mood: 70, exp: 0, town: 0, leave: 3, rain: false,
     worked: false, food: 0, items: [], visited: {}, talked: {}, friends: {}, log: [], earn: 0, spend: 0,
-    company: MY_FIRST, work: null, delay: false, rides: 0, likes: [],
+    company: MY_FIRST, work: null, delay: false, rides: 0, likes: [], phase: 'job', hunt: null, visit: null, leaving: null, ot: null, rem: null, duty: null, solo: 0, weeks: 0,
+    role: 'dev', roleDay: 1, sk: {}, move: null, proj: null,
     // いまの主人公。世代交代のときは、ここを同僚や後輩（office.js の STAFF）に入れかえる。町・友だち・会社はそのまま残る
     gen: 1, hero: { name: 'あなた', c: '#39466b', hair: '#33272a' } };
 }
@@ -39,7 +40,8 @@ function pay(n) { S.money -= n; S.spend += n; }
 function earn(n) { S.money += n; S.earn += n; }
 // 気分がいいほど、よく身につく（0.7〜1.3倍）
 function addExp(n) {
-  const got = Math.round(n * (0.7 + S.mood / 100 * 0.6) * (has('pc') ? 1.2 : 1));
+  if (hunting()) { gain('study', n * 0.35); return 0; }     // 学生のあいだは「基礎力」になる
+  const got = Math.round(n * (0.85 + myCo().grow * 0.05) * (0.7 + S.mood / 100 * 0.6) * (has('pc') ? 1.2 : 1));
   S.exp += got;
   return got;
 }

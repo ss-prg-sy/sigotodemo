@@ -55,8 +55,10 @@ button.main{background:var(--go);color:#fff;font-weight:bold}
 .grid button.ng{background:#8d2f22}
 .steps{display:grid;gap:7px;margin-top:14px}
 .steps button{min-height:46px;border-radius:10px;background:#ece2cd;text-align:left;padding:8px 14px;font-size:15px}
+.steps button{white-space:pre-line}
 .steps button.ok{background:#3b7a57;color:#fff}
 .steps button.ng{background:#e6a597}
+.steps button.soso{background:#ecd08a}
 .say{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-top:12px;font-size:16px;line-height:1.6}
 .gauge{position:relative;height:44px;border-radius:10px;background:#d8cdb7;margin:18px 0;overflow:hidden}
 .gauge .zone{position:absolute;top:0;bottom:0;background:#5fa777}

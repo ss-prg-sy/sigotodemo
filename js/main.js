@@ -10,7 +10,9 @@ function morning() {
 function startGame(st) {
   S = st; playing = true; dressHero(); setScene('town'); morning(); save();
   $('title').hidden = true; $('hud').hidden = false; $('foot').hidden = false;
-  if (S.day === 1) sheet('SIerに入社しました', '今日から「' + myCo().name + '」の新人です。会社は、電車で行くオフィス街の「' + myCo().bld.name + '」' + myCo().floor + '階。\n\n・行きたい場所をタップすると歩きます\n・建物や机をタップすると使えます\n・人をタップすると話せます\n\nまずは「みなと駅」から電車に乗ろう。始業は9:00です。', [{ label: 'いってきます', main: 1, on: closeSheet }]);
+  if (hunting() && S.day > HUNT_DAYS) return graduation();
+  if (hunting() && S.day === 1) sheet('就活、はじめます', '卒業まであと' + (HUNT_DAYS - 1) + '日。それまでに、入りたい会社の内定をめざそう。\n\n・自分の家で「自己分析」\n・スーパーで「アルバイト」、喫茶店で「勉強」、役場で「模擬面接」\n・家のパソコンで会社をさがして「ES」を出す（一次面接もオンライン）\n・最終面接とOB訪問は、電車でオフィス街へ\n\n実力がつくほど、応募できる会社が増えます。いまは ' + openCount() + '社。', [{ label: 'よし、やるぞ', main: 1, on: closeSheet }]);
+  else if (!hunting() && S.day === 1) sheet('SIerに入社しました', '今日から「' + myCo().name + '」の新人です。会社は、電車で行くオフィス街の「' + myCo().bld.name + '」' + myCo().floor + '階。\n\n・行きたい場所をタップすると歩きます\n・建物や机をタップすると使えます\n・人をタップすると話せます\n\nまずは「みなと駅」から電車に乗ろう。始業は9:00です。', [{ label: 'いってきます', main: 1, on: closeSheet }]);
 }
 
 // 行き先までの、いまの場面での次の目印（家・会社）
@@ -20,14 +22,19 @@ function wayTo(where) {
 }
 function goalInfo() {
   const w = S.work;
+  if (hunting()) return huntGoal();
   if (isHoliday()) return ['今日はお休み。すきにすごして、眠くなったら家へ。', scene === 'town' ? null : wayTo('home')];
+  if (S.worked && isRemote() && scene === 'town') return ['仕事おわり！ 通勤なしで、そのまま寄り道できる。', wayTo('home')];
+  if (isRemote() && !S.worked) return [lunchTime() ? 'お昼休み。町のお店で食べて、13:00までに家か喫茶こもれびへ。' : 'リモート勤務中。家か喫茶こもれびで、仕事のつづきをしよう。', wayTo('home')];
   if (S.worked) return [scene === 'office' ? 'おつかれさま。エレベーターで1階へおりよう。' : scene === 'city' ? '寄り道する？ 帰るなら駅から電車へ。' : '町に帰ってきた。寄り道する？ それとも家へ？', wayTo('home')];
   if (!w) {
     if (S.t >= 16 * 60) return ['会社に行きそびれた…。今日は家で休もう。', wayTo('home')];
+    if (scene === 'town' && canRemote()) return moveReady() ? ['今日は人事との面談ができる。会社の会議室Aへ行こう。', wayTo('desk')] : ['家か喫茶こもれびで働く？ 駅から会社へ行く？（' + clockText(startAt()) + 'までに）', null];
     const how = scene === 'town' ? '駅から電車で会社へ' : myCo().bld.name + 'の会社へ';
-    return [S.t > WORK_START && !S.delay ? '遅刻です！ いそいで' + how + '！' : how + (S.t > WORK_START ? '（電車のおくれは証明書でOK）' : '（始業まであと' + Math.ceil(WORK_START - S.t) + '分）'), wayTo('desk')];
+    return [S.t > startAt() && !S.delay ? '遅刻です！ いそいで' + how + '！' : how + (S.t > startAt() ? '（電車のおくれは証明書でOK）' : (isFlex() ? '（フレックス。10:00まであと' : '（始業まであと') + Math.ceil(startAt() - S.t) + '分）'), wayTo('desk')];
   }
-  if (w.task) return ['「' + JOBS[w.task].name + '」をしに、' + byId(JOBS[w.task].at).name + 'へ', wayTo(JOBS[w.task].at)];
+  if (w.task) return ['「' + jobName(w.task) + '」をしに、' + byId(JOBS[w.task].at).name + 'へ', wayTo(JOBS[w.task].at)];
+  if (moveReady() && scene === 'office') return ['会議室Aで、人事が面談を待っています。', byId('meet')];
   if (lunchTime()) return ['お昼休み。13:00までに席へもどろう。', wayTo('desk')];
   return [w.slot === 0 ? 'まず自分の席で、今日の仕事を決めよう。' : '自分の席で、つぎの仕事を決めよう。', wayTo('desk')];
 }
@@ -39,6 +46,7 @@ function updateFoot() {
   $('btnEnter').hidden = !n; if (n) setText($('btnEnter'), n.verb || '店に入る');
   $('btnFast').hidden = !overview; $('btnFast').classList.toggle('on', fast);
   setText($('btnView'), overview ? '自分にもどる' : scene === 'office' ? '全体を見る' : '町をながめる');
+  $('btnNote').hidden = overview;
   const sk = !overview && !me.path.length && skipTarget(); $('btnSkip').hidden = !sk; if (sk) setText($('btnSkip'), sk);
 }
 
@@ -65,7 +73,7 @@ function tick(dt) {
     S.t += dt * MIN_PER_SEC * sp;
     if (S.t >= 24 * 60) { S.t = 24 * 60 - 1; updateHud(); sleep(true); return; }
     stepWalker(me, dt); stepPeople(dt * sp, S.t); if (scene === 'city') stepCars(dt * sp);
-    if (working() && S.t >= 18 * 60) { me.path = []; endWork(); return; }
+    if (working() && S.t >= endAt()) { me.path = []; endWork(); return; }
     if (!me.path.length && wantPlace) { const b = wantPlace; wantPlace = null; enterPlace(b); }
     updateHud(); updateFoot();
   } else if (!playing) stepPeople(dt, S.t);
@@ -98,6 +106,12 @@ function tapAt(px, py) {
   if (b) { const d = doorOf(b); if (walkTo(me, d.x, d.y)) wantPlace = b; return; }
   const t = groundAt(px, py); walkTo(me, t.x, t.y);
 }
+function chooseStart() {
+  sheet('どこからはじめる？', '', [
+    { label: '就活からはじめる', note: '学生。35社から選ぶ', main: 1, on: () => { closeSheet(); startGame(Object.assign(newState(), { phase: 'hunt', hunt: newHunt(), money: 20000 })); } },
+    { label: 'すぐに働きはじめる', note: COMPANIES[MY_FIRST].name + 'の新人', on: () => { closeSheet(); startGame(newState()); } },
+    { label: 'もどる', on: closeSheet }]);
+}
 let held = null;
 cv.addEventListener('pointerdown', e => { held = { x: e.clientX, y: e.clientY, spin, moved: false }; if (!overview) tapAt(e.clientX, e.clientY); });
 cv.addEventListener('pointermove', e => {
@@ -119,11 +133,12 @@ addEventListener('keydown', e => {
 $('btnView').onclick = () => { overview = !overview; fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); updateFoot(); };
 $('btnFast').onclick = () => { fast = !fast; updateFoot(); };
 $('btnSkip').onclick = skipCommute;
+$('btnNote').onclick = () => { me.path = []; wantPlace = null; if (hunting()) huntNote(); else careerNote(); };
 $('btnEnter').onclick = () => { const b = nearDoor(); if (b) enterPlace(b); };
 $('btnCont').onclick = () => startGame(load() || newState());
 $('btnNew').onclick = () => {
-  if (!load()) return startGame(newState());
-  sheet('最初からはじめますか？', 'いまのセーブデータは消えます。', [{ label: 'やめておく', main: 1, on: closeSheet }, { label: '消して最初から', on: () => { closeSheet(); startGame(newState()); } }]);
+  if (!load()) return chooseStart();
+  sheet('最初からはじめますか？', 'いまのセーブデータは消えます。', [{ label: 'やめておく', main: 1, on: closeSheet }, { label: '消して最初から', on: () => { chooseStart(); } }]);
 };
 addEventListener('resize', resize);
 

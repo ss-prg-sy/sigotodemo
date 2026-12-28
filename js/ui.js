@@ -34,9 +34,11 @@ function listBox(rows) {
 function updateHud() {
   $('hTime').textContent = clockText(S.t);
   $('hDay').textContent = S.day + '日目（' + WEEK[weekIdx()] + '）' + (S.rain ? '雨' : '晴れ');
-  $('hMoney').textContent = yen(S.money);
+  $('hMoney').textContent = S.money >= 1e6 ? Math.floor(S.money / 1e4).toLocaleString('ja-JP') + '万円' : yen(S.money);
   const r = rankIdx(), a = RANKS[r], b = RANKS[r + 1];
-  $('hRank').textContent = a.short || a.name;
+  $('hRank').textContent = hunting() ? '学生' : titleHud();
+  $('btnNote').textContent = hunting() ? '就活ノート' : 'キャリア';
+  $('lExp').textContent = hunting() ? '実力' : '経験';
   $('bSta').style.width = S.sta + '%'; $('bMood').style.width = S.mood + '%';
-  $('bExp').style.width = (b ? (S.exp - a.exp) / (b.exp - a.exp) * 100 : 100) + '%';
+  $('bExp').style.width = (hunting() ? power() : b ? (S.exp - a.exp) / (b.exp - a.exp) * 100 : 100) + '%';
 }

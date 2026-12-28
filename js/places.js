@@ -47,13 +47,15 @@ Object.assign(SHOPS, {
   ramen: { lead: 'カウンターだけの小さな店。', items: [
     { label: 'しょうゆラーメン', price: 880, note: '体力+16 気分+8', min: 25, once: 1, do: () => { addSta(16); addMood(8); S.log.push('ラーメンをすすった'); } }] },
   yakitori: { lead: 'ネクタイをゆるめた人たちで満席。', items: [
-    { label: '同僚と一杯', price: 3200, note: '気分+24 / 90分\n同僚と仲良くなる', min: 90, once: 1, do: () => { const s = pick(STAFF).p.name; addMood(24); S.friends[s] = (S.friends[s] || 0) + 1; S.log.push(s + 'と焼き鳥屋で語った'); return s + 'と語り合った。仲良し度+1'; } }] },
+    { label: '同僚と一杯', price: 3200, note: '気分+24 / 90分\n同僚と仲良くなる', min: 90, once: 1, do: () => { if (hunting()) { addMood(24); S.log.push('焼き鳥屋で友だちと語った'); return '友だちと語り合った。気分+24'; } const q = pick(staffNow()).p, s = q.name; addMood(24); S.friends[fkey(q)] = (S.friends[fkey(q)] || 0) + 1; S.log.push(s + 'と焼き鳥屋で語った'); return s + 'と語り合った。仲良し度+1'; } }] },
   vend: { lead: 'ブーンと低い音がしている。', items: [
     { label: '缶コーヒー', price: 130, note: '体力+3', min: 2, once: 1, do: () => { addSta(3); } },
     { label: 'おしるこ', price: 130, note: '気分+4', min: 2, once: 1, do: () => { addMood(4); } }] },
   coffee: { lead: 'だれかが淹れてくれたコーヒーがある。', items: [
     { label: 'コーヒーをもらう', price: 0, note: '体力+3 気分+3', min: 5, once: 1, do: () => { addSta(3); addMood(3); } }] },
 });
+// 学生のあいだは「経験」が「基礎力」になる
+const noteOf = it => hunting() ? it.note.replace(/経験 \+\d+(くらい)?/, '基礎力アップ').replace('同僚と仲良くなる', '友だちと語る') : it.note;
 const canEnter = b => !!SHOPS[b.id] || !!ACTS[b.id];
 function livesText(b) {
   const who = npcs.filter(n => n.p.home === b.id).map(n => n.p.name).join('と');
@@ -80,12 +82,12 @@ function enterPlace(b) {
   if (b.open && (h < b.open[0] || h >= b.open[1])) return sheet(b.name, 'いまは閉まっています。\n営業時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
   if (ACTS[b.id]) return ACTS[b.id](b);
   const shop = SHOPS[b.id];
-  sheet(b.name, shop.lead, (b.id === 'station' ? [rideOption()] : []).concat(shop.items.map((it, i) => {
+  sheet(b.name, shop.lead, (b.id === 'station' ? [rideOption()] : b.id === 'cafe' ? remoteOption('cafe') : []).concat((hunting() ? shop.items.concat(HUNT_MENU[b.id] || []) : shop.items).map((it, i) => {
     const key = b.id + i, used = it.once && S.visited[key], no = it.off && it.off();
-    return { label: it.label, note: used ? '今日はもう満足' : no ? it.offNote : (it.price ? yen(it.price) : '無料') + '\n' + it.note, off: used || no || S.money < it.price, on: () => {
+    return { label: it.label, note: used ? '今日はもう満足' : no ? it.offNote : (it.price ? yen(it.price) : '無料') + '\n' + noteOf(it), off: used || no || S.money < it.price, on: () => {
       pay(it.price); S.visited[key] = 1; const said = it.do(); S.t += it.min || 5; if (it.min > 100) syncPeople(true);
       const up = it.town && scene === 'town' ? growTown(it.town) : null; updateHud();
-      if (up) showTownUp(up); else { toast(said || it.label + '：' + it.note); enterPlace(b); }
+      if (up) showTownUp(up); else { toast(said || it.label + '：' + noteOf(it)); enterPlace(b); }
     } };
   })).concat({ label: b.spot ? 'もどる' : '店を出る', on: closeSheet }));
 }
@@ -98,15 +100,16 @@ function enterFurniture(b) {
 }
 function enterHome() {
   const room = document.createElement('canvas'); drawRoom(room);
-  const must = !isHoliday() && !S.worked && S.t < 16 * 60, opts = [];
+  const far = isRemote() && !S.worked, must = far || !hunting() && !isHoliday() && !S.worked && S.t < 16 * 60, opts = remoteOption('home');
+  if (hunting()) opts.push({ label: '自己分析をする', note: S.visited.self ? '今日はもうやった' : '自己理解アップ\n60分 / 体力-5', main: S.t < 18 * 60 && !S.visited.self, off: !!S.visited.self || S.sta < 5, on: selfStudy }, { label: 'パソコンで就活をする', note: 'ES・説明会・一次面接', on: webHome });
   if (must) {
-    opts.push({ label: '出かける', main: 1, on: closeSheet });
-    opts.push({ label: '有休をとって寝る', note: 'のこり' + S.leave + '日', off: S.leave < 1, on: () => { S.leave--; S.log.push('有休をとって、ゆっくり休んだ'); addMood(12); addSta(15); sleep(false); } });
+    opts.push({ label: far ? '町へ出る' : canRemote() ? '会社へ出かける' : '出かける', main: opts.length ? 0 : 1, on: closeSheet });
+    if (!far) opts.push({ label: '有休をとって寝る', note: 'のこり' + S.leave + '日', off: S.leave < 1, on: () => { S.leave--; S.log.push('有休をとって、ゆっくり休んだ'); addMood(12); addSta(15); sleep(false); } });
   } else {
-    opts.push({ label: S.food ? '自炊して寝る' : 'カップめんを食べて寝る', note: S.food ? '体力しっかり回復' : '自炊なら回復アップ', main: 1, on: () => sleep(false) });
+    opts.push({ label: S.food ? '自炊して寝る' : 'カップめんを食べて寝る', note: S.food ? '体力しっかり回復' : '自炊なら回復アップ', main: !hunting() || S.t >= 18 * 60 || S.visited.self, on: () => sleep(false) });
     opts.push({ label: 'まだ出かける', on: closeSheet });
   }
-  sheet('わが家（ひだまり荘）', must ? '仕事の時間が近い。どうする？' : 'ただいま。やっぱり家は落ち着く。', opts, room);
+  sheet('わが家（ひだまり荘）', far ? '在宅勤務中。' + clockText(endAt()) + 'まで。' : must && S.duty ? DUTY[S.duty] + '。会社へ行こう。' : must && canRemote() ? '今日は会社へ行く？ それとも家で働く？' : must ? '仕事の時間が近い。どうする？' : 'ただいま。やっぱり家は落ち着く。', opts, room);
 }
 
 function sleep(forced) {
@@ -119,13 +122,31 @@ function sleep(forced) {
   const body = el('div'); body.append(listBox([['かせいだ', yen(S.earn)], ['つかった', yen(S.spend)], ['所持金', yen(S.money)], ['町のレベル', townLv() + (townLv() < TOWN_LEVELS.length ? '（あと' + (TOWN_LEVELS[townLv()] - S.town) + 'で発展）' : '（最大）')]]));
   sheet(S.day + '日目の日記', S.log.map(x => '・' + x).join('\n'), [{ label: '朝になった', main: 1, on: nextDay }], body);
 }
+// 土曜の朝：4週ごとに住宅手当、8週ごとにボーナス
+function payPerks() {
+  const c = myCo(), rows = []; S.weeks++; let sum = 0; const add = (name, n) => { if (n) { earn(n); sum += n; rows.push([name, '+' + yen(n)]); } };
+  if (S.weeks % 4 === 0) add('住宅手当', c.home);
+  if (S.weeks % 8 === 0) add('ボーナス', dayPay(rankIdx()) * c.bonus);
+  if (!sum) return null;
+  S.log.push(rows.map(r => r[0]).join('と') + 'が入った'); if (rows.some(r => r[0] === 'ボーナス')) addMood(12);
+  return () => sheet(rows.length > 1 || S.weeks % 8 === 0 ? 'ボーナスの日！' : '手当が入りました', c.name + 'から、口座にふりこみがありました。', [{ label: 'やった！', main: 1, on: closeSheet }], listBox(rows));
+}
 function nextDay() {
-  Object.assign(S, { day: S.day + 1, t: 7 * 60, worked: false, work: null, delay: false, visited: {}, talked: {}, log: [], earn: 0, spend: 0, rain: Math.random() < 0.22 });
+  Object.assign(S, { day: S.day + 1, t: 7 * 60, worked: false, work: null, delay: false, visit: null, leaving: null, visited: {}, talked: {}, log: [], earn: 0, spend: 0, rain: Math.random() < 0.22 });
   if (has('plant')) addMood(5);
   if (has('coffee')) addSta(8);
   if (isHoliday()) { S.t = 9 * 60; addMood(8); }
+  let mails = null;
+  if (hunting()) { S.t = 7 * 60; mails = huntMorning(); if (weekIdx() === 0) { S.money += 10000; mails.push(['実家', '仕送りを送ったよ。ちゃんと食べてね（+10,000円）']); } }
+  const moved = hunting() ? null : applyMove();
+  S.duty = newDuty();
+  const perk = !hunting() && weekIdx() === 5 ? payPerks() : null;
   save(); morning(); closeSheet();
-  toast(isHoliday() ? 'お休みの日。ゆっくり起きた' : S.rain ? '雨の朝。傘を持って出かけよう' : 'おはよう！ いい天気');
+  if (perk) return perk();
+  if (moved) return moved();
+  if (hunting() && S.day > HUNT_DAYS) return graduation();
+  if (mails && mails.length) return showMails(mails);
+  toast(isHoliday() ? 'お休みの日。ゆっくり起きた' : S.duty ? DUTY[S.duty] + '。会社へ行こう' : canRemote() ? '出社する？ 家で働く？ 家の中で選べるよ' : S.rain ? '雨の朝。傘を持って出かけよう' : 'おはよう！ いい天気');
 }
 
 // 仲良し度の節目でおきること
@@ -135,17 +156,22 @@ const GIFTS = {
   10: ['もうすっかり親友。\n「この町に来てくれて、ありがとう」\n町のみんなにも話が広まった（にぎわい+25）', () => { S.town += 25; }],
 };
 const CAT_GIFTS = { 3: 'ミケが足もとに、すりすりしてきた。気分+15', 6: 'ミケがおなかを見せてくれた！ 気分+25', 10: 'ミケがひざの上でねむった。しあわせ。気分+40' };
+// 勤め先がちがうときは「同僚」「上司」とは呼ばない
+function jobText(p) {
+  if (scene === 'office') return hunting() && !/面接官/.test(p.job) ? officeCo().name + 'の人' : p.job;
+  return p.commute && ['部長', 'はるさん', 'りくさん', 'ゆきさん'].includes(p.name) && (hunting() || S.company !== MY_FIRST) ? COMPANIES[MY_FIRST].name + 'の人' : p.job;
+}
 function talkTo(n) {
   if (n.p.mob) return sheet(n.p.name, n.p.job, [{ label: '会釈する', main: 1, on: closeSheet }], el('p', 'say', '「' + pick(n.p.lines) + '」'));
-  const first = !S.talked[n.p.name], f = (S.friends[n.p.name] || 0) + (first ? 1 : 0);
+  const first = !S.talked[fkey(n.p)], f = (S.friends[fkey(n.p)] || 0) + (first ? 1 : 0);
   let up = null, gift = '';
-  if (first) { S.talked[n.p.name] = 1; S.friends[n.p.name] = f; addMood(3); S.log.push(n.p.name + (n.p.cat ? 'をなでた' : 'と話した'));
+  if (first) { S.talked[fkey(n.p)] = 1; S.friends[fkey(n.p)] = f; addMood(3); S.log.push(n.p.name + (n.p.cat ? 'をなでた' : 'と話した'));
     if (n.p.cat && CAT_GIFTS[f]) { gift = CAT_GIFTS[f]; addMood({ 3: 15, 6: 25, 10: 40 }[f]); } else if (!n.p.cat && GIFTS[f]) { gift = GIFTS[f][0]; }
     const a = townLv(); if (gift && !n.p.cat) GIFTS[f][1](); if (gift) S.log.push(n.p.name + 'ともっと仲良くなった'); if (scene === 'town') up = growTown(4, a); }
   updateHud();
   const body = el('div'), line = pick(n.p.lines); body.append(el('p', 'say', n.p.cat ? line : '「' + line + '」')); if (gift) body.append(el('p', 'gift', gift));
-  sheet(n.p.name, n.p.job + '　仲良し度 ' + f + (first ? '（+1）' : ''), [{ label: 'またね', main: 1, on: () => up ? showTownUp(up) : closeSheet() }], body);
+  sheet(n.p.name, jobText(n.p) + '　仲良し度 ' + f + (first ? '（+1）' : ''), [{ label: 'またね', main: 1, on: () => up ? showTownUp(up) : closeSheet() }], body);
 }
 function watchPerson(n) {
-  sheet(n.p.name, n.p.job, [{ label: 'もどる', main: 1, on: closeSheet }], listBox([['いま', whereText(n)]].concat(n.p.mob ? [] : [['仲良し度', String(S.friends[n.p.name] || 0)]])));
+  sheet(n.p.name, jobText(n.p), [{ label: 'もどる', main: 1, on: closeSheet }], listBox([['いま', whereText(n)]].concat(n.p.mob ? [] : [['仲良し度', String(S.friends[fkey(n.p)] || 0)]])));
 }

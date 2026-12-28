@@ -40,10 +40,21 @@ const STAFF = [
 ];
 STAFF.forEach((s, i) => { s.k = i; });
 const GUEST = townie('あやさん');
+// かもめ坂以外の会社の人たち。会社ごとに顔ぶれが変わる（役割とセリフは STAFF と同じ）
+const NAME_POOL = 'いずみ,かなえ,そら,まこと,ちはる,ゆうと,れい,みさき,だいち,ことね,はやと,あかり,けんじ,なお,しんや,ふうか,たいが,めぐみ,りょうこ,つばさ,まさる,えり,こうへい,ひかり,よしこ,ゆうき,さとる,まなみ,いつき,ちなつ,てつや,あんな,かずま,みつき,のりこ,せいじ,はづき,とおる,ゆりか,じんぺい'.split(',');
+const LOOK_C = ['#4c8f8a', '#5c9a4a', '#6fb3b8', '#4b5063', '#b5563f', '#3f4a5c', '#e0909c', '#6f9fc4', '#2f5f9e', '#5a6b4a', '#8f7a4f', '#7f5fa0', '#d08a3a', '#4f6f6a'], LOOK_H = ['#3a2c28', '#2f2622', '#8a5a3c', '#77736f', '#4a3026', '#c9c5c0', '#6b4028', '#2b2623'];
+const teams = {};
+const officeCo = () => S.visit != null ? COMPANIES[S.visit] : S.leaving != null && hunting() ? COMPANIES[S.leaving] : myCo();
+function staffNow() {
+  const c = officeCo(); if (c.id === MY_FIRST) return STAFF;
+  return teams[c.id] || (teams[c.id] = STAFF.map((s, i) => { const nm = NAME_POOL[(c.id * 7 + i * 3) % NAME_POOL.length] + (i === 3 ? '部長' : i === 4 ? 'PL' : 'さん'); return { k: i, seat: s.seat, p: { name: nm, key: c.id + ':' + nm, job: s.p.job, lines: s.p.lines, c: LOOK_C[(i * 5 + c.id) % 14], hair: LOOK_H[(i * 3 + c.id) % 8] } }; }));
+}
+const fkey = p => p.key || p.name;        // 仲良し度の名札
 
 function paintOffice(c) {
+  const co = rgb(CO_TYPES[officeCo().type].c), tone = (a, k) => 'rgb(' + rgb(a).map((v, i) => Math.round((v * (1 - k) + co[i] * k) * 255)).join(',') + ')';   // じゅうたんに会社の色を少し混ぜる
   const area = (x, y, w, h, a, b) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { c.fillStyle = (i + j) % 2 ? a : b; c.fillRect(x + i, y + j, 1, 1); } };
-  area(0, 0, 24, 16, '#b9c1c9', '#b2bbc4');                               // じゅうたん
+  area(0, 0, 24, 16, tone('#c3c9cf', 0.16), tone('#bcc4cb', 0.18));                               // じゅうたん
   area(0, 0, 7.5, 4.5, '#c9b79c', '#c4b195'); area(7.5, 0, 7, 4.5, '#a9bfb4', '#a3baae'); area(14.5, 0, 4, 4.5, '#8c96a3', '#86909d'); area(18.5, 0, 5.5, 4.5, '#d8b98d', '#d2b285');
   c.fillStyle = '#d9d5cc'; c.fillRect(0, 13, 9, 1); c.fillRect(8, 5, 1, 9); c.fillRect(0, 5, 24, 1);      // 通路
   c.fillStyle = 'rgba(40,50,70,.13)'; ISLANDS.forEach(([x, y]) => c.fillRect(x - 0.1, y - 0.9, 3.2, 3.8));
@@ -64,7 +75,7 @@ function officeCells() {
     { key: 'board', w: 3, h: 1.1, paint(c) { c.fillStyle = '#9aa0a8'; c.fillRect(0, 0, 3, 1.1); c.fillStyle = '#fff'; c.fillRect(0.05, 0.05, 2.9, 0.98); label(c, '今週の段取り', 0.75, 0.22, 1.2, 0.18, '#33415c'); ['#6fa8d6', '#e6a05c', '#7fbf8a', '#d6788a'].forEach((f, i) => { c.fillStyle = f; c.fillRect(0.25 + i * 0.45, 0.42 + i * 0.13, 0.95, 0.09); }); c.strokeStyle = '#c9502c'; c.lineWidth = 0.03; c.beginPath(); c.moveTo(1.9, 0.35); c.lineTo(1.9, 0.95); c.stroke(); label(c, 'リリース！', 2.4, 0.3, 0.8, 0.15, '#c9502c'); } },
     { key: 'code', w: 0.6, h: 0.4, paint(c) { c.fillStyle = '#1f2638'; c.fillRect(0, 0, 0.6, 0.4); for (let i = 0; i < 7; i++) { c.fillStyle = ['#8fd6b0', '#f0c674', '#8ab4f0'][i % 3]; c.fillRect(0.05 + (i % 3) * 0.05, 0.05 + i * 0.045, 0.15 + rnd(i, 5) * 0.28, 0.022); } } },
     { key: 'sheet', w: 0.6, h: 0.4, paint(c) { c.fillStyle = '#f4f7f5'; c.fillRect(0, 0, 0.6, 0.4); c.fillStyle = '#4f9a72'; c.fillRect(0, 0, 0.6, 0.06); c.fillStyle = '#b9c9c0'; for (let i = 0; i < 6; i++) c.fillRect(0.03, 0.1 + i * 0.05, 0.54, 0.008); for (let i = 0; i < 4; i++) c.fillRect(0.12 + i * 0.12, 0.08, 0.008, 0.3); } },
-    { key: 'elev', w: 4, h: 1.9, paint(c, l) { c.fillStyle = '#d6d2c9'; c.fillRect(0, 0, 4, 1.9); [0.45, 2.15].forEach(x => { rr(c, x, 0.42, 1.4, 1.48, 0.03, '#7d8894'); c.fillStyle = '#b7c1ca'; c.fillRect(x + 0.08, 0.5, 0.6, 1.4); c.fillRect(x + 0.72, 0.5, 0.6, 1.4); c.fillStyle = '#26304a'; c.fillRect(x + 0.45, 0.16, 0.5, 0.19); label(c, '5', x + 0.7, 0.26, 0.4, 0.17, '#ffb04a'); }); } },
+    { key: 'elev', w: 4, h: 1.9, paint(c, l) { c.fillStyle = '#d6d2c9'; c.fillRect(0, 0, 4, 1.9); [0.45, 2.15].forEach(x => { rr(c, x, 0.42, 1.4, 1.48, 0.03, '#7d8894'); c.fillStyle = '#b7c1ca'; c.fillRect(x + 0.08, 0.5, 0.6, 1.4); c.fillRect(x + 0.72, 0.5, 0.6, 1.4); c.fillStyle = '#26304a'; c.fillRect(x + 0.45, 0.16, 0.5, 0.19); label(c, String(officeCo().floor), x + 0.7, 0.26, 0.4, 0.17, '#ffb04a'); }); } },
     { key: 'vend', w: 0.9, h: 1.55, paint(c) { rr(c, 0, 0, 0.9, 1.55, 0.03, '#c9402f'); c.fillStyle = '#f4f6f7'; c.fillRect(0.08, 0.1, 0.6, 0.85); ['#3f7fb5', '#e2a11d', '#4f9a63', '#8a5a3c', '#d0607a', '#fff'].forEach((f, i) => { for (let r = 0; r < 3; r++) { rr(c, 0.11 + (i % 6) * 0.095, 0.16 + r * 0.27, 0.07, 0.18, 0.015, ['#3f7fb5', '#e2a11d', '#4f9a63', '#8a5a3c', '#d0607a', '#666'][(i + r) % 6]); } }); c.fillStyle = '#2b3145'; c.fillRect(0.12, 1.15, 0.5, 0.2); c.fillRect(0.74, 0.4, 0.09, 0.3); } },
     { key: 'rack', w: 0.9, h: 1.6, paint(c) { c.fillStyle = '#23283a'; c.fillRect(0, 0, 0.9, 1.6); for (let i = 0; i < 9; i++) { rr(c, 0.07, 0.08 + i * 0.165, 0.76, 0.13, 0.015, '#363d54'); for (let k = 0; k < 4; k++) { c.fillStyle = rnd(i, k) > 0.8 ? '#f0a94a' : '#66e0a0'; c.fillRect(0.5 + k * 0.075, 0.125 + i * 0.165, 0.04, 0.04); } } } },
   ];
@@ -84,7 +95,7 @@ function makeOfficeMesh(uv) {
     desk(x, y, 3, 2); m.box(x, 0.46, y + 0.97, x + 3, 0.72, y + 1.03, [0.72, 0.78, 0.83]);
     for (let i = 0; i < 3; i++) {
       const mine = q === 1 && i === 1; pc(x + i + 0.5, y + 0.72, 'down', 'code'); pc(x + i + 0.5, y + 1.26, 'up', (i + q) % 3 ? 'code' : 'sheet');
-      chair(x + i + 0.5, y - 0.38, 'down', [0.36, 0.42, 0.52]); chair(x + i + 0.5, y + 2.62, 'up', mine ? [0.79, 0.36, 0.22] : [0.36, 0.42, 0.52]);
+      chair(x + i + 0.5, y - 0.38, 'down', [0.36, 0.42, 0.52]); chair(x + i + 0.5, y + 2.62, 'up', mine && !hunting() ? [0.79, 0.36, 0.22] : [0.36, 0.42, 0.52]);
       if (rnd(q, i) > 0.4) m.box(x + i + 0.08, 0.46, y + 1.5, x + i + 0.2, 0.46 + rnd(i, q) * 0.16 + 0.03, y + 1.8, [0.96, 0.96, 0.93]); if (rnd(i, q + 5) > 0.5) m.tube(x + i + 0.86, 0.46, y + 1.66, 0.57, 0.045, 0.045, [0.85, 0.45, 0.35], 7);
     }
   });
@@ -108,7 +119,7 @@ function makeOfficeMesh(uv) {
 // ---- 同僚の動き ----
 function staffPlan(n) {
   const t = S.t; if (isHoliday() || t < n.inT || t >= n.outT) return 'out';
-  if (n.guest) return S.work && S.work.task === 'talk' ? 'seat' : 'out';
+  if (n.guest) return S.visit != null || S.work && S.work.task === 'talk' ? 'seat' : 'out';
   if (t >= 725 && t < 775) return n.k % 3 === 0 ? 'rest' : 'out';
   return n.roam ? 'roam' : 'seat';
 }
@@ -119,7 +130,7 @@ function staffGoal(n) {
   return { x: n.seat[0], y: n.seat[1] };
 }
 function syncStaff() {
-  const all = STAFF.concat([{ p: GUEST, seat: [1, 1, 'right'], k: 99, guest: 1 }]);
+  const boss = staffNow()[7].p, all = staffNow().filter(s => S.visit == null || s.k !== 7).concat([{ p: S.visit != null ? Object.assign({}, boss, { job: '人事・面接官' }) : GUEST, seat: [1, 1, 'right'], k: 99, guest: 1 }]);
   npcs = all.map(s => Object.assign(makeWalker(2, 13, 1.8 + Math.random() * 0.5), s, { inT: s.guest ? 0 : 480 + s.k * 4 % 50, outT: s.guest ? 1080 : 1085 + s.k * 47 % 190, roam: false, wait: 10 + Math.random() * 50, plan: '' }));
   npcs.forEach(n => { n.plan = staffPlan(n); const g2 = staffGoal(n); n.x = g2.x; n.y = g2.y; staffArrive(n); });
 }

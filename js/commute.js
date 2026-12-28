@@ -50,43 +50,53 @@ function enterCityStation() { sheet('オフィス街駅', 'たくさんの人が
 
 // 慣れてきたら通勤を飛ばせる
 function skipTarget() {
-  if (S.rides < 2) return null;
+  if (S.rides < 2 || S.visit != null) return null;
+  if (hunting()) return scene === 'town' ? S.t < 17 * 60 ? 'オフィス街まで飛ばす' : null : '家の前まで飛ばす';
   if (scene !== 'town' && (S.worked || isHoliday())) return '家の前まで飛ばす';
   if (scene === 'town' && !isHoliday() && !S.worked && !S.work && S.t < 15 * 60) return '会社まで飛ばす';
   return null;
 }
 function skipCommute() {
-  if (scene === 'town') { S.t += 50; S.rides++; goScene('office', doorOf(byId('elev')), checkIn); } else { S.t += scene === 'office' ? 50 : 40; S.rides++; goScene('town', doorOf(byId('home'))); }
+  if (scene === 'town' && hunting()) { S.t += 35; S.rides++; goScene('city', doorOf(byId('cstation'))); }
+  else if (scene === 'town') { S.t += 50; S.rides++; goScene('office', doorOf(byId('elev')), checkIn); } else { S.t += scene === 'office' ? 50 : 40; S.rides++; goScene('town', doorOf(byId('home'))); }
 }
 
 // ---- ビルと会社の案内 ----
 const dots = n => '●'.repeat(n) + '○'.repeat(5 - n);
 function enterBuilding(b) {
-  const opts = [], mine = b.co.includes(myCo());
+  const opts = [], mine = !hunting() && b.co.includes(myCo());
   if (mine) {
-    const why = isHoliday() ? '今日は休み' : S.worked ? '今日の仕事は終わった' : !S.work && S.t >= 16 * 60 ? '今日は休みの連絡をした' : '';
+    const why = isHoliday() ? '今日は休み' : S.worked ? '今日の仕事は終わった' : isRemote() ? '今日はリモートの日' : !S.work && S.t >= 16 * 60 ? '今日は休みの連絡をした' : '';
     opts.push({ label: myCo().floor + '階　自分の会社へ', note: why || 'エレベーターで上がる', main: 1, off: !!why, on: () => { S.t += 2; goScene('office', doorOf(byId('elev')), checkIn); } });
   }
-  opts.push({ label: '入居している会社を見る', note: b.co.length + '社', main: mine ? 0 : 1, on: () => directory(b) }, { label: '外に出る', on: closeSheet });
+  if (hunting()) b.co.forEach(c => { const a = S.hunt.apps[c.id]; if (a && /^iv/.test(a.st)) opts.push({ label: c.floor + '階　' + c.name + 'の面接へ', note: officeHours() ? '受付へ' : '平日9〜18時', main: 1, off: !officeHours(), on: () => visitCompany(c) }); });
+  opts.push({ label: '入居している会社を見る', note: b.co.length + '社', main: opts.length ? 0 : 1, on: () => directory(b) }, { label: '外に出る', on: closeSheet });
   sheet(b.name, '1階のロビー。大きな案内板がある。', opts);
 }
 function directory(b) {
-  sheet(b.name + '　案内板', '気になる会社をタップすると、くわしく見られます。', b.co.slice().reverse().map(c => ({ label: c.name, note: c.floor + '階\n' + CO_TYPES[c.type].name + (S.likes.includes(c.id) ? ' ★' : ''), on: () => coDetail(c, b) })).concat({ label: 'もどる', main: 1, on: () => enterBuilding(b) }));
+  if (b.web) return webList(b.web);
+  sheet(b.name + '　案内板', '気になる会社をタップすると、くわしく見られます。', b.co.slice().reverse().map(c => ({ label: c.name, note: c.floor + '階\n' + (hunting() ? appState(c) : CO_TYPES[c.type].name) + (S.likes.includes(c.id) ? ' ★' : ''), on: () => coDetail(c, b) })).concat({ label: 'もどる', main: 1, on: () => enterBuilding(b) }));
 }
 function coDetail(c, b) {
   const k = CO_TYPES[c.type], like = S.likes.includes(c.id), body = el('div'), r = c.need ? S.exp / c.need : 9;
-  body.append(listBox([['社員', c.people.toLocaleString('ja-JP') + '人'], ['年収の目安', c.pay + '万円'], ['いそがしさ', dots(c.busy)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)], ['いまの実力だと', c === myCo() ? '在籍中' : r >= 1 ? '十分ねらえる' : r >= 0.6 ? '背のびすれば届く' : 'まだ遠い']]));
-  sheet(c.name, k.name + '：' + k.about + '\n\n「' + c.catchy + '」', [{ label: like ? '「気になる」から外す' : '「気になる」に入れる', on: () => { S.likes = like ? S.likes.filter(i => i !== c.id) : S.likes.concat(c.id); coDetail(c, b); } }, { label: '案内板にもどる', main: 1, on: () => directory(b) }], body);
+  const mark = hunting() ? ['選考', appState(c)] : ['いまの実力だと', c === myCo() ? '在籍中' : r >= 1 ? '十分ねらえる' : r >= 0.6 ? '背のびすれば届く' : 'まだ遠い'];
+  body.append(listBox([['社員', c.people.toLocaleString('ja-JP') + '人'], ['年収の目安', c.pay + '万円']].concat(standRows(c), [['いそがしさ', dots(c.busy)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)], mark], hunting() ? [['会社の理解', '●'.repeat(S.hunt.know[c.id] || 0) + '○'.repeat(2 - (S.hunt.know[c.id] || 0))]] : [])));
+  sheet(c.name, k.name + '：' + k.about + '\n\n「' + c.catchy + '」', (hunting() ? huntOptions(c, b) : []).concat([{ label: like ? '「気になる」から外す' : '「気になる」に入れる', on: () => { S.likes = like ? S.likes.filter(i => i !== c.id) : S.likes.concat(c.id); coDetail(c, b); } }, { label: 'ことばの説明', note: '商流・工程・給与', on: () => wordBook(c, b) }, { label: b.web ? '会社の一覧にもどる' : '案内板にもどる', main: hunting() ? 0 : 1, on: () => directory(b) }]), body);
+}
+
+function wordBook(c, b) {
+  const body = el('div'); WORDS.forEach(([k, t]) => { const p = el('p', 'say'); p.append(el('b', '', k), el('br'), t); body.append(p); });
+  sheet('ことばの説明', '', [{ label: 'もどる', main: 1, on: () => coDetail(c, b) }], body);
 }
 
 // ---- 会社の中の場所 ----
 function useElevator() {
   const busy = S.work && !S.worked, lunch = S.t >= 12 * 60 && S.t < 13 * 60;
-  sheet('エレベーター', busy && !lunch ? 'まだ仕事が残っている。外の空気を吸いにいく？' : lunch ? 'お昼休み。外で食べる？ 13:00までにもどろう。' : 'おつかれさまでした。', [{ label: '1階へおりる', main: 1, on: () => { S.t += 2; goScene('city', doorOf(myCo().bld)); } }, { label: 'もどる', on: closeSheet }]);
+  sheet('エレベーター', S.visit != null ? 'まだ面接が終わっていない。帰ってしまう？' : busy && !lunch ? 'まだ仕事が残っている。外の空気を吸いにいく？' : lunch ? 'お昼休み。外で食べる？ 13:00までにもどろう。' : 'おつかれさまでした。', [{ label: '1階へおりる', main: 1, on: () => { S.t += 2; const d = doorOf(officeCo().bld); S.visit = S.leaving = null; goScene('city', d); } }, { label: 'もどる', on: closeSheet }]);
 }
 function enterHall() {
   const lv = townLv(), rows = BUILDINGS.filter(b => b.lv > 1).sort((a, b) => a.lv - b.lv).map(b => [b.name, b.lv <= lv ? 'できました' : 'レベル' + b.lv + 'で建つ']);
-  sheet('みなと町役場', '壁に「町のこれから」が貼ってある。\n' + (lv < TOWN_LEVELS.length ? 'つぎの発展まで、にぎわいあと ' + (TOWN_LEVELS[lv] - S.town) : '町は大きく育ちました'), [{ label: 'もどる', main: 1, on: closeSheet }], listBox(rows));
+  sheet('みなと町役場', '壁に「町のこれから」が貼ってある。\n' + (lv < TOWN_LEVELS.length ? 'つぎの発展まで、にぎわいあと ' + (TOWN_LEVELS[lv] - S.town) : '町は大きく育ちました'), (hunting() ? [{ label: '模擬面接をする', note: S.visited.mock ? '今日はもうやった' : '話す力アップ\n60分 / 体力-7', main: 1, off: !!S.visited.mock || S.sta < 7, on: mockInterview }] : []).concat({ label: 'もどる', main: hunting() ? 0 : 1, on: closeSheet }), listBox(rows));
 }
 const ACTS = { home: () => enterHome(), furn: b => enterFurniture(b), cityhall: enterHall, cstation: enterCityStation, elev: useElevator, desk: () => atSpot('desk'), meet: () => atSpot('meet'), board: () => atSpot('board'), server: () => atSpot('server') };
 CITY.filter(b => b.rooms).forEach(b => { ACTS[b.id] = enterBuilding; });
