@@ -14,8 +14,8 @@ const PLACE_GROUP = [['通勤と家', b => isMine(b) || /station|elev|lift/.test
 const isMine = b => scene === 'town' && b === homeB();
 const placeName = b => isMine(b) ? 'わが家' : b.id === 'home' ? HOMES.apart.name : b.id === 'home3' ? HOMES.house.name : b.name;
 const tagName = b => isMine(b) ? 'わが家' : PLACE_TAG[b.id] || (b.id === 'home3' ? '一軒家' : placeName(b));
-const placeInfo = b => b.land && b.kind === 'lot' ? lotNote(b).split('\n')[0] === '空いている' ? '土地を買って建てられる' : '工事中' : b.land && !b.co.length ? '自分で建てた建物' : b.id === 'cown' || b.land ? (b.co.length ? '自分の会社のビル' : '建てているところ') : isMine(b) ? '寝る・パソコンを使う' : PLACE_INFO[b.id] || (b.rooms ? (!hunting() && b === myCo().bld ? '自分の会社があるビル' : b.co.length + '社の会社が入るビル') : 'どんな家か見てみる');
-const isShut = b => !!b.open && (S.t < b.open[0] * 60 || S.t >= b.open[1] * 60);
+const placeInfo = b => tenants(b).length ? PLACE_INFO[b.id] + '\n中に：' + tenants(b).map(s => PLACE_TAG[s.id]).join('・') : b.land && b.kind === 'lot' ? lotNote(b).split('\n')[0] === '空いている' ? '土地を買って建てられる' : '工事中' : b.land && !b.co.length ? '自分で建てた建物' : b.id === 'cown' || b.land ? (b.co.length ? '自分の会社のビル' : '建てているところ') : isMine(b) ? '寝る・パソコンを使う' : PLACE_INFO[b.id] || (b.rooms ? (!hunting() && b === myCo().bld ? '自分の会社があるビル' : b.co.length + '社の会社が入るビル') : 'どんな家か見てみる');
+const selfShut = b => !!b.open && (S.t < b.open[0] * 60 || S.t >= b.open[1] * 60), isShut = b => selfShut(b) && (b.id === 'mall' || tenants(b).every(selfShut));
 function goals() {
   const l = places().filter(b => built(b) && canEnter(b) && !(scene === 'office' && guestNow() && ['desk', 'board', 'server'].includes(b.id)));
   return scene === 'town' ? l.concat(PARK_PLACE) : l;

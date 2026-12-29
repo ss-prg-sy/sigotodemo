@@ -56,6 +56,7 @@ class Mesh {
 function buildingCells(list) {
   const cells = [];
   list.filter(built).forEach(b => {
+    cells.push(...boardCells(b));
     cells.push({ key: b.id + 'F', w: b.w - WALL_IN * 2, h: b.tall, paint: (c, l, w, h) => paintWall(c, l, b, w, h, true) });
     cells.push({ key: b.id + 'S', w: b.h - WALL_IN * 2, h: b.tall, paint: (c, l, w, h) => paintWall(c, l, b, w, h, false) });
     cells.push({ key: b.id + 'P', w: Math.min(b.w - 0.3, 4.4), h: 0.42, sharp: 1, paint(c, l, w, h) {
@@ -104,7 +105,7 @@ function addBuilding(m, b, uv) {
   };
   if (b.kind === 'house' || b.kind === 'apart') {
     if (up >= 3) flat(); else m.roof(x0 - 0.11, z0 - 0.2, x1 + 0.11, z1 + 0.26, H, b.kind === 'apart' ? 1.2 : 1.05, slate(b.x + b.y), b.kind === 'apart', b.wall); step();
-    if (b.kind === 'house') { if (up < 2) m.box(x0 + 0.35, H + 0.3, z0 + 0.5, x0 + 0.62, H + 1.25, z0 + 0.77, [0.68, 0.5, 0.42]); [[b.x + 0.12, 0.8], [b.x + b.w - 0.92, 0.8]].forEach(([hx, w]) => m.box(hx, 0, z1 + 0.12, hx + w, 0.28, z1 + 0.36, [0.36, 0.66, 0.2])); }
+    if (b.kind === 'house') { if (up < 2) m.box(x0 + 0.35, H + 0.3, z0 + 0.5, x0 + 0.62, H + 1.25, z0 + 0.77, [0.68, 0.5, 0.42]); if (!b.land) [[b.x + 0.12, 0.8], [b.x + b.w - 0.92, 0.8]].forEach(([hx, w]) => m.box(hx, 0, z1 + 0.12, hx + w, 0.28, z1 + 0.36, [0.36, 0.66, 0.2])); }
     else { for (let i = 0; i <= up; i++) { m.box(x0 - 0.02, H - 1.33 - i, z1, x1 + 0.02, H - 1.23 - i, z1 + 0.34, rgb(b.wall, 0.85)); m.box(x0, H - 1.23 - i, z1 + 0.29, x1, H - 0.98 - i, z1 + 0.34, rgb(b.roof, 0.85)); } sign(H - 1.23, z1 + 0.39, 0.56); }
   } else if (b.kind === 'shop') {
     if (b.w > 3 || b.id === 'game' || up >= 2) { flat(); m.box(x1 - 1.3, H, z0 + 0.5, x1 - 0.5, H + 0.45, z0 + 1.1, [0.82, 0.84, 0.86]); } else m.roof(x0 - 0.11, z0 - 0.14, x1 + 0.11, z1 + 0.16, H, 0.85, slate(b.x * 3 + b.y), true, b.wall);
@@ -157,12 +158,13 @@ function addLamps(m, list) {
 function makeTownMesh(uv) {
   const m = new Mesh(), f = new Mesh();   // m = 影を落とすもの / f = 地面にはりつくもの（川・線路）
   BUILDINGS.forEach(b => {
-    if (built(b)) { addBuilding(m, b, uv); if (b.id === 'mall') mallMesh(m, b); return addGrown(m, b); }
+    if (built(b)) { addBuilding(m, b, uv); if (b.id === 'mall') mallMesh(m, b); boardMesh(m, b, uv); return addGrown(m, b); }
     if (b.lv >= 1e9) return;
     const x = b.x + b.w / 2, z = b.y + b.h - 0.6; [-0.5, 0.5].forEach(o => m.box(x + o - 0.05, 0, z - 0.05, x + o + 0.05, 0.75, z + 0.05, [0.52, 0.35, 0.23]));
     m.box(x - 0.7, 0.35, z + 0.03, x + 0.7, 0.8, z + 0.1, [1, 0.97, 0.9]); [0.48, 0.6].forEach(y => m.box(x - 0.5, y, z + 0.1, x + 0.5, y + 0.05, z + 0.11, [0.6, 0.5, 0.4]));
   });
   if (S.mall) plazaMesh(m);
+  yards().forEach(b => yardMesh(m, b));
   townTrees().forEach(([x, y], i) => addTree(m, x + 0.5, y + 0.5, i));
   memoTrees().forEach(([x, y], i) => { addTree(m, x + 0.5, y + 0.5, i + 3, true, true); m.box(x + 0.66, 0, y + 0.8, x + 0.72, 0.3, y + 0.85, [0.52, 0.35, 0.23]); m.box(x + 0.5, 0.24, y + 0.85, x + 0.88, 0.44, y + 0.89, [1, 0.97, 0.9]); });   // 歴代の主人公の記念の桜
   addLamps(m, LAMPS);

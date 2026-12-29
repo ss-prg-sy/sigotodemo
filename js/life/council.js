@@ -1,0 +1,152 @@
+// まちづくり会議：役場で主人公が案を出し、委員の賛成が集まると、町の並びが変わる
+// S.plan = { cap: { 地区: 高さの決まり }, keep: [育てない建物], into: { お店: 入った先の建物 }, yard: { お店: 跡地のすがた }, at: { 建物: [x, y] }, work: 工事中のこと, next: つぎに案を出せる日, push: 前に通らなかったぶんの応援, said: 声がかかったか }
+const PLAN_ZONES = [['north', '駅と役場のまわり', 0, 14], ['mid', '住宅街', 14, 30], ['river', '川ぞい', 30, 40], ['south', '南の区画', 40, 99]];
+const CAPS = [['低い町並み', 2.8, '2階くらいまで'], ['中くらい', 4, '3〜4階くらいまで'], ['少し高め', 6, '5〜6階くらいまで'], ['決まりなし', 1e9, '自由に高くなる']], CAP_FREE = 3;
+const SYMBOLS = ['tower', 'home4'];       // 町のシンボルは低くしない（そのかわり、決まりのある地区ではそれ以上のびない）
+const YARDS = { flower: ['花だん', '色とりどりの花'], tree: ['小さな森', '木を4本うえる'], play: ['ひろば', 'ベンチとすべり台'] };
+const HOST_ID = ['station', 'library', 'tower', 'cinema', 'museum', 'mall'], HOST_MAX = 3, MERGE_COST = 8e6, SWAP_COST = 3e6, PLAN_DAYS = 5, PLAN_WAIT = 7;
+const newPlan = () => ({ cap: {}, keep: [], into: {}, yard: {}, at: {}, work: null, next: 0, push: 0, said: 0 }), NO_PLAN = newPlan(), planNow = () => S && S.plan || NO_PLAN;
+BUILDINGS.forEach(b => { b.x0 = b.x; b.y0 = b.y; b.lv0 = b.lv; });
+
+const areaOf = b => PLAN_ZONES.find(z => b.y >= z[2] && b.y < z[3]), capOf = b => { const v = planNow().cap[areaOf(b)[0]]; return v == null ? CAP_FREE : v; }, isKept = b => planNow().keep.includes(b.id);
+const tenants = b => Object.keys(planNow().into).filter(id => planNow().into[id] === b.id).map(byId);
+const hostB = b => inMall(b) ? byId('mall') : planNow().into[b.id] ? byId(planNow().into[b.id]) : null;
+const yards = () => Object.keys(planNow().into).map(byId);
+// 決めたことを、建物の場所と「建っているか」にうつす（shapeMall から呼ぶ）
+function shapePlan() { const p = planNow(); BUILDINGS.forEach(b => { [b.x, b.y] = p.at[b.id] || [b.x0, b.y0]; if (b.id !== 'mall' && !inMall(b)) b.lv = p.into[b.id] ? 1e9 : b.lv0; }); }
+// 高さの決まりに合わせた、見た目の段階と高さ
+function capTall(b) {
+  const lim = CAPS[capOf(b)][1], k = b.id === 'tower' ? 1.6 : 1, h = u => b.tall0 + UP_TALL[b.kind][u] * k; let u = b.up;
+  while (u > 0 && h(u) > lim) u--; b.up = u; b.tall = SYMBOLS.includes(b.id) ? h(u) : Math.min(h(u), lim);
+}
+const underWork = b => { const w = planNow().work; return !!w && (w.a === b.id || w.b === b.id || w.kind === 'cap' && areaOf(b)[0] === w.a && b.tall > CAPS[w.v][1] && !SYMBOLS.includes(b.id)); };
+function swapPlace(a, b) { const p = S.plan, A = [a.x, a.y], B = [b.x, b.y], put = (o, v) => { if (v[0] === o.x0 && v[1] === o.y0) delete p.at[o.id]; else p.at[o.id] = v; }; put(a, B); put(b, A); shapePlan(); }
+// モールができるとき：4つのお店をもとの場所にそろえ、ほかの建物に入っていたら出す。4つに入っていたお店は、モールへ
+function clearForMall() {
+  MALL_SHOPS.forEach(id => { const s = byId(id), o = BUILDINGS.find(b => b !== s && b.id !== 'mall' && b.x === s.x0 && b.y === s.y0); if (o) swapPlace(s, o); delete S.plan.into[id]; delete S.plan.yard[id]; });
+  Object.keys(S.plan.into).forEach(id => { if (MALL_SHOPS.includes(S.plan.into[id])) S.plan.into[id] = 'mall'; });
+}
+
+// ---- 1つの建物に入ったお店 ----
+const tenantRow = s => ({ label: s.name, note: selfShut(s) ? 'いまは閉店中' : PLACE_INFO[s.id], on: () => enterPlace(s) });
+function enterShared(b) {
+  const own = b.id === 'station' ? [] : [{ label: b.name, note: selfShut(b) ? 'いまは閉店中' : PLACE_INFO[b.id], main: 1, on: () => enterPlace(b, 1) }];
+  sheet(b.id === 'station' ? '駅ビル' : b.name + 'のビル', 'お店が、1つの建物に集まっています。', own.concat(tenants(b).map(tenantRow), { label: '建物を出る', on: closeSheet }));
+}
+const enterHost = b => b.id === 'mall' ? enterMall(b) : enterShared(b);
+
+// ---- 会議 ----
+const bondSum = () => Object.values(S.friends).reduce((a, n) => a + n, 0);
+const councilOk = () => !hunting() && (S.plan.said || S.gave >= 1e6 || S.day >= 40 && bondSum() >= 12);
+function councilNews() {
+  if (S.plan.said || !councilOk()) return null; S.plan.said = 1;
+  return () => sheet('町長からの手紙', '「いつも町のために、ありがとうございます。\nまちづくり会議の委員になってもらえませんか。建物の高さや、お店のならびを、町のみんなで決める会議です。」', [{ label: '引きうける', main: 1, on: closeSheet }], listBox([['場所', 'みなと町役場'], ['できること', '7日に1回、案を出せる'], ['決め方', '委員9人の多数決']]));
+}
+const councilRow = () => ({ label: 'まちづくり会議', note: S.plan.work ? '工事中\nあと' + Math.max(1, S.plan.work.d - S.day) + '日' : meetWait() ? 'つぎの会議まで ' + meetWait() + '日' : '高さ・合体・引っこし', main: 1, on: councilHome });
+const meetWait = () => Math.max(0, S.plan.next - S.day), planOff = () => !!S.plan.work || meetWait() > 0;
+const mallBusy = b => MALL_SHOPS.includes(b.id) && !!(S.mall || S.build.mall);
+const canMove = b => b.kind === 'shop' && built(b) && !S.build[b.id] && !mallBusy(b);
+const canSwap = b => b.w === 3 && b.h === 3 && (b.kind === 'shop' || b.kind === 'house') && (built(b) || !!S.plan.into[b.id]) && !S.build[b.id] && !mallBusy(b);
+const canHost = b => (b.kind === 'shop' || HOST_ID.includes(b.id)) && built(b) && !S.build[b.id] && !mallBusy(b) && tenants(b).length < HOST_MAX;
+const plotName = b => S.plan.into[b.id] ? '跡地の' + YARDS[S.plan.yard[b.id]][0] : b.kind === 'house' ? (PEOPLE.filter(p => p.home === b.id && !p.cat).map(p => p.name)[0] || '住人') + 'の家' : placeName(b);
+function councilHome() {
+  const p = S.plan, w = p.work, off = planOff(), l = Object.keys(p.into).length;
+  const rows = PLAN_ZONES.map(z => [z[1], CAPS[p.cap[z[0]] == null ? CAP_FREE : p.cap[z[0]]][0]]).concat([['このまま残す建物', p.keep.length + 'けん'], ['合体したお店', l + 'けん']], w ? [['工事中', workText(w) + '（あと' + Math.max(1, w.d - S.day) + '日）']] : []);
+  sheet('まちづくり会議', w ? 'いまの工事が終わったら、つぎの案を出せます。' : meetWait() ? 'つぎの会議は、' + meetWait() + '日後です。' : '今日は、どんな案を出しますか？ 委員9人のうち、5人が賛成すると決まります。', [
+    { label: '高さの決まり', note: '地区ごとに、建物の高さをそろえる', on: capZones, off },
+    { label: 'お店を合体する', note: '1つの建物に集めて、跡地をみどりに\n' + bigYen(MERGE_COST), on: mergeList, off },
+    { label: 'お店を引っこしする', note: '場所を入れかえる\n' + bigYen(SWAP_COST), on: swapList, off },
+    { label: '残す建物を決める', note: 'えらんだ建物は、このままの大きさ', on: keepList, off }].concat(l ? { label: '合体をもとにもどす', note: 'お店が、もとの場所へもどる\n' + bigYen(SWAP_COST), on: splitList, off } : [], { label: 'もどる', on: enterHall }), listBox(rows)); setFree('役場', enterHall);
+}
+const workText = w => w.kind === 'cap' ? PLAN_ZONES.find(z => z[0] === w.a)[1] + 'の高さをそろえる' : w.kind === 'merge' ? byId(w.a).name + 'を、' + placeName(byId(w.b)) + 'の中へ' : w.kind === 'split' ? byId(w.a).name + 'が、もとの場所へ' : plotName(byId(w.a)) + 'と' + plotName(byId(w.b)) + 'の入れかえ';
+function capZones() {
+  sheet('どの地区の高さ？', '高すぎる建物は、低く建てかえます。中の広さやメニューはそのままです。', PLAN_ZONES.map(z => ({ label: z[1], note: 'いま：' + CAPS[S.plan.cap[z[0]] == null ? CAP_FREE : S.plan.cap[z[0]]][0], on: () => capPick(z) }))); setFree('会議', councilHome);
+}
+function capPick(z) {
+  const now = S.plan.cap[z[0]] == null ? CAP_FREE : S.plan.cap[z[0]], sym = BUILDINGS.filter(b => SYMBOLS.includes(b.id) && built(b) && areaOf(b) === z);
+  sheet(z[1] + 'の高さ', sym.length ? '「' + sym.map(placeName).join('」「') + '」は町のシンボルなので、低くはしません。' : 'どのくらいの高さにそろえますか？', CAPS.map(([n, , t], v) => ({ label: n, note: v === now ? 'いまの決まり' : t, off: v === now, on: () => propose({ kind: 'cap', a: z[0], v }, z[1] + 'を「' + n + '」にする', 0) }))); setFree('地区', capZones);
+}
+function keepList() {
+  const l = BUILDINGS.filter(b => built(b) && b.id !== 'mall' && !isHomeB(b) && !S.build[b.id] && !['mansion', 'home4'].includes(b.id));
+  sheet('残す建物', 'えらんだ建物は、町のレベルが上がっても大きくなりません。もう一度えらぶと、とりやめる案になります。', l.map(b => ({ label: placeName(b), note: isKept(b) ? 'このまま残している' : upName(b), main: isKept(b), on: () => propose({ kind: 'keep', a: b.id }, isKept(b) ? '「' + b.name + '」を、また大きくしてもよいことにする' : '「' + b.name + '」を、このままの大きさで残す', 0) }))); setFree('会議', councilHome);
+}
+function mergeList() {
+  const l = BUILDINGS.filter(b => canMove(b) && !tenants(b).length);
+  sheet('どのお店を動かす？', 'えらんだお店が、ほかの建物の中に入ります。', l.map(b => ({ label: b.name, note: areaOf(b)[1], on: () => mergeInto(b) }))); setFree('会議', councilHome);
+}
+function mergeInto(a) {
+  const l = BUILDINGS.filter(b => b !== a && canHost(b));
+  sheet('どの建物に入れる？', '「' + a.name + '」が入る建物をえらびます。入った先の建物は、ひとまわり大きくなります。', l.map(b => ({ label: placeName(b), note: areaOf(b)[1] + (tenants(b).length ? '\n中のお店 ' + tenants(b).length + 'けん' : ''), on: () => mergeYard(a, b) }))); setFree('お店', mergeList);
+}
+function mergeYard(a, b) {
+  sheet('跡地は、何にする？', '「' + a.name + '」が「' + placeName(b) + '」に入ったあとの場所です。', Object.keys(YARDS).map(k => ({ label: YARDS[k][0], note: YARDS[k][1], on: () => propose({ kind: 'merge', a: a.id, b: b.id, v: k }, '「' + a.name + '」を「' + placeName(b) + '」の中に入れて、跡地を' + YARDS[k][0] + 'にする', MERGE_COST) }))); setFree('建物', () => mergeInto(a));
+}
+function swapList() {
+  sheet('どのお店を引っこしする？', '同じ広さの場所と、入れかえます。', BUILDINGS.filter(b => b.kind === 'shop' && built(b) && canSwap(b)).map(b => ({ label: b.name, note: areaOf(b)[1], on: () => swapWith(b) }))); setFree('会議', councilHome);
+}
+function swapWith(a) {
+  const l = BUILDINGS.filter(b => b !== a && canSwap(b)), row = b => ({ label: plotName(b), note: areaOf(b)[1], on: () => propose({ kind: 'swap', a: a.id, b: b.id }, '「' + a.name + '」と「' + plotName(b) + '」の場所を入れかえる', SWAP_COST) }), opts = [];
+  [['跡地', b => S.plan.into[b.id]], ['お店', b => b.kind === 'shop' && !S.plan.into[b.id]], ['家', b => b.kind === 'house']].forEach(([head, f]) => { const g = l.filter(f); if (g.length) opts.push({ head }, ...g.map(row)); });
+  sheet('どこへ動かす？', '「' + a.name + '」と入れかえる場所をえらびます。', opts); setFree('お店', swapList);
+}
+function splitList() {
+  sheet('どのお店をもどす？', 'お店が建物から出て、跡地の場所にもどります。', yards().map(b => ({ label: b.name, note: 'いまは「' + placeName(hostB(b)) + '」の中', on: () => propose({ kind: 'split', a: b.id }, '「' + b.name + '」を、もとの場所にもどす', SWAP_COST) }))); setFree('会議', councilHome);
+}
+const VOICE = {
+  cap: [['空が広く見えるのは、いいね。', '町並みがそろうと、散歩が楽しくなる。'], ['うちの店も、もう少し高くしたかったなあ。', 'にぎやかさがへらないか、心配で。']],
+  keep: [['あの建物は、あのままがいい。', '小さいころから見てきたからね。'], ['大きくなるのを、楽しみにしてたんだよ。', '便利になるほうが、いいと思うな。']],
+  merge: [['1か所で用事がすむのは、助かるよ。', '雨の日の買い物が、らくになるね。'], ['あの店は、あの場所だから好きなんだ。', '少し遠くなる人もいるよ。']],
+  swap: [['そこにあったら、毎日よれるね。', '町の流れが、よくなりそう。'], ['場所をおぼえなおすのが、たいへんで。', 'いまのままでも、こまってないよ。']],
+};
+const likely = p => clamp(0.52 + Math.min(0.24, bondSum() * 0.008) + GAVE.filter(g => S.gave >= g[0]).length * 0.03 + S.plan.push * 0.12 + (p.kind === 'keep' ? 0.1 : 0), 0.3, 0.94);
+function propose(p, text, cost) {
+  const k = likely(p), poor = S.money < cost;
+  sheet('この案を出す？', text + '。', [{ label: '会議に出す', note: poor ? 'お金がたりない' : '60分', main: 1, off: poor, on: () => vote(p, text, cost) }, { label: 'やめておく', on: () => goBack() }],
+    listBox([['賛成の見こみ', k > 0.75 ? 'たくさん集まりそう' : k > 0.6 ? '半分より多そう' : '五分五分'], ['かかるお金', cost ? bigYen(cost) + '（通ったときだけ）' : '町がはらう'], ['工事', p.kind === 'keep' ? 'なし' : PLAN_DAYS + '日'], ['賛成をふやすには', '町の人と話す・町にお金を出す']]));
+}
+function vote(p, text, cost) {
+  const k = likely(p); let yes = 0; for (let i = 0; i < 9; i++) if (Math.random() < k) yes++;
+  const ok = yes >= 5, v = VOICE[p.kind === 'split' ? 'swap' : p.kind], body = el('div'); S.t += 60;
+  if (ok) {
+    if (cost) { pay(cost); S.gave += cost; } S.plan.push = 0; S.plan.next = S.day + PLAN_WAIT;
+    if (p.kind === 'keep') { const l = S.plan.keep, i = l.indexOf(p.a); if (i < 0) l.push(p.a); else l.splice(i, 1); } else S.plan.work = Object.assign({ d: S.day + PLAN_DAYS, cost }, p);
+    addMood(8); S.log.push('まちづくり会議で、案が通った');
+  } else { S.plan.push = Math.min(3, S.plan.push + 1); S.plan.next = S.day + 3; S.log.push('まちづくり会議で、案は見送りになった'); }
+  body.append(listBox([['賛成', yes + '人'], ['反対', 9 - yes + '人']].concat(yes ? [['賛成の人', '「' + pick(v[0]) + '」']] : [], yes < 9 ? [['反対の人', '「' + pick(v[1]) + '」']] : [])));
+  updateHud(); if (scene === 'town') refreshTown();
+  sheet(ok ? '案が通りました！' : '今回は、見送りになりました', text + '。\n' + (ok ? p.kind === 'keep' ? '今日から、この決まりになります。' : PLAN_DAYS + '日後に、できあがります。' : '3日後に、また出せます。話し合いが進んだので、つぎは賛成がふえそうです。'), [{ label: 'わかった', main: 1, on: closeSheet }], body); passBy();
+}
+// 朝：決まった工事ができあがる
+function planMorning() {
+  const p = S.plan, w = p.work; if (!w || S.day < w.d) return []; p.work = null; const a = byId(w.a), b = w.b && byId(w.b), text = workText(w);
+  if (w.kind === 'cap') { if (w.v === CAP_FREE) delete p.cap[w.a]; else p.cap[w.a] = w.v; return ['まちづくり会議で決めた「' + text + '」が終わった']; }
+  const to = b && inMall(b) ? 'mall' : w.b;       // 待っているあいだにモールができたら、行き先はモールになる
+  if (inMall(a) || w.kind === 'swap' && inMall(b)) { S.money += w.cost; S.gave -= w.cost; return ['モールができたので、「' + a.name + '」の案はとりやめ。お金がもどってきた']; }
+  if (w.kind === 'merge') { p.into[w.a] = to; p.yard[w.a] = w.v; const h = byId(to); if (!isKept(h) && upOf(h) < UP_MAX) S.up[to] = upOf(h) + 1; shapePlan(); return ['「' + a.name + '」が、「' + placeName(h) + '」の中に開店した。跡地は' + YARDS[w.v][0] + 'になった']; }
+  if (w.kind === 'split') { delete p.into[w.a]; delete p.yard[w.a]; shapePlan(); return ['「' + a.name + '」が、もとの場所にもどった']; }
+  swapPlace(a, b); return [text + 'が終わった'];
+}
+const passPlan = (p, day) => Object.assign({}, p, { next: 0, push: 0, said: 0, work: p.work ? Object.assign({}, p.work, { d: Math.max(2, p.work.d - day + 1) }) : null });
+
+// ---- 跡地の見た目 ----
+const yardWall = b => planNow().yard[b.id] === 'tree' ? [[b.x, b.y], [b.x + b.w - 1, b.y], [b.x, b.y + b.h - 1], [b.x + b.w - 1, b.y + b.h - 1]] : planNow().yard[b.id] === 'flower' ? Array.from({ length: b.w }, (_, i) => [b.x + i, b.y]) : [[b.x, b.y], [b.x + b.w - 1, b.y]];
+function paintYard(c, b) {
+  const k = planNow().yard[b.id]; rr(c, b.x + 0.06, b.y + 0.06, b.w - 0.12, b.h - 0.06, 0.3, k === 'play' ? '#ead9b4' : '#a5d95c');
+  if (k !== 'play') rr(c, b.x + b.w / 2 - 0.4, b.y + 1.05, 0.8, b.h - 1, 0.3, '#e8d9b0'); if (k === 'flower') rr(c, b.x + 0.15, b.y + 0.12, b.w - 0.3, 0.85, 0.2, '#8a6a4a');
+}
+function yardMesh(m, b) {
+  const k = planNow().yard[b.id], wood = [0.72, 0.51, 0.33], X = b.x, Y = b.y, bench = (x, z) => { m.box(x, 0.2, z, x + 0.9, 0.27, z + 0.32, wood); [x + 0.06, x + 0.76].forEach(q => m.box(q, 0, z + 0.04, q + 0.08, 0.2, z + 0.28, [0.35, 0.35, 0.4])); };
+  if (k === 'tree') yardWall(b).forEach(([x, y], i) => addTree(m, x + 0.5, y + 0.5, x + y + i, true));
+  if (k === 'flower') { const n = b.w * 3; for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const x = X + 0.35 + (b.w - 0.7) * i / (n - 1), z = Y + 0.35 + r * 0.4, c = ['#e06a7a', '#f3c94e', '#b98ad6', '#f7f3ea', '#f08a4a'][(i + r * 2) % 5]; m.ball(x, 0.14, z, 0.13, 0.12, 0.13, [0.36, 0.66, 0.2], 5, 3); m.ball(x, 0.29, z, 0.12, 0.09, 0.12, rgb(c), 6, 3); } bench(X + 0.1, Y + b.h - 0.9); }
+  if (k === 'play') {
+    const r = [0.87, 0.36, 0.28], y = [0.96, 0.78, 0.3], u = [0.3, 0.56, 0.8], s = X + 0.15; [0, 0.55].forEach(o => [0, 0.55].forEach(q => m.box(s + o, 0, Y + 0.2 + q, s + o + 0.06, 1.15, Y + 0.26 + q, u))); m.box(s, 0.7, Y + 0.2, s + 0.61, 0.76, Y + 0.81, y);
+    m.quad([s, 0.08, Y + 1.7], [s + 0.61, 0.08, Y + 1.7], [s + 0.61, 0.74, Y + 0.8], [s, 0.74, Y + 0.8], [0, 0.8, 0.6], r); m.roof(s - 0.08, Y + 0.12, s + 0.7, Y + 0.9, 1.15, 0.35, '#c9502c', true, '#ffffff'); bench(X + b.w - 1, Y + 0.35);
+  }
+}
+// 合体した建物の入口に立つ、中のお店の案内板
+const boardCells = b => tenants(b).map((s, i) => ({ key: b.id + 'T' + i, w: 1.1, h: 0.32, sharp: 1, paint(c, l, w, h) { [[c, '#fffaf0'], [l, '#fff0c4']].forEach(([q, f]) => { q.fillStyle = f; q.fillRect(0, 0, w, h); q.fillStyle = s.roof; q.fillRect(0, 0, 0.1, h); label(q, PLACE_TAG[s.id], w / 2 + 0.05, h / 2 + 0.01, w - 0.25, 0.23, shade(s.roof, 0.7)); }); } }));
+function boardMesh(m, b, uv) {
+  const l = tenants(b); if (!l.length) return; const x = b.x + b.w - 0.72, z = b.y + b.h + 0.42, top = 0.5 + l.length * 0.36;
+  [-0.56, 0.5].forEach(o => m.box(x + o, 0, z - 0.06, x + o + 0.06, top + 0.06, z, [0.35, 0.37, 0.43])); m.box(x - 0.56, 0.44, z - 0.05, x + 0.56, top + 0.06, z - 0.005, [0.35, 0.37, 0.43]);
+  l.forEach((s, i) => { const y = top - 0.34 - i * 0.36; m.quad([x - 0.52, y, z], [x + 0.52, y, z], [x + 0.52, y + 0.31, z], [x - 0.52, y + 0.31, z], [0, 0, 1], ONE, uv[b.id + 'T' + i]); });
+}

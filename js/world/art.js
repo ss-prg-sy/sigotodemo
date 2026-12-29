@@ -66,6 +66,7 @@ function paintWall(c, l, b, w, h, front) {
       rr(c, dx - 0.6, 0.3, 1.2, h - 0.3, 0.02, '#5f3a2a'); rr(l, dx - 0.5, 0.4, 1, h - 0.6, 0.02, '#ffcf80'); return;
     }
     rr(c, dx - 0.3, h - 0.84, 0.6, 0.84, 0.04, '#8a5a3c'); rr(c, dx - 0.2, h - 0.74, 0.4, 0.26, 0.03, '#c9e0e6'); rr(l, dx - 0.2, h - 0.74, 0.4, 0.26, 0.03, '#ffd98a');
+    if (w > 5) [1.2, 2.1, w - 1.82].forEach(x => win(c, l, x, h - 0.98, 0.62, 0.52));
     win(c, l, 0.22, h - 0.98, 0.62, 0.52); win(c, l, w - 0.84, h - 0.98, 0.62, 0.52);
   } else {
     if (b.up) { const n = Math.max(2, Math.round(w / 0.95)), cw = (w - 0.3) / n; for (let y = h - (b.tall0 || h) - 0.72; y > 0.1; y -= 0.95) for (let i = 0; i < n; i++) win(c, l, 0.15 + i * cw + 0.1, y, cw - 0.2, 0.55, rnd(i + b.x, y) > 0.2, b.up >= 3); }
@@ -95,6 +96,7 @@ function paintGround(c, l) {
   c.strokeStyle = '#e8d9b0'; c.lineWidth = 0.7; c.beginPath(); c.roundRect(9.35, 9.35, 3.3, 3.3, 1.2); c.stroke();
   rr(c, 9.93, 9.93, 2.14, 2.14, 0.95, '#cdbf98'); rr(c, 10.08, 10.08, 1.84, 1.84, 0.85, '#6fb3cf'); rr(c, 10.25, 10.2, 1.5, 0.8, 0.4, '#86c4dc');
   if (S.mall) paintPlaza(c);
+  yards().forEach(b => paintYard(c, b));
   paintFeet(c, l, BUILDINGS.filter(b => b.lv < 1e9), LAMPS);
 }
 // 道：歩道・車道・白線・横断歩道

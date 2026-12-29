@@ -53,6 +53,7 @@ function autoDay(sum, note, used, rate) {
   addSta(30 + (has('bed') ? 15 : 0) + homeNow().sta); addMood(Math.round((60 - S.mood) * 0.3));
 }
 function skipDays(n) {
+  S.stay = null;
   const sum = { from: S.day, money: S.money, exp: S.exp, self: hunting() ? power() : 0, biz: S.biz && [S.biz.cash, S.biz.n + 1], work: 0, stars: 0, got: 0, used: 0 }, news = [], used = new Set(), rate = n < 3 ? 0.85 : n < 10 ? 0.6 : 0.35, note = (t, big) => news.push({ d: S.day, t, big }); let stop = null, why = '';
   for (let i = 0; i < n && !stop; i++) {
     skipping = true; const e0 = S.earn, s0 = S.spend; autoDay(sum, note, used, rate); sum.got += S.earn - e0; sum.used += S.spend - s0;

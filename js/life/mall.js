@@ -2,8 +2,8 @@
 // S.mall = 1 なら合体ずみ。集めているお金は S.fund.mall、工事は S.build.mall（ほかの建物と同じしくみ）
 const MALL_SHOPS = ['cafe', 'furn', 'estate', 'carshop'], MALL_COST = 5e7, MALL_DAYS = 10, PLAZA = { x: 8, y: 42, w: 6, h: 5 }, PLAZA_POND = [[10, 43], [11, 43], [10, 44], [11, 44]];
 const inMall = b => !!S.mall && MALL_SHOPS.includes(b.id), mallWait = b => b.id === 'mall' && !S.mall;
-const shopLv = b => inMall(b) ? Math.max(upOf(b), upOf(byId('mall'))) : upOf(b);       // モールが大きくなると、中のお店もよくなる
-function shapeMall() { const on = S && S.mall; MALL_SHOPS.forEach(id => { byId(id).lv = on ? 1e9 : 1; }); byId('mall').lv = on ? 1 : 1e9; }
+const shopLv = b => { const h = hostB(b); return h ? Math.max(upOf(b), upOf(h)) : upOf(b); };       // 入っている建物が大きくなると、中のお店もよくなる
+function shapeMall() { const on = S && S.mall; MALL_SHOPS.forEach(id => { byId(id).lv = on ? 1e9 : 1; }); byId('mall').lv = on ? 1 : 1e9; shapePlan(); }
 // モールと広場になった所の木は、どかす
 const inBox = (o, x, y) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h;
 const townTrees = () => S && S.mall ? TREES.filter(([x, y]) => !inBox(byId('mall'), x, y) && !inBox(PLAZA, x, y)).concat([[8, 42], [13, 42], [8, 46], [13, 46]]) : TREES;
@@ -14,7 +14,7 @@ SHOPS.mall = { lead: '吹きぬけのホールに、買い物をする人の声�
   item(3, 80, '高級レストランのコース', 60000, 120, 60, 36, 'モールの高級レストランで食事をした'), item(4, 160, '宝石店で買い物をする', 2000000, 60, 90, 0, 'モールの宝石店で、すてきな物を買った')] };
 function enterMall(b) {
   const opts = MALL_SHOPS.map(id => { const s = byId(id); return { label: s.name, note: isShut(s) ? 'いまは閉店中' : { cafe: 'コーヒーと軽い食事', furn: '家具を買う', estate: '引っこし先をさがす', carshop: '車を買う' }[id], on: () => enterPlace(s) }; });
-  sheet(b.name, '4つのお店が、1つの屋根の下に集まっています。', [{ label: 'フードコートと専門店', note: '食事・服・おたのしみ', main: 1, on: () => enterPlace(b, 1) }].concat(opts, canGive() && upOf(b) < UP_MAX ? { label: 'モールを大きくする', note: growNote(b).split('\n').pop(), on: () => growCard(b) } : [], { label: 'モールを出る', on: closeSheet }));
+  sheet(b.name, 4 + tenants(b).length + 'つのお店が、1つの屋根の下に集まっています。', [{ label: 'フードコートと専門店', note: '食事・服・おたのしみ', main: 1, on: () => enterPlace(b, 1) }].concat(opts, tenants(b).map(tenantRow), canGive() && upOf(b) < UP_MAX ? { label: 'モールを大きくする', note: growNote(b).split('\n').pop(), on: () => growCard(b) } : [], { label: 'モールを出る', on: closeSheet }));
 }
 ACTS.mall = b => enterMall(b);
 const mallNote = () => S.build.mall ? '工事中\nあと' + Math.max(1, S.build.mall - S.day) + '日' : 'あと ' + bigYen(upLeft(byId('mall')));

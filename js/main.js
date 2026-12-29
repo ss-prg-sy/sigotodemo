@@ -5,8 +5,9 @@ const FOOT = 120, HEAD = 100;
 
 function refreshTown() { shapeTown(); rebuildSolid(); buildArt(); syncPeople(false); npcs.forEach(pushOut); if (me) pushOut(me); }
 function morning() {
-  if (scene !== 'town') setScene('town');
-  putMe(doorOf(homeB())); syncPeople(true); updateHud(); updateFoot();
+  const at = S.stay && S.field.lots[S.stay] ? 'field' : 'town';       // 別荘などに泊まった朝は、いなかから
+  if (scene !== at) setScene(at);
+  putMe(doorOf(at === 'field' ? byId(S.stay) : homeB())); syncPeople(true); updateHud(); updateFoot();
 }
 function startGame(st) {
   S = st; shapeMall(); syncBiz(); const grew = settleTown(); playing = true; dressHero(); homeSigns(); setScene('town'); morning(); save();

@@ -16,15 +16,16 @@ const landCost = (k, t) => LAND[k].cost * 1e4 * Math.pow(2.5, t), landDays = (k,
 const lotOf = b => b.lot || 'cown', landFirm = id => (S.biz ? [S.biz] : []).concat(S.firms).find(b => (b.own || b.site) && lotOf(b) === id);
 const freeLots = () => fieldLots().filter(b => !S.field.lots[b.id] && !S.field.build[b.id] && !landFirm(b.id));
 const fieldGoal = () => 48 + Object.values(S.field.lots).reduce((a, l) => a + LAND[l.k].pop * Math.pow(l.t + 1, 1.6), 0) + (S.biz ? [S.biz] : []).concat(S.firms).filter(b => b.own && lotOf(b) !== 'cown').reduce((a, b) => a + (b.n + 1) * 0.7, 0);
-const landRent = () => Math.round(Object.values(S.field.lots).reduce((a, l) => a + l.v, 0) * 0.003 / 100) * 100;
+const landRent = () => Math.round(Object.values(S.field.lots).reduce((a, l) => a + lotRent(l), 0) / 100) * 100;
 function showField() { syncField(); if (scene === 'field' && playing) { rebuildSolid(); buildArt(); if (me) pushOut(me); npcs.forEach(pushOut); } }
 
 // 朝：工事と引っこしが進む。大きな出来事があれば { list, show } を返す
 function fieldMorning() {
   const F = S.field, list = [], was = fieldLv();
-  Object.keys(F.build).filter(id => S.day >= F.build[id].d).forEach(id => { const w = F.build[id], o = F.lots[id]; delete F.build[id]; F.lots[id] = { k: w.k, t: w.t, v: (o ? o.v : 0) + landCost(w.k, w.t) }; list.push(FIELD_NAME + 'に「' + LAND[w.k].name + '」が' + (w.t ? '大きくなって新しくなった' : 'できた')); });
+  Object.keys(F.build).filter(id => S.day >= F.build[id].d).forEach(id => { const w = F.build[id], o = F.lots[id]; delete F.build[id]; F.lots[id] = Object.assign({}, o, { k: w.k, t: w.t, v: (o ? o.v : 0) + landCost(w.k, w.t) }); if (o && o.fill) F.lots[id].fill = o.fill * 0.6; list.push(FIELD_NAME + 'に「' + LAND[w.k].name + '」が' + (w.t ? '大きくなって新しくなった' : 'できた')); });
   const goal = fieldGoal(); if (F.pop < goal) F.pop = Math.min(goal, F.pop + Math.max(1, (goal - F.pop) * 0.06)); const lv = fieldLv(); if (lv > was) list.push(FIELD_NAME + 'が「' + FIELD_RANK[lv - 1] + '」になった');
   if (S.day % 28 === 0) S.firms.forEach(b => { const a = b.n + 1; b.n = Math.min(19998, b.n + Math.ceil((b.n + 2) * (0.02 + Math.random() * 0.06))); const m = [30, 100, 300, 1000, 3000, 10000].find(x => a < x && b.n + 1 >= x); if (m) list.push('「' + b.name + '」の社員が' + m.toLocaleString('ja-JP') + '人をこえた'); });
+  if (weekIdx() === 5) fillTawa();
   if (weekIdx() === 5 && landRent()) { earn(landRent()); S.log.push(FIELD_NAME + 'の建物から、' + bigYen(landRent()) + '入った'); }
   syncBiz(); if (!list.length) return null; S.log.push(...list);
   return { list, show: () => sheet(FIELD_NAME + 'だより', list.map(t => '・' + t).join('\n'), [{ label: 'わかった', main: 1, on: closeSheet }], fieldStats()) };
@@ -36,13 +37,13 @@ function fieldHall() {
   const opts = fieldLots().map(b => ({ label: b.spotName, note: lotNote(b), on: () => lotCard(b) }));
   sheet(FIELD_NAME + '役場', '土地を買って建てると、人が引っこしてきます。建物はふやすほど、大きくするほど、にぎやかになります。', opts.concat({ label: '外に出る', on: closeSheet }), fieldStats());
 }
-function lotNote(b) { const f = landFirm(b.id), l = S.field.lots[b.id], w = S.field.build[b.id]; return f ? f.name + (f.site ? '\n工事中 あと' + Math.max(1, f.site.d - S.day) + '日' : ' 本社') : w ? LAND[w.k].name + '\n工事中 あと' + Math.max(1, w.d - S.day) + '日' : l ? LAND[l.k].name + '\n' + (l.t + 1) + '/' + (UP_MAX + 1) + '段階' : '空いている'; }
+function lotNote(b) { const f = landFirm(b.id), l = S.field.lots[b.id], w = S.field.build[b.id]; return f ? f.name + (f.site ? '\n工事中 あと' + Math.max(1, f.site.d - S.day) + '日' : ' 本社') : w ? LAND[w.k].name + '\n工事中 あと' + Math.max(1, w.d - S.day) + '日' : l ? ownName(b) + '\n' + (l.t + 1) + '/' + (UP_MAX + 1) + '段階' : '空いている'; }
 function lotCard(b) {
   const l = S.field.lots[b.id], w = S.field.build[b.id], f = landFirm(b.id), out = () => { setFree('役場', fieldHall); }, back = { label: '土地の一覧を見る', on: fieldHall };
   if (f || w) { sheet(b.spotName, f && !f.site ? '「' + f.name + '」の本社があります。' : 'いま工事をしています。', [back, { label: 'とじる', main: 1, on: closeSheet }], listBox([['建物', f ? f.name + ' 本社' : LAND[w.k].name], ['完成', (f ? f.site : w) ? 'あと' + Math.max(1, (f ? f.site : w).d - S.day) + '日' : 'できている']])); return out(); }
   const row = (k, t) => { const c = landCost(k, t), no = LAND[k].need > fieldLv() ? '「' + FIELD_RANK[LAND[k].need - 1] + '」になったら' : ''; return { label: t ? 'もっと大きくする' : LAND[k].name, note: no || bigYen(c) + '・' + landDays(k, t) + '日\n' + (t ? '人がもっとふえる' : LAND[k].say), main: !!t, off: !!no || S.money < c, on: () => sure(t ? '「' + LAND[k].name + '」を大きくする？' : '「' + LAND[k].name + '」を建てる？', b.spotName + '\n自分のお金 ' + bigYen(S.money) + ' から、' + bigYen(c) + ' を使います。\n' + landDays(k, t) + '日後に完成します。', '建てる', () => buildLand(b, k, t)) }; };
-  if (l) sheet(b.spotName, '「' + LAND[l.k].name + '」が建っています。', (l.t < UP_MAX ? [row(l.k, l.t + 1)] : []).concat(back, { label: 'とじる', on: closeSheet }), listBox([['大きさ', (l.t + 1) + ' / ' + (UP_MAX + 1)], ['つかったお金', bigYen(l.v)], ['ふえた人口', '約' + Math.round(LAND[l.k].pop * Math.pow(l.t + 1, 1.6)).toLocaleString('ja-JP') + '人']]));
-  else sheet(b.spotName, '広い空き地です。何を建てよう？\n自分のお金：' + bigYen(S.money), Object.keys(LAND).map(k => row(k, 0)).concat(S.biz && !S.biz.own && !S.biz.site ? { label: S.biz.name + 'の自社ビル', note: '会社のお金で建てる', on: () => bizLand(b.id) } : [], back, { label: 'とじる', on: closeSheet }));
+  if (l) sheet(b.spotName, '「' + ownName(b) + '」が建っています。', (l.t < UP_MAX ? [row(l.k, l.t + 1)] : []).concat(back, { label: 'とじる', on: closeSheet }), listBox([['大きさ', (l.t + 1) + ' / ' + (UP_MAX + 1)], ['つかったお金', bigYen(l.v)], ['ふえた人口', '約' + Math.round(LAND[l.k].pop * Math.pow(l.t + 1, 1.6)).toLocaleString('ja-JP') + '人']]));
+  else sheet(b.spotName, '広い空き地です。何を建てよう？\n自分のお金：' + bigYen(S.money), [{ head: '自分のための建物' }].concat(Object.keys(LAND).filter(k => LAND[k].mine).map(k => row(k, 0)), { head: 'のどか野のための建物' }, Object.keys(LAND).filter(k => !LAND[k].mine).map(k => row(k, 0)),S.biz && !S.biz.own && !S.biz.site ? { label: S.biz.name + 'の自社ビル', note: '会社のお金で建てる', on: () => bizLand(b.id) } : [], back, { label: 'とじる', on: closeSheet }));
   out();
 }
 function buildLand(b, k, t) {
