@@ -46,11 +46,28 @@ function groupHome() {
 function groupCard(c) {
   const b = S.biz; if (!b) return closeSheet();
   const has = grpList(b.gid).includes(c), cost = buyCost(c), no = has ? '' : buyNo(c), body = listBox([['しごと', CO_TYPES[c.type].name], ['社員', menText(c.people)], ['場所', c.bld.name + ' ' + c.floor + '階'], ['1日に入るお金', '+' + bigYen(c.people * GRP_DAY)]].concat(has ? [] : [['買うお金', bigYen(cost)], ['会社のお金', bigYen(b.cash) + (no ? '' : ' → ' + bigYen(b.cash - cost))], ['1日に出るお金', '-' + bigYen(bizDayCost(b))]]));
-  sheet(c.name, '「' + c.catchy + '」' + (has ? '\nグループのなかまです。' : ''), (has ? [] : [{ label: 'グループにむかえる', note: no || bigYen(cost), main: 1, off: !!no, on: () => sure('「' + c.name + '」を買う？', '会社のお金から ' + bigYen(cost) + ' を使います。もとにはもどせません。', '買う', () => groupBuy(c)) }]).concat({ label: 'グループにもどる', main: has ? 1 : 0, on: groupHome }), body); setFree('グループ', groupHome);
+  sheet(c.name, '「' + c.catchy + '」' + (has ? '\nグループのなかまです。' : ''), (has ? [] : [{ label: 'グループにむかえる', note: no || bigYen(cost), main: 1, off: !!no, on: () => groupAsk(c) }]).concat(has ? { label: '会社の名前を変える', on: () => groupRename(c) } : [], { label: 'グループにもどる', main: has ? 1 : 0, on: groupHome }), body); setFree('グループ', groupHome);
 }
-function groupBuy(c) {
+function nameBox(c) { const inp = el('input', 'name'); inp.maxLength = Math.max(12, c.name.length); inp.value = c.name; inp.setAttribute('aria-label', '会社の名前'); inp.autocomplete = 'off'; return inp; }
+// 使える名前なら返す。だめなら、わけを知らせる
+function newName(c, inp) {
+  const n = inp.value.trim(), t = !n ? '名前を入れてください' : COMPANIES.concat(OWN).some(x => x !== c && x.name === n) ? 'その名前の会社は、もうあります' : ''; if (t) toast(t); return t ? '' : n;
+}
+function setCoName(c, n) {
+  const was = c.name; if (n === was) return; if (c.firm) S.firms[c.id - BASE_CO].name = n; else if (n === BASE_NAMES[c.id]) delete S.coName[c.id]; else S.coName[c.id] = n;
+  syncBiz(); showField(); S.log.push('「' + was + '」の名前を「' + n + '」に変えた'); remember('「' + was + '」が「' + n + '」に名前を変えた', 'work');
+}
+function groupAsk(c) {
+  const inp = nameBox(c);
+  sheet('「' + c.name + '」を買う？', '会社のお金から ' + bigYen(buyCost(c)) + ' を使います。もとにはもどせません。\n名前は、そのままでも、新しくしてもかまいません（12文字まで。あとからも変えられます）。', [{ label: 'そのままの名前で買う', main: 1, on: () => groupBuy(c) }, { label: '上の名前に変えて買う', on: () => { const n = newName(c, inp); if (n) groupBuy(c, n); } }, { label: 'やめておく', on: () => groupCard(c) }], inp); setFree(c.name, () => groupCard(c));
+}
+function groupRename(c) {
+  const inp = nameBox(c);
+  sheet('会社の名前', '12文字まで。', [{ label: 'この名前にする', main: 1, on: () => { const n = newName(c, inp); if (!n) return; setCoName(c, n); toast('「' + n + '」になりました'); from = null; groupCard(COMPANIES[c.id]); } }, { label: '元の画面にもどる', on: () => groupCard(c) }], inp); setFree(c.name, () => groupCard(c));
+}
+function groupBuy(c, name) {
   const b = S.biz, cost = buyCost(c); if (buyNo(c)) return groupHome();
   b.gid = b.gid || 'g' + townDay() + '-' + Math.floor(Math.random() * 1e6); b.cash -= cost; b.cur.o += cost; b.f += 3; if (c.firm) S.firms[c.id - BASE_CO].grp = b.gid; else S.bought[c.id] = b.gid;
-  addMood(20); S.log.push('「' + c.name + '」をグループにむかえた'); remember('「' + c.name + '」が、「' + b.name + '」グループに入った', 'work'); updateHud();
+  addMood(20); S.log.push('「' + c.name + '」をグループにむかえた'); remember('「' + c.name + '」が、「' + b.name + '」グループに入った', 'work'); if (name) { setCoName(c, name); c = COMPANIES[c.id]; } updateHud();
   sheet('「' + c.name + '」が、なかまになった！', '「これから、よろしくお願いします」\n両方の社員が、名刺をこうかんしている。', [{ label: 'グループを見る', main: 1, on: groupHome }, { label: 'とじる', on: closeSheet }], listBox([['グループの会社', grpList(b.gid).length + '社'], ['グループから（1日）', '+' + bigYen(grpIn(b))], ['評判', '+3']])); setFree();
 }

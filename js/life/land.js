@@ -56,10 +56,10 @@ function fieldNews() {
 }
 
 // ---- 手放した会社は、町に残る。人がふえつづけ、つぎの主人公の就職先にもなる ----
-const BASE_CO = COMPANIES.length;
+const BASE_CO = COMPANIES.length, BASE_NAMES = COMPANIES.map(c => c.name);
 const toFirm = (b, by) => ({ gid: b.gid, cash: b.cash, keep: { f: b.f, sal: b.sal, pays: b.pays, ipo: b.ipo, auto: b.auto, paid: b.paid || 0, free: b.free || 0, bld: b.bld, gid: b.gid }, name: b.name, kind: b.kind, n: b.n, days: b.days, flex: b.flex, wage: wageY(b), own: b.own || 0, off: b.off, lot: lotOf(b), born: b.born, bld: b.own ? null : siteId(b), gen: S.gen, by });
 function syncFirms() {
-  CITY.concat(FIELD).forEach(x => { if (x.co) x.co = x.co.filter(c => !c.firm); }); COMPANIES.length = BASE_CO;
+  CITY.concat(FIELD).forEach(x => { if (x.co) x.co = x.co.filter(c => !c.firm); }); COMPANIES.length = BASE_CO; COMPANIES.forEach((c, i) => { c.name = S.coName[i] || BASE_NAMES[i]; });      // 買った会社は、名前を変えられる
   S.firms.forEach((b, i) => {
     const m = b.n + 1, k = BIZ_KIND[b.kind], bld = byId(b.own ? b.lot : b.bld), style = 'firm' + i; STYLE[style] = { name: styleName(b), days: b.days, flex: b.flex };
     const c = COMPANIES[BASE_CO + i] = { id: BASE_CO + i, firm: 1, name: b.name, type: b.kind, people: m, pay: b.wage, busy: 3, grow: 4, stable: m < 30 ? 1 : m < 100 ? 2 : m < 1000 ? 3 : m < 3000 ? 4 : 5, need: m < 30 ? 0 : m < 100 ? 120 : m < 1000 ? 350 : 650, catchy: (b.by === '初代さん' ? '' : b.gen + '代目の') + b.by + 'が作った会社。', flow: k.flow, phase: 'all', wage: 'fixed', mix: { order: 1, talk: 1, bug: 1, server: 1 }, style, home: m >= 100 ? 10000 : 0, bonus: m >= 300 ? 6 : m >= 30 ? 3 : 0, bld, floor: b.own ? ownFloors(b) : bld.rooms + 3 + i };
