@@ -30,7 +30,7 @@ function bossHome() {
 const GRP_DAY = 1800, grpTag = c => c.firm ? S.firms[c.id - BASE_CO].grp : S.bought[c.id];
 // グループの会社。買った会社がまたグループを持っていれば、それもふくめる
 const grpList = gid => !gid ? [] : COMPANIES.filter(c => grpTag(c) === gid).flatMap(c => [c].concat(c.firm ? grpList(S.firms[c.id - BASE_CO].gid) : []));
-const grpMen = gid => grpList(gid).reduce((a, c) => a + c.people, 0), grpIn = b => grpMen(b.gid) * GRP_DAY;
+const grpMen = gid => grpList(gid).reduce((a, c) => a + c.people, 0), grpIn = b => grpList(b.gid).reduce((a, c) => a + coDay(c), 0);
 const grpName = c => { const t = grpTag(c), p = t && (S.biz ? [S.biz] : []).concat(S.firms).find(b => b.gid === t); return p ? '「' + p.name + '」グループ' : ''; };
 const grpFree = gid => { if (!gid) return; S.firms.forEach(f => { if (f.grp === gid) f.grp = ''; }); Object.keys(S.bought).forEach(k => { if (S.bought[k] === gid) delete S.bought[k]; }); };
 // 作ってきた会社は話が早く、ほかの会社は高い。ほかの会社は、自分たちのほうが大きくないと話を聞いてもらえない
@@ -39,21 +39,24 @@ const buyNo = c => { const b = S.biz, all = b.n + 1 + grpMen(b.gid); return !c.f
 function groupHome() {
   const b = S.biz; if (!b) return closeSheet();
   const mine = grpList(b.gid), rest = COMPANIES.filter(c => !mine.includes(c) && !grpName(c)).sort((x, y) => buyCost(x) - buyCost(y)), row = c => ({ label: c.name, note: menText(c.people) + '・' + bigYen(buyCost(c)) + (buyNo(c) ? '\n' + buyNo(c) : ''), on: () => groupCard(c) }), opts = [], add = (t, l) => { if (l.length) opts.push({ head: t }, ...l); };
-  add('グループの会社', mine.map(c => ({ label: c.name, note: menText(c.people) + '\n1日 +' + bigYen(c.people * GRP_DAY), on: () => groupCard(c) })));
+  add('グループの会社', mine.map(c => ({ label: c.name, note: toneWord(coMonth(c).tone) + '\n今月の利益 ' + bigYen(coMonth(c).gain), on: () => groupCard(c) })));
   add('自分たちが作ってきた会社', rest.filter(c => c.firm).map(row)); add('ほかの会社', rest.filter(c => !c.firm).map(row));
-  sheet('「' + b.name + '」グループ', '会社のお金で、ほかの会社を買ってなかまにできます。会社の名前や社員はそのままで、平日ごとにもうけの一部が入ります。', opts.concat({ label: '経営にもどる', on: () => bizHome('co') }), listBox([['グループの会社', mine.length + '社'], ['グループ全体の社員', menText(b.n + 1 + grpMen(b.gid))], ['グループから（1日）', '+' + bigYen(grpIn(b))], ['会社のお金', bigYen(b.cash)]])); setFree('経営', () => bizHome('co'));
+  const body = el('div'); body.append(listBox([['グループの会社', mine.length + '社'], ['グループ全体の社員', menText(b.n + 1 + grpMen(b.gid))]].concat(mine.length ? [['今月の利益の合計（見こみ）', bigYen(grpGain(b.gid)) + '\n' + vsText(grpGain(b.gid), grpGain(b.gid, 1))]] : [], [['グループから（1日）', '+' + bigYen(grpIn(b))], ['会社のお金', bigYen(b.cash)]])));
+  if (mine.length) body.append(el('h3', 'part', '6か月の利益の合計（円）'), gainBars(k => grpGain(b.gid, k)));
+  sheet('「' + b.name + '」グループ', '会社のお金で、ほかの会社を買ってなかまにできます。会社の名前や社員はそのままで、平日ごとに利益の3割が入ります。', opts.concat({ label: '経営にもどる', on: () => bizHome('co') }), body); setFree('経営', () => bizHome('co'));
 }
 function groupCard(c) {
   const b = S.biz; if (!b) return closeSheet();
-  const has = grpList(b.gid).includes(c), cost = buyCost(c), no = has ? '' : buyNo(c), body = listBox([['しごと', CO_TYPES[c.type].name], ['社員', menText(c.people)], ['場所', c.bld.name + ' ' + c.floor + '階'], ['1日に入るお金', '+' + bigYen(c.people * GRP_DAY)]].concat(has ? [] : [['買うお金', bigYen(cost)], ['会社のお金', bigYen(b.cash) + (no ? '' : ' → ' + bigYen(b.cash - cost))], ['1日に出るお金', '-' + bigYen(bizDayCost(b))]]));
-  sheet(c.name, '「' + c.catchy + '」' + (has ? '\nグループのなかまです。' : ''), (has ? [] : [{ label: 'グループにむかえる', note: no || bigYen(cost), main: 1, off: !!no, on: () => groupAsk(c) }]).concat(has && tour !== c.id ? { label: '会社の中へ行く', note: tourNo() || (isHoliday() ? '今日はお休みで、だれもいない' : '移動 ' + tourMin(c) + '分'), main: 1, off: !!tourNo(), on: () => sure('「' + c.name + '」へ行く？', c.bld.name + 'の' + c.floor + '階です。いま ' + clockText(S.t) + ' → ' + clockText(S.t + tourMin(c)) + 'ごろに着きます。', '出かける', () => goTour(c, tourMin(c))) } : [], has ? { label: '会社の名前を変える', on: () => groupRename(c) } : [], { label: 'グループにもどる', main: has ? 1 : 0, on: groupHome }), body); setFree('グループ', groupHome);
+  const has = grpList(b.gid).includes(c), cost = buyCost(c), no = has ? '' : buyNo(c), body = el('div'); body.append(listBox([['しごと', CO_TYPES[c.type].name], ['社員', menText(c.people)], ['場所', c.bld.name + ' ' + c.floor + '階'], ['いまの調子', toneWord(coMonth(c).tone)]].concat(gainRows(c), [['1日に入るお金', '+' + bigYen(coDay(c)) + '\n利益の3割']], has ? [] : [['買うお金', bigYen(cost)], ['会社のお金', bigYen(b.cash) + (no ? '' : ' → ' + bigYen(b.cash - cost))], ['1日に出るお金', '-' + bigYen(bizDayCost(b))]])));
+  if (has) body.append(el('h3', 'part', '6か月の利益（円）'), gainBars(k => coMonth(c, k).gain), el('p', 'hint', '売上や費用の内わけは、会社の中で聞けます。'));
+  sheet(c.name, '「' + c.catchy + '」' + (has ? '\nグループのなかまです。' : ''), (has ? [] : [{ label: 'グループにむかえる', note: no || bigYen(cost), main: 1, off: !!no, on: () => groupAsk(c) }]).concat(has && tour !== c.id ? { label: '会社の中へ行く', note: tourNo() || (isHoliday() ? '今日はお休みで、だれもいない' : '移動 ' + tourMin(c) + '分'), main: 1, off: !!tourNo(), on: () => sure('「' + c.name + '」へ行く？', c.bld.name + 'の' + c.floor + '階です。いま ' + clockText(S.t) + ' → ' + clockText(S.t + tourMin(c)) + 'ごろに着きます。', '出かける', () => goTour(c, tourMin(c))) } : [], has ? { label: '会社の名前を変える', on: () => groupRename(c) } : [], { label: 'グループにもどる', main: has && tour === c.id ? 1 : 0, on: groupHome }), body); setFree('グループ', groupHome);
 }
 // ---- グループの会社の中を見てまわる ----
 const tourMin = c => scene === zoneOf(c.bld) || scene === 'office' && zoneOf(officeCo().bld) === zoneOf(c.bld) ? 10 : 45, tourNo = () => shopIn ? 'お店を出てから' : S.visit != null || S.leaving != null ? 'よその会社を出てから' : S.t > 22 * 60 ? 'もうおそい' : '';
 function goTour(c, min) { S.t += min; tour = c.id; goScene('office', null, () => toast('「' + c.name + '」に着いた')); }
 function tourCard() {
   const c = COMPANIES[tour], key = 'tour' + c.id, said = S.visited[key], none = !npcs.some(n => !n.inside), no = said ? '今日はもうした' : none ? 'いまは、だれもいない' : '';
-  sheet(c.name, 'グループの会社です。社員に話しかけると、いまのようすが聞けます。', [{ label: 'みんなに声をかける', note: no || '15分 気分+10', main: 1, off: !!no, on: () => { S.visited[key] = 1; S.t += 15; addMood(10); S.log.push('「' + c.name + '」のみんなに声をかけた'); updateHud(); toast('「社長、来てくださったんですね！」 気分+10'); tourCard(); } }, { label: '会社のくわしいこと', on: () => groupCard(c) }, { label: '1階へおりる', on: () => useElevator() }, { label: 'もどる', on: closeSheet }], listBox([['しごと', CO_TYPES[c.type].name], ['社員', menText(c.people)], ['1日に入るお金', '+' + bigYen(c.people * GRP_DAY)]])); setFree();
+  sheet(c.name, 'グループの会社です。社員に話しかけると、いまのようすが聞けます。', [{ label: '業績を聞く', note: '今月は「' + toneWord(coMonth(c).tone) + '」', main: 1, on: () => coReport(c) }, { label: 'みんなに声をかける', note: no || '15分 気分+10', off: !!no, on: () => { S.visited[key] = 1; S.t += 15; addMood(10); S.log.push('「' + c.name + '」のみんなに声をかけた'); updateHud(); toast('「社長、来てくださったんですね！」 気分+10'); tourCard(); } }, { label: '会社のくわしいこと', on: () => groupCard(c) }, { label: '1階へおりる', on: () => useElevator() }, { label: 'もどる', on: closeSheet }], listBox([['しごと', CO_TYPES[c.type].name], ['社員', menText(c.people)]].concat(gainRows(c)))); setFree();
 }
 function nameBox(c) { const inp = el('input', 'name'); inp.maxLength = Math.max(12, c.name.length); inp.value = c.name; inp.setAttribute('aria-label', '会社の名前'); inp.autocomplete = 'off'; return inp; }
 // 使える名前なら返す。だめなら、わけを知らせる

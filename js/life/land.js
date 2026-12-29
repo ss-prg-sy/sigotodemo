@@ -24,7 +24,7 @@ function fieldMorning() {
   const F = S.field, list = [], was = fieldLv();
   Object.keys(F.build).filter(id => S.day >= F.build[id].d).forEach(id => { const w = F.build[id], o = F.lots[id]; delete F.build[id]; F.lots[id] = Object.assign({}, o, { k: w.k, t: w.t, v: (o ? o.v : 0) + landCost(w.k, w.t) }); if (o && o.fill) F.lots[id].fill = o.fill * 0.6; list.push(FIELD_NAME + 'に「' + LAND[w.k].name + '」が' + (w.t ? '大きくなって新しくなった' : 'できた')); });
   const goal = fieldGoal(); if (F.pop < goal) F.pop = Math.min(goal, F.pop + Math.max(1, (goal - F.pop) * 0.06)); const lv = fieldLv(); if (lv > was) list.push(FIELD_NAME + 'が「' + FIELD_RANK[lv - 1] + '」になった');
-  if (S.day % 28 === 0) S.firms.forEach(b => { const a = b.n + 1; b.n = Math.min(19998, b.n + Math.ceil((b.n + 2) * (0.02 + Math.random() * 0.06))); const m = [30, 100, 300, 1000, 3000, 10000].find(x => a < x && b.n + 1 >= x); if (m) list.push('「' + b.name + '」の社員が' + m.toLocaleString('ja-JP') + '人をこえた'); });
+  if (S.day % 28 === 0) S.firms.forEach(b => { const a = b.n + 1; b.men = (b.men || []).concat(a).slice(-6); b.n = Math.min(19998, b.n + Math.ceil((b.n + 2) * (0.02 + Math.random() * 0.06))); const m = [30, 100, 300, 1000, 3000, 10000].find(x => a < x && b.n + 1 >= x); if (m) list.push('「' + b.name + '」の社員が' + m.toLocaleString('ja-JP') + '人をこえた'); });
   if (weekIdx() === 5) fillTawa();
   if (weekIdx() === 5 && landRent()) { earn(landRent()); S.log.push(FIELD_NAME + 'の建物から、' + bigYen(landRent()) + '入った'); }
   syncBiz(); if (!list.length) return null; S.log.push(...list); list.filter(t => t.startsWith(FIELD_NAME)).forEach(t => remember(t, 'town'));
