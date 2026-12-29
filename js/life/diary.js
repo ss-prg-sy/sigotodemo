@@ -61,7 +61,7 @@ function diaryBody(list, from, days) {
   let box = null, was = -1;
   list.forEach(x => {
     const w = days > 14 ? Math.floor((x.d - from) / 7) : 0; if (w !== was) { was = w; if (days > 14) body.append(el('p', 'week', (w + 1) + '週目')); box = el('div', 'diary'); body.append(box); }
-    const r = el('div', x.big ? 'big' : ''); r.append(el('small', '', x.d + '日目（' + WEEK[(x.d - 1) % 7] + '）'), el('span', '', x.t)); box.append(r);
+    const r = el('div', x.big ? 'big' : ''); r.append(el('small', '', dayText(x.d) + '（' + WEEK[(x.d - 1) % 7] + '）'), el('span', '', x.t)); box.append(r);
   });
   return body;
 }

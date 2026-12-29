@@ -23,10 +23,10 @@ button:active{transform:translateY(1px)}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 /* 肩書きが長くても、時間とお金は必ず見えるように */
 .when,.money{white-space:nowrap}
-.money{display:flex;align-items:baseline;min-width:0}
+.money{min-width:0;text-align:right}
 .when,.money b{flex:none}
 .when b{font-size:25px;font-variant-numeric:tabular-nums;margin-right:6px}
-.when span,.money span{font-size:11.5px;color:var(--sub)}
+.when span,.money span{display:block;font-size:11.5px;line-height:1.3;color:var(--sub)}
 .money span{overflow:hidden;text-overflow:ellipsis}
 .money b{font-size:16px;margin-left:6px;font-variant-numeric:tabular-nums}
 .bars{display:flex;gap:12px;margin-top:5px}

@@ -1,7 +1,7 @@
 // 町の地面・道順さがし・住人の動き
 const byId = id => BUILDINGS.find(b => b.id === id) || CITY.find(b => b.id === id) || FIELD.find(b => b.id === id) || OFFICE.find(b => b.id === id);
 let scene = 'town';                    // いまの場面：town（町）/ city（オフィス街）/ office（会社の中）
-const places = () => scene === 'town' ? BUILDINGS : scene === 'city' ? CITY : scene === 'field' ? FIELD : OFFICE;
+const places = () => scene === 'town' ? townPlaces() : scene === 'city' ? CITY : scene === 'field' ? FIELD : OFFICE;
 const isWater = (x, y) => y >= RIVER[0] && y < RIVER[1] && !BRIDGES.includes(x);
 let solid = [];
 
@@ -12,7 +12,7 @@ function rebuildSolid() {
   if (scene === 'office') { OFFICE.filter(b => b.id !== 'board').forEach(b => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true; }); return; }
   if (scene === 'town') {
   solid = Array.from({ length: MAP_H }, (_, y) => Array(MAP_W).fill(false).map((_, x) => isWater(x, y) || y >= MAP_H - 1));
-  townTrees().concat(POND, memoTrees(), S && S.mall ? PLAZA_POND : [], ...yards().map(yardWall)).forEach(([x, y]) => { solid[y][x] = true; });
+  townTrees().concat(festNow() ? FEST_SIDE : [], POND, memoTrees(), S && S.mall ? PLAZA_POND : [], ...yards().map(yardWall)).forEach(([x, y]) => { solid[y][x] = true; });
   }
   places().filter(built).forEach(b => {
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true;
@@ -84,6 +84,7 @@ function planOf(n, t) {
 function wishOf(n, t) {
   if (n.p.cat) return 'park';
   const o = n.off, fun = placeDoor(n.p.fun) || n.p.fun === 'park' ? n.p.fun : 'cafe';
+  if (festNow() && (isHoliday() ? t >= 600 && o % 3 : t >= 1050 && t < 1230 && o % 2) && t < 1260) return 'park';
   if (isHoliday()) {
     if (t < 540 + o) return 'home';
     if (t < 720 + o) return fun;
@@ -111,16 +112,18 @@ function syncPeople(jump) {
     const d = placeDoor(p.home) || { x: 6, y: 6 };
     npcs.push(Object.assign(makeWalker(d.x, d.y, 1.7 + Math.random() * 0.7), { p, off: Math.floor(Math.random() * 50), plan: 'home', inside: true, wait: 0 }));
   });
-  if (jump) npcs.forEach(n => {     // 時間が大きく飛んだら、その時間の居場所へ移す
+  if (jump) npcs.filter(n => !n.fix).forEach(n => {     // 時間が大きく飛んだら、その時間の居場所へ移す
     n.plan = planOf(n, S.t);
     const g = goalTile(n, n.plan);
     n.x = g.x; n.y = g.y; n.path = []; n.inside = n.plan !== 'park'; n.wait = 2;
   });
+  reqCrowd();
 }
 function stepPeople(dt, t) {
   if (scene === 'city' || scene === 'field') return stepCrowd(dt);
   if (scene === 'office') return stepStaff(dt);
   npcs.forEach(n => {
+    if (n.fix) { n.inside = isShut(n.fix); return; }
     const plan = planOf(n, t);
     if (plan !== n.plan) {
       n.plan = plan; n.inside = false;
@@ -135,6 +138,7 @@ function stepPeople(dt, t) {
   });
 }
 function whereText(n) {
+  if (n.fix) return '順番を待っている';
   if (n.p.mob) return 'どこかへ向かっている';
   if (scene === 'office') return n.sit ? '席で仕事中' : n.plan === 'rest' ? '休憩室でひと休み' : '社内を歩いている';
   if (n.p.commute && n.plan === 'station') return '電車で会社へ行っている';

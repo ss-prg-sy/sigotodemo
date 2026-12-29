@@ -28,7 +28,7 @@ function clearForMall() {
 }
 
 // ---- 1つの建物に入ったお店 ----
-const tenantRow = s => ({ label: s.name, note: selfShut(s) ? 'いまは閉店中' : PLACE_INFO[s.id], on: () => enterPlace(s) });
+const tenantRow = s => ({ label: s.name, note: selfShut(s) ? 'いまは閉店中' : reqAt(s.id) ? '相談したい人がいる' : PLACE_INFO[s.id], on: () => enterPlace(s) });
 function enterShared(b) {
   const own = b.id === 'station' ? [] : [{ label: b.name, note: selfShut(b) ? 'いまは閉店中' : PLACE_INFO[b.id], main: 1, on: () => enterPlace(b, 1) }];
   sheet(b.id === 'station' ? '駅ビル' : b.name + 'のビル', 'お店が、1つの建物に集まっています。', own.concat(tenants(b).map(tenantRow), { label: '建物を出る', on: closeSheet }));

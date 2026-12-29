@@ -145,7 +145,7 @@ function addGrown(m, b) {
   if (up >= UP_MAX) { const n = Math.round((x1 - x0) / 0.42), y = flatTop ? H + 0.26 : H - 0.16, z = flatTop ? z1 + 0.02 : z1 + 0.3; for (let i = 0; i <= n; i++) { const X = x0 + (x1 - x0) * i / n; m.box(X - 0.045, y, z, X + 0.045, y + 0.09, z + 0.09, [1, 0.86, 0.45], true); } if (flatTop) { m.tube(dx, H, (z0 + z1) / 2, H + 1.1, 0.04, 0.03, [0.86, 0.7, 0.3], 6); m.ball(dx, H + 1.2, (z0 + z1) / 2, 0.16, 0.16, 0.16, [1, 0.82, 0.32], 8, 6); } }
 }
 function addTree(m, x, z, seed, round, cherry, low) {
-  const s = 0.88 + rnd(seed, 5) * 0.35, g1 = cherry ? [0.95, 0.62, 0.74] : [0.24, 0.56, 0.12], g2 = cherry ? [1, 0.78, 0.86] : [0.42, 0.74, 0.18], g3 = cherry ? [1, 0.88, 0.93] : [0.56, 0.84, 0.26];
+  const s = 0.88 + rnd(seed, 5) * 0.35, [g1, g2, g3] = Array.isArray(cherry) ? cherry : cherry ? [[0.95, 0.62, 0.74], [1, 0.78, 0.86], [1, 0.88, 0.93]] : [[0.24, 0.56, 0.12], [0.42, 0.74, 0.18], [0.56, 0.84, 0.26]];
   m.tube(x, 0, z, 0.6 * s, 0.12, 0.09, [0.52, 0.35, 0.23], 6);
   if (low) { m.ball(x, 0.95 * s, z, 0.52 * s, 0.46 * s, 0.52 * s, g1, 6, 4); m.ball(x + 0.1, 1.25 * s, z + 0.1, 0.38 * s, 0.34 * s, 0.38 * s, g2, 6, 3); return; }
   if (!round && rnd(seed, 9) > 1) { [[0.45, 0.62], [0.85, 0.48], [1.2, 0.32]].forEach(([y, r], i) => m.tube(x, y * s, z, (y + 0.72) * s, r * s, 0.02, i % 2 ? g2 : g1, 8)); return; }
@@ -158,14 +158,14 @@ function addLamps(m, list) {
 function makeTownMesh(uv) {
   const m = new Mesh(), f = new Mesh();   // m = 影を落とすもの / f = 地面にはりつくもの（川・線路）
   BUILDINGS.forEach(b => {
-    if (built(b)) { addBuilding(m, b, uv); if (b.id === 'mall') mallMesh(m, b); boardMesh(m, b, uv); return addGrown(m, b); }
+    if (built(b)) { addBuilding(m, b, uv); if (b.id === 'mall') mallMesh(m, b); boardMesh(m, b, uv); reqMesh(m, b); return addGrown(m, b); }
     if (b.lv >= 1e9) return;
     const x = b.x + b.w / 2, z = b.y + b.h - 0.6; [-0.5, 0.5].forEach(o => m.box(x + o - 0.05, 0, z - 0.05, x + o + 0.05, 0.75, z + 0.05, [0.52, 0.35, 0.23]));
     m.box(x - 0.7, 0.35, z + 0.03, x + 0.7, 0.8, z + 0.1, [1, 0.97, 0.9]); [0.48, 0.6].forEach(y => m.box(x - 0.5, y, z + 0.1, x + 0.5, y + 0.05, z + 0.11, [0.6, 0.5, 0.4]));
   });
   if (S.mall) plazaMesh(m);
   yards().forEach(b => yardMesh(m, b));
-  townTrees().forEach(([x, y], i) => addTree(m, x + 0.5, y + 0.5, i));
+  townTrees().forEach(([x, y], i) => addTree(m, x + 0.5, y + 0.5, i, false, festTree())); festMesh(m); festDrawn = festKey(festNow());
   memoTrees().forEach(([x, y], i) => { addTree(m, x + 0.5, y + 0.5, i + 3, true, true); m.box(x + 0.66, 0, y + 0.8, x + 0.72, 0.3, y + 0.85, [0.52, 0.35, 0.23]); m.box(x + 0.5, 0.24, y + 0.85, x + 0.88, 0.44, y + 0.89, [1, 0.97, 0.9]); });   // 歴代の主人公の記念の桜
   addLamps(m, LAMPS);
   // 川：地面より低い水面と土手

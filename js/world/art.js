@@ -97,7 +97,7 @@ function paintGround(c, l) {
   rr(c, 9.93, 9.93, 2.14, 2.14, 0.95, '#cdbf98'); rr(c, 10.08, 10.08, 1.84, 1.84, 0.85, '#6fb3cf'); rr(c, 10.25, 10.2, 1.5, 0.8, 0.4, '#86c4dc');
   if (S.mall) paintPlaza(c);
   yards().forEach(b => paintYard(c, b));
-  paintFeet(c, l, BUILDINGS.filter(b => b.lv < 1e9), LAMPS);
+  paintFest(c); paintFeet(c, l, BUILDINGS.filter(b => b.lv < 1e9), LAMPS);
 }
 // 道：歩道・車道・白線・横断歩道
 function paintRoads(c, xs, ys, W, H) {

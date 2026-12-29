@@ -11,7 +11,7 @@ function newState() {
     home: 'apart', loan: null, car: null, carAt: 'home', owe: 0, drank: 0,
     cv: null, sal: 1, coDay: 1, hist: [], rec: { rel: 0, clean: 0, saved: 0 }, ch: { apps: {}, scouts: [], plan: null }, kept: 0, off: 0, elders: [], gone: [], lore: 0, gift: null, batonSaid: 0,
     up: {}, fund: {}, build: {}, fav: {}, grown: TOWN_LEVELS.length, gave: 0,
-    mall: 0, plan: newPlan(), stay: null, firms: [], field: { pop: 48, lots: {}, build: {}, said: 0 },
+    mall: 0, plan: newPlan(), stay: null, req: newReq(), cal0: 0, tl: null, tlv: 0, fest: '', festSaid: '', firms: [], field: { pop: 48, lots: {}, build: {}, said: 0 },
     // いまの主人公。世代交代のときは、ここを同僚や後輩（office.js の STAFF）に入れかえる。町・友だち・会社はそのまま残る
     gen: 1, hero: { name: 'あなた', c: '#39466b', hair: '#33272a' } };
 }
@@ -23,7 +23,12 @@ function load() {
     if (!d || !d.day) return null;
     // 有休が3日しかなかったころのセーブには、入社した日の分と、これまでの4週ごとの分をたす
     if (!d.restRule) d.leave = Math.min(REST_MAX, (d.leave || 0) + 7 + Math.floor((d.weeks || 0) / 4));
-    return Object.assign(newState(), d);
+    const s = Object.assign(newState(), d), weeks = l => l.reduce((a, e) => a + Math.ceil(e.days / 7) * 7, 0);
+    // 町の暦と会社の誕生日がなかったころのセーブには、歴代の日数から計算して入れる
+    if (d.cal0 == null) s.cal0 = weeks(s.elders) - (s.hunt && !s.elders.length ? 28 : 0);
+    if (s.biz && s.biz.born == null) s.biz.born = s.cal0 + s.biz.day;
+    s.firms.forEach(b => { if (b.born == null) b.born = weeks(s.elders.slice(0, (b.gen || 1) - 1)) + 1; });
+    return s;
   } catch (e) { return null; }
 }
 
@@ -34,9 +39,14 @@ const addNg = c => { if (!S.ng.includes(c.id)) S.ng.push(c.id); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const yen = n => n.toLocaleString('ja-JP') + '円';
+const yen = n => Math.abs(n) >= 1e6 ? bigYen(n) : n.toLocaleString('ja-JP') + '円';
 const clockText = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 
+// 日にち。1か月=28日、1年=12か月。dayText は主人公の「何年目 何か月 何日」、町の暦（S.cal0 から数える）は世代がかわっても続く
+const YEAR = 336, mod = (a, n) => (a % n + n) % n;
+const dayText = d => (Math.floor((d - 1) / YEAR) + 1) + '年目 ' + (Math.floor((d - 1) % YEAR / 28) + 1) + 'か月 ' + ((d - 1) % 28 + 1) + '日';
+const spanText = n => { const y = Math.floor(n / YEAR), m = Math.floor(n % YEAR / 28), d = n % 28; return (y ? y + '年' : '') + (m ? m + 'か月' : '') + (d || !y && !m ? d + '日' : ''); };
+const townDay = d => S.cal0 + (d == null ? S.day : d), townMonth = d => mod(Math.floor((d - 1) / 28) + 3, 12) + 1, townDom = d => mod(d - 1, 28) + 1, townYear = d => Math.max(1, Math.floor(((d == null ? townDay() : d) - 1) / YEAR) + 1), townDate = d => townMonth(d) + '月' + townDom(d) + '日';
 const weekIdx = () => (S.day - 1) % 7;
 const isHoliday = () => weekIdx() >= 5;
 const has = id => S.items.includes(id);

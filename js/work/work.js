@@ -27,7 +27,7 @@ function countdown(sec, bar, onEnd) {
 function timeBar() { const d = el('div', 'clock'), e = el('em'); d.append(e); return [d, e]; }
 
 function playBug(done) {
-  let found = 0; const total = 5, pairs = shuffle(ODD_PAIRS), body = el('div'), [bar, em] = timeBar(), grid = el('div', 'grid'); let pic = screenStage(0, total, grid);
+  let found = 0; const total = 5, pairs = shuffle(reqSet('bug') || ODD_PAIRS), body = el('div'), [bar, em] = timeBar(), grid = el('div', 'grid'); let pic = screenStage(0, total, grid);
   body.append(bar, pic);
   const s = sheet('バグさがし', '1つだけ違う文字があります。タップして直そう。', null, body);
   const finish = () => done(found >= 5 ? 3 : found >= 3 ? 2 : 1, total + '件中 ' + found + '件を修正');
@@ -83,7 +83,7 @@ function playTalk(done) {
       };
       box.append(b);
     });
-    sheet((inHouse() ? '社員の相談（' : (isRemote() ? 'オンライン' : 'お客さまとの') + '打合せ（') + i + '/3）', (inHouse() ? '社員さん' : 'お客さま') + 'がこう言っています。どうする？', null, body);
+    sheet((reqSet('talk') ? reqWho() + 'と打合せ（' : inHouse() ? '社員の相談（' : (isRemote() ? 'オンライン' : 'お客さまとの') + '打合せ（') + i + '/3）', (reqSet('talk') ? reqWho() : inHouse() ? '社員さん' : 'お客さま') + 'がこう言っています。どうする？', null, body);
   };
   next();
 }
@@ -160,15 +160,14 @@ function chooseJob() {
   if (!w.opts) w.opts = Object.keys(roleJobs()).filter(k => k !== w.last && !(far && k === 'server')).map(k => [Math.pow(Math.random(), 1 / roleJobs()[k]), k]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);   // 会社の立ち位置で、回ってくる仕事がかたよる
   if (S.duty === 'server' && !w.checked && !w.opts.includes('server') && w.last !== 'server') w.opts[0] = 'server';
   if (w.opts.includes('server')) w.checked = true;
-  sheet(SLOTS[w.slot].name, (role().proj && S.proj ? '「' + S.proj.n + '」' + projText() + '\n' : '') + (S.biz ? '社長、今日の予定です。どれにしますか？' : onFire() ? 'メールが鳴りやまない。どれから片づける？' : 'メールを確認。どの仕事からやる？') + (tired() ? '\n（つかれていて、集中が続かない…）' : ''), w.opts.map(k => ({ label: jobName(k), note: far ? { bug: 'この席で', order: '画面を共有して', check: 'この席で', estimate: 'この席で' }[k] || 'オンラインで' : S.biz ? byId(JOBS[k].at).name + 'で' : JOBS[k].note, on: () => {
-    w.task = k; if (far || JOBS[k].at === 'desk') runJob(k); else { closeSheet(); toast(byId(JOBS[k].at).name + 'へ行こう'); }
-  } })).concat({ label: 'おまかせで終わらせる', note: 'この仕事だけ、できばえは「ほどほど」', on: () => autoWork(false) }, ...(S.biz ? [{ label: '今日はここまでにする', note: 'あとは社員にまかせる', on: endWork }] : []), { label: 'あとで決める', on: closeSheet }), remoteBody() || deskStage(null, 0));
+  w.req = null; const go = (k, req) => { w.task = k; w.req = req || null; if (far || JOBS[k].at === 'desk') runJob(k); else { closeSheet(); toast(byId(JOBS[k].at).name + 'へ行こう'); } };
+  sheet(SLOTS[w.slot].name, (role().proj && S.proj ? '「' + S.proj.n + '」' + projText() + '\n' : '') + (S.biz ? '社長、今日の予定です。どれにしますか？' : onFire() ? 'メールが鳴りやまない。どれから片づける？' : 'メールを確認。どの仕事からやる？') + (tired() ? '\n（つかれていて、集中が続かない…）' : ''), reqOpts(go).concat(w.opts.map(k => ({ label: jobName(k), note: far ? { bug: 'この席で', order: '画面を共有して', check: 'この席で', estimate: 'この席で' }[k] || 'オンラインで' : S.biz ? byId(JOBS[k].at).name + 'で' : JOBS[k].note, on: () => go(k) }))).concat({ label: 'おまかせで終わらせる', note: 'この仕事だけ、できばえは「ほどほど」', on: () => autoWork(false) }, ...(S.biz ? [{ label: '今日はここまでにする', note: 'あとは社員にまかせる', on: endWork }] : []), { label: 'あとで決める', on: closeSheet }), remoteBody() || deskStage(null, 0));
 }
 function jobDone(n, text) {
   const w = S.work; w.stars.push(n); S.sk[w.task] = sk(w.task) + n; addSta(-Math.round((onFire() ? 1.3 : 1) * (isRemote() ? 11 * (w.place === 'home' ? (hasBig('desk') ? 0.8 : 1) * (S.home === 'house' ? 0.9 : 1) : 1) : 14) * (0.7 + myCo().busy * 0.1))); addMood(n === 3 ? -3 : -7);
-  const e = addExp(n * 10); w.last = w.task; w.task = null; w.opts = null;
+  const e = addExp(n * 10), then = reqDone(n); w.last = w.task; w.task = null; w.opts = null;
   S.t = Math.max(S.t, slotEnd(w.slot)); w.slot++; syncPeople(true); updateHud();
-  sheet(n === 3 ? 'かんぺき！' : n === 2 ? 'いい仕事！' : 'なんとか終わった', text + '\n経験 +' + e, [{ label: w.slot === 1 ? 'お昼休みにする' : 'つぎへ', main: 1, on: () => w.slot >= SLOTS.length ? endWork() : isRemote() && w.slot > 1 ? chooseJob() : closeSheet() }], winBody(n));
+  sheet(n === 3 ? 'かんぺき！' : n === 2 ? 'いい仕事！' : 'なんとか終わった', text + '\n経験 +' + e, [{ label: w.slot === 1 ? 'お昼休みにする' : 'つぎへ', main: 1, on: () => { const go = () => w.slot >= SLOTS.length ? endWork() : isRemote() && w.slot > 1 ? chooseJob() : closeSheet(); if (then) then(go); else go(); } }], winBody(n));
 }
 function winBody(n) { const d = el('div'); d.append(doneStage(n), starsBox(n)); return d; }
 function endWork() {
@@ -188,7 +187,7 @@ function endWork() {
 function leaveWork(before) {
   const r = rankIdx();
   if (r > before && !S.biz) {
-    S.log.push(titleNow(r) + 'に昇進した！'); addMood(15);
+    S.log.push(titleNow(r) + 'に昇進した！'); remember(titleNow(r) + 'に昇進した', 'work'); addMood(15);
     sheet('昇進しました！', '「これからもよろしくね」と部長。\n今日からあなたは ' + titleNow(r) + ' です。' + newHomes(yearPay(myCo(), S.role, S.sal, before)), [{ label: 'やった！', main: 1, on: closeSheet }], listBox([['年収', yearPay(myCo(), S.role, S.sal, before) + '万円 → ' + payNow() + '万円'], ['1日のきほん給', yen(dayPay(before)) + ' → ' + yen(dayPay(r))]]));
   } else closeSheet();
   updateHud();

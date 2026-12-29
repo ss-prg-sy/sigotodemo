@@ -45,9 +45,9 @@ const ORDER_BY = {
   hr: [{ t: '採用の流れ', s: ['どんな人が必要か決める', '募集を出す', 'ESを読む', '面接をする', '内定を出す', '入社の準備をする'] }, { t: '新人さんが来る日', s: ['席とパソコンを用意する', '入口で迎える', '会社の決まりを説明する', 'チームに紹介する', '1週間後に様子を聞く'] }],
   acc: [{ t: '経費の精算', s: ['領収書を受け取る', '金額と日付を確かめる', 'ルールに合うか見る', '帳簿につける', 'お金をふりこむ'] }, { t: '月末の締め', s: ['書類を全部集める', '帳簿につける', '通帳の残高と合わせる', 'ちがいの原因を直す', '上司に報告する'] }],
 };
-const talkSet = () => TALKS_BY[S.role] || TALKS, orderSet = () => ORDER_BY[S.role] || ORDER_SETS;
+const talkSet = () => reqSet('talk') || TALKS_BY[S.role] || TALKS, orderSet = () => reqSet('order') || ORDER_BY[S.role] || ORDER_SETS;
 const inHouse = () => S.role === 'hr' || S.role === 'acc';
-const jobName = k => k === 'talk' && inHouse() ? '社員の相談にのる' : JOBS[k].name;
+const jobName = k => reqSet(k) ? reqJob() : k === 'talk' && inHouse() ? '社員の相談にのる' : JOBS[k].name;
 
 const STEER_QS = [
   { q: 'リリース1週間前。大きなバグが見つかった', a: ['出せる機能を分けて、お客さまに相談する', '全員に残業をお願いする', 'だまって出す'] },
@@ -145,7 +145,7 @@ function careerNote(tab) {
   sheet('キャリアノート', '', opts, body);
 }
 function careerNow(body, got, asks) {
-  const c = myCo(), up = RANKS[rankIdx() + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['肩書き', (S.biz ? '' : role().name.replace(/（.*/, '') + '・') + titleNow()], ['年収', yearPay(c, S.role, S.sal).toLocaleString('ja-JP') + '万円']], todo = [], next = [['つぎの等級', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
+  const c = myCo(), up = RANKS[rankIdx() + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['肩書き', (S.biz ? '' : role().name.replace(/（.*/, '') + '・') + titleNow()], ['年収', bigYen(yearPay(c, S.role, S.sal) * 1e4)]], todo = [], next = [['つぎの等級', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
   if (!S.biz) rows.push(['有休', 'のこり' + S.leave + '日']);
   if (role().proj && S.proj) rows.push(['プロジェクト', projText()]);
   if (S.move) rows.push(['異動願い', moveText()]);
@@ -153,15 +153,16 @@ function careerNow(body, got, asks) {
   if (!S.biz && raiseWait() && S.sal < SAL_MAX) next.push(['昇給のお願い', raiseWait()]);
   if (!S.biz && !bizCond().every(x => x[1])) next.push(['起業', '条件 ' + bizCond().filter(x => x[1]).length + '/2']);
   if (!batonOk()) next.push(['バトンをわたす', '条件 ' + batonCond().filter(x => x[1]).length + '/2']);
-  body.append(listBox(rows), el('h3', 'part', 'これからの目標'), listBox(next));
+  next.push(['町の依頼', reqNow()], ['季節の行事', festSoon()]); body.append(listBox(rows), el('h3', 'part', 'これからの目標'), listBox(next));
   // いまできることだけを、ここに集める
   if (S.biz) todo.push({ label: '会社の経営', note: S.biz.name, main: 1, on: () => bizHome('now') });
+  if (S.req.said) todo.push({ label: '町の依頼を見る', note: reqNow(), on: () => reqHome() });
   if (got && !S.ch.plan) todo.push({ label: '転職の動きを見る', note: got + '社', main: 1, on: () => chNote() });
   if (!S.biz && !raiseWait()) todo.push({ label: '昇給をお願いする', note: '上司にアピール', main: 1, on: () => raiseHome() });
   if (asks.length) todo.push({ label: '異動の希望を出せる', note: asks.map(k => ROLES[k].name.replace(/（.*/, '')).join('・'), on: () => careerNote('role') });
   if (!S.biz && bizCond().every(x => x[1])) todo.push({ label: '起業できる', note: '自分の会社を作る', on: () => foundHome() });
   if (batonOk()) todo.push({ label: 'バトンをわたせる', note: 'つぎの主人公へ', on: () => batonHome() });
-  return todo.length ? [{ head: 'いまできること' }, ...todo] : [];
+  return (todo.length ? [{ head: 'いまできること' }, ...todo] : []).concat({ head: 'ふりかえる' }, { label: '思い出年表', note: S.tl.length + '件', on: () => timeline() });
 }
 // 職種ごとの年収を、等級を切りかえてくらべる
 function careerPay(body) {
@@ -172,7 +173,7 @@ function careerPay(body) {
     box.replaceChildren(...rows.map(([k, n]) => { const r = el('div', 'dept'), bar = el('i'), me2 = k === S.role, no = noSeat(k, c); bar.style.cssText = 'width:' + n / top * 100 + '%;background:' + (me2 ? '#d0743c' : no ? '#c3ccd6' : '#3f7fc0'); r.append(el('span', '', ROLES[k].name.replace(/（.*/, '') + '（' + ROLES[k].names[g] + '）' + (me2 ? ' ← いま' : no ? '※' : '')), el('b', '', n.toLocaleString('ja-JP') + '万円'), bar); return r; }));
   };
   RANKS.forEach((r, i) => { const b = el('button', '', (i + 1) + '等級' + (i === rankIdx() ? '（いま）' : '')); b.onclick = () => show(i); chips.append(b); });
-  body.append(listBox([['いまの年収', yearPay(c, S.role, sal).toLocaleString('ja-JP') + '万円'], ['会社の平均', c.pay + '万円'], ['1日のきほん給', yen(dayPay(rankIdx()))]]));
+  body.append(listBox([['いまの年収', bigYen(yearPay(c, S.role, sal) * 1e4)], ['会社の平均', c.pay + '万円'], ['1日のきほん給', yen(dayPay(rankIdx()))]]));
   const more = el('div'); more.append(el('h3', 'part', '職種ごとの年収'), chips, box,
     el('p', 'say', '等級は、経験がたまると上がります（' + RANKS.map((r, i) => i + 1 + '等級 ' + r.exp).join('・') + '）。\n営業は、星の数で収入が大きく変わります。' + (Object.keys(ROLES).some(k => noSeat(k, c)) ? '\n※は、この会社にはない職種です。' : '')));
   show(rankIdx()); return Object.assign([{ label: '昇給をお願いする', note: wait || '上司にアピール', main: !wait, on: () => raiseHome() }], { after: more });
@@ -207,7 +208,7 @@ function moveInterview() {
 // 月曜の朝：異動の日
 function applyMove() {
   if (!S.move || S.move.st !== 'ok' || weekIdx() !== 0) return null;
-  const old = role().name, was = dayPay(rankIdx()); if (!S.did.includes(S.role)) S.did.push(S.role); S.role = S.move.role; S.move = null; S.roleDay = S.day; S.proj = null; addMood(15); S.log.push(role().name + 'に異動した');
+  const old = role().name, was = dayPay(rankIdx()); if (!S.did.includes(S.role)) S.did.push(S.role); S.role = S.move.role; S.move = null; S.roleDay = S.day; S.proj = null; addMood(15); S.log.push(role().name + 'に異動した'); remember(role().name + 'になった', 'work');
   return () => sheet('辞令がでました', '今日からあなたは「' + titleNow() + '」です。', [{ label: 'がんばります！', main: 1, on: closeSheet }], listBox([['職種', old + ' → ' + role().name], ['1日のきほん給', yen(was) + ' → ' + yen(dayPay(rankIdx()))]]));
 }
 

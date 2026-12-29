@@ -27,7 +27,7 @@ function fieldMorning() {
   if (S.day % 28 === 0) S.firms.forEach(b => { const a = b.n + 1; b.n = Math.min(19998, b.n + Math.ceil((b.n + 2) * (0.02 + Math.random() * 0.06))); const m = [30, 100, 300, 1000, 3000, 10000].find(x => a < x && b.n + 1 >= x); if (m) list.push('「' + b.name + '」の社員が' + m.toLocaleString('ja-JP') + '人をこえた'); });
   if (weekIdx() === 5) fillTawa();
   if (weekIdx() === 5 && landRent()) { earn(landRent()); S.log.push(FIELD_NAME + 'の建物から、' + bigYen(landRent()) + '入った'); }
-  syncBiz(); if (!list.length) return null; S.log.push(...list);
+  syncBiz(); if (!list.length) return null; S.log.push(...list); list.filter(t => t.startsWith(FIELD_NAME)).forEach(t => remember(t, 'town'));
   return { list, show: () => sheet(FIELD_NAME + 'だより', list.map(t => '・' + t).join('\n'), [{ label: 'わかった', main: 1, on: closeSheet }], fieldStats()) };
 }
 function fieldStats() { const lv = fieldLv(), F = S.field; return listBox([[FIELD_NAME, FIELD_RANK[lv - 1]], ['人口', Math.floor(F.pop).toLocaleString('ja-JP') + '人'], ['つぎの段階', lv < FIELD_LV.length ? FIELD_LV[lv].toLocaleString('ja-JP') + '人' : 'いちばん上'], ['毎週入るお金', bigYen(landRent())]]); }
@@ -57,7 +57,7 @@ function fieldNews() {
 
 // ---- 手放した会社は、町に残る。人がふえつづけ、つぎの主人公の就職先にもなる ----
 const BASE_CO = COMPANIES.length;
-const toFirm = (b, by) => ({ name: b.name, kind: b.kind, n: b.n, days: b.days, flex: b.flex, wage: wageY(b), own: b.own || 0, off: b.off, lot: lotOf(b), bld: b.own ? null : siteId(b), gen: S.gen, by });
+const toFirm = (b, by) => ({ name: b.name, kind: b.kind, n: b.n, days: b.days, flex: b.flex, wage: wageY(b), own: b.own || 0, off: b.off, lot: lotOf(b), born: b.born, bld: b.own ? null : siteId(b), gen: S.gen, by });
 function syncFirms() {
   CITY.concat(FIELD).forEach(x => { if (x.co) x.co = x.co.filter(c => !c.firm); }); COMPANIES.length = BASE_CO;
   S.firms.forEach((b, i) => {

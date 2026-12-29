@@ -39,7 +39,7 @@ function goBack() {
 }
 // いつ開き直しても損も得もしない画面。TOP は道のはじまり（ここより上はない）
 const TOP = ['enterHome', 'enterBuilding', 'huntNote', 'careerNote', 'placeList', 'bizHome'];
-const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'swapList', 'splitList', 'enterOwn', 'rentPick'];
+const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'swapList', 'splitList', 'enterOwn', 'rentPick', 'reqHome', 'timeline', 'feteHome'];
 function setMenus() {
   MENU.forEach(n => { const f = window[n]; window[n] = (...a) => {
     if (TOP.includes(n)) from = null;
@@ -103,8 +103,8 @@ const barWas = {};
 function setBar(id, n) { const v = Math.round(n * 2) / 2 + '%'; if (barWas[id] !== v) $(id).style.width = barWas[id] = v; }
 function updateHud() {
   setText($('hTime'), clockText(S.t));
-  setText($('hDay'), S.day + '日目（' + WEEK[weekIdx()] + '）' + (S.rain ? '雨' : '晴れ'));
-  setText($('hMoney'), S.money >= 1e8 ? bigYen(S.money) : S.money >= 1e6 ? Math.floor(S.money / 1e4).toLocaleString('ja-JP') + '万円' : yen(S.money));
+  setText($('hDay'), dayText(S.day) + '（' + WEEK[weekIdx()] + '）' + (S.rain ? '雨' : '晴れ'));
+  setText($('hMoney'), yen(S.money));
   const r = rankIdx(), a = RANKS[r], b = RANKS[r + 1];
   setText($('hRank'), hunting() ? '学生' : titleHud());
   setText($('btnNote'), hunting() ? '就活ノート' : S.biz ? '経営' : 'キャリア');

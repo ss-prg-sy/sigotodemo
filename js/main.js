@@ -7,10 +7,10 @@ function refreshTown() { shapeTown(); rebuildSolid(); buildArt(); syncPeople(fal
 function morning() {
   const at = S.stay && S.field.lots[S.stay] ? 'field' : 'town';       // 別荘などに泊まった朝は、いなかから
   if (scene !== at) setScene(at);
-  putMe(doorOf(at === 'field' ? byId(S.stay) : homeB())); syncPeople(true); updateHud(); updateFoot();
+  putMe(doorOf(at === 'field' ? byId(S.stay) : homeB())); if (at === 'town' && festDrawn !== festKey(festNow())) refreshTown(); syncPeople(true); updateHud(); updateFoot();
 }
 function startGame(st) {
-  S = st; shapeMall(); syncBiz(); const grew = settleTown(); playing = true; dressHero(); homeSigns(); setScene('town'); morning(); save();
+  S = st; if (!S.tl) S.tl = oldMemories(); shapeMall(); syncBiz(); const grew = settleTown(); playing = true; dressHero(); homeSigns(); setScene('town'); morning(); save();
   $('title').hidden = true; $('hud').hidden = false; $('foot').hidden = false;
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (grew.length) return showTownUp(grew, null, '町が、さらに育ちました');
@@ -49,7 +49,7 @@ function goalInfo() {
 const nearDoor = () => { const t = tileOf(me); return places().find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
 function updateFoot() {
   const n = !overview && !me.path.length && !me.moving && nearDoor();
-  setText($('goal'), lookout ? '32階の窓から。横になぞると向きが変わります。' : overview ? '名札や建物をタップすると、そこへ行けます。横になぞると回ります。' + (scene === 'town' ? '（町レベル' + townLv() + '・住人' + npcs.length + '人）' : scene === 'field' ? '（' + FIELD_RANK[fieldLv() - 1] + '・人口' + Math.floor(S.field.pop).toLocaleString('ja-JP') + '人）' : '') : goalInfo()[0]);
+  setText($('goal'), lookout ? '32階の窓から。横になぞると向きが変わります。' : overview ? '名札や建物をタップすると、そこへ行けます。横になぞると回ります。' + (scene === 'town' ? '（町レベル' + townLv() + '・住人' + npcs.filter(n => !n.fix).length + '人）' : scene === 'field' ? '（' + FIELD_RANK[fieldLv() - 1] + '・人口' + Math.floor(S.field.pop).toLocaleString('ja-JP') + '人）' : '') : goalInfo()[0]);
   $('btnEnter').hidden = !n; if (n) setText($('btnEnter'), n.verb || '店に入る');
   $('btnGo').hidden = !overview || lookout; $('btnFast').hidden = !overview; $('btnFast').classList.toggle('on', fast);
   setText($('btnView'), lookout ? '窓からはなれる' : overview ? '自分にもどる' : scene === 'office' ? '全体を見る' : scene === 'field' ? 'まわりの地図' : '町の地図');
@@ -154,7 +154,7 @@ function tapAt(px, py) {
 }
 function chooseStart() {
   sheet('どこからはじめる？', '', [
-    { label: '就活からはじめる', note: '学生。35社から選ぶ', main: 1, on: () => { closeSheet(); startGame(Object.assign(newState(), { phase: 'hunt', hunt: newHunt(), money: 20000 })); } },
+    { label: '就活からはじめる', note: '学生。35社から選ぶ', main: 1, on: () => { closeSheet(); startGame(Object.assign(newState(), { phase: 'hunt', hunt: newHunt(), money: 20000, cal0: -28 })); } },
     { label: 'すぐに働きはじめる', note: COMPANIES[MY_FIRST].name + 'の新人', on: () => { closeSheet(); startGame(newState()); } },
     { label: 'もどる', on: closeSheet }]);
 }

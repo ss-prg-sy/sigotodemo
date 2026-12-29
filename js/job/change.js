@@ -138,7 +138,7 @@ function chMails(mails) {
 }
 function chNote(web) {
   const back = { label: web ? 'パソコンを閉じる' : 'キャリアノートにもどる', on: web ? () => enterHome() : careerNote }, p = S.ch.plan;
-  if (p) return sheet('転職ノート', 'つぎの会社が決まっています。それまでは、引きつぎをしっかり。', [Object.assign(back, { main: 1 })], listBox([['つぎの会社', COMPANIES[p.c].name], ['職種', ROLES[p.role].name.replace(/（.*/, '')], ['年収', yearPay(COMPANIES[p.c], p.role, p.sal) + '万円'], ['入社日', p.day + '日目（あと' + (p.day - S.day) + '日）'], ['引きつぎ', handText(p)]]));
+  if (p) return sheet('転職ノート', 'つぎの会社が決まっています。それまでは、引きつぎをしっかり。', [Object.assign(back, { main: 1 })], listBox([['つぎの会社', COMPANIES[p.c].name], ['職種', ROLES[p.role].name.replace(/（.*/, '')], ['年収', yearPay(COMPANIES[p.c], p.role, p.sal) + '万円'], ['入社日', dayText(p.day) + '（あと' + (p.day - S.day) + '日）'], ['引きつぎ', handText(p)]]));
   const list = chOpen().filter(c => chOf(c).st !== 'no').concat(S.ch.scouts.map(s => COMPANIES[s.c]));
   sheet('転職ノート', list.length ? '会社をタップすると、くわしく見られます。' : S.cv ? '応募は、家のパソコンの転職サイトから。' : 'まずは家のパソコンで、職務経歴書を書いてみよう。', list.map(c => ({ label: c.name, note: chState(c) + '\n' + c.bld.name + ' ' + c.floor + '階', main: !!chOf(c) && chOf(c).st === 'offer', on: () => coDetail(c, { note: 1 }) })).concat(compareOption(), back), cvBody());
 }
@@ -191,13 +191,13 @@ function haggle(c) {
 // ---- 退職のあいさつと、つぎの会社 ----
 function chQuit(c) {
   const boss = S.company === MY_FIRST ? '部長' : '上司', keep = Math.min(SAL_MAX, Math.round((S.sal + 0.06) * 1000) / 1000), can = !S.biz && !S.kept && tenure() >= 28 && keep > S.sal;
-  const go = () => { let d = S.day + 14; while ((d - 1) % 7) d++; const a = chOf(c); S.ch = { apps: {}, scouts: [], plan: { c: c.id, role: a.role, sal: a.sal, day: d, hand: 0 } }; S.move = null; S.log.push(c.name + 'への転職を決めた'); addMood(10); sheet('転職が決まりました', d + '日目の月曜から「' + c.name + '」です。\nそれまでの仕事は、だいじな引きつぎ。星をたくさん集めると、気持ちよく送り出してもらえます。', [{ label: 'わかった', main: 1, on: closeSheet }]); };
+  const go = () => { let d = S.day + 14; while ((d - 1) % 7) d++; const a = chOf(c); S.ch = { apps: {}, scouts: [], plan: { c: c.id, role: a.role, sal: a.sal, day: d, hand: 0 } }; S.move = null; S.log.push(c.name + 'への転職を決めた'); addMood(10); sheet('転職が決まりました', dayText(d) + 'の月曜から「' + c.name + '」です。\nそれまでの仕事は、だいじな引きつぎ。星をたくさん集めると、気持ちよく送り出してもらえます。', [{ label: 'わかった', main: 1, on: closeSheet }]); };
   sheet('辞めることを伝える', S.biz ? '社員のみんなに集まってもらい、話をした。' : boss + 'に時間をもらって、話をした。', [{ label: 'それでも辞めます', note: c.name + 'へ', main: 1, on: go }].concat(can ? { label: '残ることにする', note: '年収 ' + yearPay(myCo(), S.role, S.sal) + ' → ' + yearPay(myCo(), S.role, keep) + '万円\nほかの内定はことわる', on: () => sure('いまの会社に残る？', 'もらっている内定は、すべてことわります。', '残る', () => { S.sal = keep; S.kept = 1; S.ch = { apps: {}, scouts: [], plan: null }; S.log.push('いまの会社に残ることにした'); addMood(8); updateHud(); sheet('「ありがとう。これからも頼むよ」', '明日からも、この会社でがんばろう。', [{ label: 'はい！', main: 1, on: closeSheet }]); }) } : [], { label: 'もう少し考える', on: closeSheet }), el('p', 'say', S.biz ? '社員たちが「あとは、まかせてください」と言ってくれた。\n会社は、社員に引きつぎます。' : can ? '「そうか…。じつは、君の給料を上げようと思っていたんだ。残ってくれないか」' : '「さびしくなるな。でも、応援するよ」'));
 }
 function applyChange() {
   const p = S.ch.plan; if (!p || S.day < p.day) return null;
   const old = myCo(), oldPay = yearPay(old, S.role, S.sal), was = role().name, good = p.hand >= 45, gift = Math.round(dayPay(rankIdx()) * Math.min(20, tenure() / 14) * (good ? 1.5 : 1) / 100) * 100, c = COMPANIES[p.c], friends = teamBond();
   S.hist.push({ c: old.id, n: old.name, d: tenure(), role: S.role }); Object.assign(S, { company: c.id, role: p.role, roleDay: S.day, sal: p.sal, coDay: S.day, proj: null, move: null, ot: null, rem: null, solo: 0, kept: 0, leave: Math.max(S.leave, restFirst(c)), carAt: 'home' }); S.ch = { apps: {}, scouts: [], plan: null }; if (S.biz) { S.firms.push(toFirm(S.biz, heroName())); S.biz = null; syncBiz(); }
-  earn(gift); addMood(good ? 25 : 12); if (S.cv) S.cv.role = p.role; S.log.push(c.name + 'に転職した');
+  earn(gift); addMood(good ? 25 : 12); if (S.cv) S.cv.role = p.role; S.log.push(c.name + 'に転職した'); remember('「' + c.name + '」に転職した', 'work');
   return () => sheet(c.name + ' 入社の日', (good ? '「引きつぎ、完ぺきだったよ。またいつでも顔を見せて」と、' + old.name + 'のみんなが送り出してくれた。' : '「元気でね」と、' + old.name + 'の人たちが手をふってくれた。') + (friends >= 5 ? '\n仲良しの同僚から、寄せ書きをもらった。' : '') + newHomes(oldPay), [{ label: 'いってきます', main: 1, on: closeSheet }], listBox([['退職金', '+' + yen(gift)], ['職種', was === role().name ? role().name : was + ' → ' + role().name], ['年収', oldPay + '万円 → ' + yearPay(c, S.role, S.sal) + '万円'], ['1日のきほん給', yen(dayPay(rankIdx()))], ['商流', FLOW[old.flow] + ' → ' + FLOW[c.flow]], ['勤務地', c.bld.name + ' ' + c.floor + '階'], ['始業', startText(c)], ['働き方', STYLE[c.style].name]]));
 }

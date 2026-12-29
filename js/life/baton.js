@@ -67,20 +67,22 @@ function elderNow(h) {
   const at = S.home === 'apart' ? 'home' : homeNow().b;
   return { gen: S.gen, name: heroName(), c: S.hero.c, hair: S.hero.hair, co: S.company, coName: myCo().name, role: S.role, title: titleNow(), days: S.day, money: S.money, pay: yearPay(myCo(), S.role, S.sal), rel: S.rec.rel, clean: S.rec.clean, jobs: S.hist.length + 1, pals: Object.values(S.friends).filter(f => f >= 6).length, at, next: h.p.name };
 }
-const recordRows = e => [['さいごの会社', e.coName || COMPANIES[e.co].name], ['肩書き', e.title], ['働いた日数', e.days + '日'], ['年収', e.pay + '万円'], ['リリース', e.rel + '件（炎上なし ' + e.clean + '件）'], ['つとめた会社', e.jobs + '社'], ['親しい人', e.pals + '人']];
+const recordRows = e => [['さいごの会社', e.coName || COMPANIES[e.co].name], ['肩書き', e.title], ['働いた日数', spanText(e.days)], ['年収', bigYen(e.pay * 1e4)], ['リリース', e.rel + '件（炎上なし ' + e.clean + '件）'], ['つとめた会社', e.jobs + '社'], ['親しい人', e.pals + '人']];
 function farewell(h, gift) {
   const e = elderNow(h), n = Math.max(0, MEMO.length - S.elders.length);
   sheet('おつかれさまでした', '「ありがとう」の声と、花束。\n帰り道、川ぞいに' + (n ? '記念の桜を1本植えた。' : 'ならぶ桜を、みんなで見上げた。'), [{ label: h.p.name + 'の毎日へ', main: 1, on: () => passBaton(h, gift, e) }], listBox(recordRows(e)));
 }
 function passBaton(h, gift, e) {
+  remember(e.name + 'がバトンをわたした（' + e.title + '）', 'gen');
   const old = S, st = newState(), give = gift === 'home', friends = Object.assign({}, old.friends); delete friends[fkey(h.p)]; friends['elder' + old.gen] = Math.max(3, h.f);
   if (give) e.at = 'home';
-  Object.assign(st, { gen: old.gen + 1, hero: { name: h.p.name, key: fkey(h.p), c: h.p.c, hair: h.p.hair }, town: old.town + 40, up: old.up, mall: old.mall, plan: passPlan(old.plan, old.day), fund: old.fund, grown: old.grown, fav: old.fav, build: Object.fromEntries(Object.entries(old.build).map(([k, d]) => [k, Math.max(2, d - old.day + 1)])), friends, elders: old.elders.concat(e), gone: old.gone.concat(fkey(h.p)), firms: h.hunt && old.biz ? old.firms.concat(toFirm(old.biz, heroName())) : old.firms, field: Object.assign({}, old.field, { build: Object.fromEntries(Object.entries(old.field.build).map(([k, w]) => [k, Object.assign({}, w, { d: Math.max(2, w.d - old.day + 1) })])) }), rides: Math.max(2, old.rides), company: old.company, money: 50000 });
+  Object.assign(st, { gen: old.gen + 1, hero: { name: h.p.name, key: fkey(h.p), c: h.p.c, hair: h.p.hair }, town: old.town + 40, up: old.up, mall: old.mall, plan: passPlan(old.plan, old.day), req: passReq(old.req), cal0: old.cal0 + Math.ceil(old.day / 7) * 7, tl: old.tl, tlv: old.tlv, fest: old.fest, festSaid: old.festSaid, fund: old.fund, grown: old.grown, fav: old.fav, build: Object.fromEntries(Object.entries(old.build).map(([k, d]) => [k, Math.max(2, d - old.day + 1)])), friends, elders: old.elders.concat(e), gone: old.gone.concat(fkey(h.p)), firms: h.hunt && old.biz ? old.firms.concat(toFirm(old.biz, heroName())) : old.firms, field: Object.assign({}, old.field, { build: Object.fromEntries(Object.entries(old.field.build).map(([k, w]) => [k, Object.assign({}, w, { d: Math.max(2, w.d - old.day + 1) })])) }), rides: Math.max(2, old.rides), company: old.company, money: 50000 });
   if (h.hunt) Object.assign(st, { phase: 'hunt', hunt: newHunt(), company: MY_FIRST, money: 20000 }); else { Object.assign(st, { exp: h.exp, role: h.role, leave: restFirst(COMPANIES[old.company]) }); if (old.biz) st.biz = Object.assign({}, old.biz, { site: old.biz.site ? { i: old.biz.site.i, d: Math.max(2, old.biz.site.d - old.day + 1) } : null, last: 0, day: 1, ad: -1, hired: null, cur: null, prev: null, say: [], apl: [], met: {}, sal: Math.min(old.biz.sal, 500), back: { c: MY_FIRST, role: 'dev', sal: 1 } }); }
   if (gift === 'note') { if (h.hunt) ['self', 'study', 'talk'].forEach(k => { st.hunt[k] += 10; }); else st.lore = LORE_DAYS; }
   if (give) Object.assign(st, { home: old.home, loan: old.loan, items: old.items.slice() });
   if (gift === 'car') Object.assign(st, { car: old.car, carAt: 'home' });
   if (gift === 'money') st.money += Math.min(500000, Math.floor(old.money * 0.3 / 1000) * 1000);
+  st.tl.push({ d: st.cal0 + 1, g: st.gen, k: 'gen', t: h.p.name + 'の毎日がはじまった' });
   st.gift = gift; waiting = []; closeSheet(); startGame(st);
 }
 const GIFT_WORD = { note: '「先輩のノート、毎日ひらいてます」', home: '「鍵、たしかに受け取りました」', car: '「安全運転で、だいじに乗ります」', money: '「このお金、むだにしません」' };
@@ -90,7 +92,7 @@ function genIntro() {
 }
 // 歴代の記録（役場かキャリアノートから）
 function album(back) {
-  sheet('町の歴代の記録', '川ぞいの桜は、' + Math.min(MEMO.length, S.elders.length) + '本。いまは' + S.gen + '代目です。', S.elders.slice().reverse().map(e => ({ label: e.gen + '代目　' + e.name, note: e.title + '\n' + e.days + '日', on: () => sheet(e.gen + '代目　' + e.name, 'つぎの人：' + e.next, [{ label: '記録にもどる', main: 1, on: () => album(back) }], (() => { const d = el('div'); d.append(facePicture(e), listBox(recordRows(e))); return d; })()) })).concat({ label: 'もどる', main: 1, on: back }));
+  sheet('町の歴代の記録', '川ぞいの桜は、' + Math.min(MEMO.length, S.elders.length) + '本。いまは' + S.gen + '代目です。', S.elders.slice().reverse().map(e => ({ label: e.gen + '代目　' + e.name, note: e.title + '\n' + spanText(e.days), on: () => sheet(e.gen + '代目　' + e.name, 'つぎの人：' + e.next, [{ label: '記録にもどる', main: 1, on: () => album(back) }], (() => { const d = el('div'); d.append(facePicture(e), listBox(recordRows(e))); return d; })()) })).concat({ label: 'もどる', main: 1, on: back }));
 }
 // 条件がそろった朝に、1回だけ知らせる
 function batonNews() {

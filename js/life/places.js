@@ -93,11 +93,11 @@ function enterPlace(b, inner) {
   if (b.open && (h < b.open[0] || h >= b.open[1])) return sheet(b.name, 'いまは閉まっています。\n営業時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
   if (ACTS[b.id] && !(inner && b.id === 'mall')) return ACTS[b.id](b);
   const shop = SHOPS[b.id];
-  const items = scene === 'town' ? menuOf(b) : shop.items, plus = scene === 'town' ? upMood(b) : 0;
-  sheet(b.name, shop.lead + (plus ? '\n' + (into ? '入っている建物が' + upName(into) : upName(b)) + 'になって、すごすと気分がさらに+' + plus + '。' : ''), (b.id === 'station' ? rideOptions() : b.id === 'cafe' ? remoteOption('cafe') : []).concat((hunting() ? items.concat(HUNT_MENU[b.id] || []) : items).map((it, i) => {
+  const items = scene === 'town' ? menuOf(b) : shop.items, plus = scene === 'town' ? upMood(b) : 0, fx = scene === 'town' ? reqEff(b) : {}, cost = it => fx.cut ? Math.round(it.price * (1 - fx.cut) / 10) * 10 : it.price;
+  sheet(b.name, shop.lead + (plus ? '\n' + (into ? '入っている建物が' + upName(into) : upName(b)) + 'になって、すごすと気分がさらに+' + plus + '。' : '') + (scene === 'town' ? reqLead(b) : ''), reqHear(b).concat(b.id === 'station' ? rideOptions() : b.id === 'cafe' ? remoteOption('cafe') : []).concat((hunting() ? items.concat(HUNT_MENU[b.id] || []) : items).map((it, i) => {
     const key = b.id + i, used = it.once && S.visited[key], no = it.off && it.off();
-    return { label: it.label, note: used ? '今日はもう満足' : no ? it.offNote : (it.price ? yen(it.price) : '無料') + '\n' + noteOf(it), off: used || no || S.money < it.price, on: () => {
-      pay(it.price); S.visited[key] = 1; const said = it.do(); if (scene === 'town') { addMood(plus); S.fav[b.id] = (S.fav[b.id] || 0) + 1; } S.t += it.min || 5; if (it.min > 100) syncPeople(true);
+    return { label: it.label, note: used ? '今日はもう満足' : no ? it.offNote : (it.price ? yen(cost(it)) : '無料') + '\n' + noteOf(it), off: used || no || S.money < cost(it), on: () => {
+      pay(cost(it)); S.visited[key] = 1; const said = it.do(); if (scene === 'town') { addMood(plus + (fx.mood || 0)); addSta(fx.sta || 0); if (fx.exp) addExp(fx.exp); S.fav[b.id] = (S.fav[b.id] || 0) + 1; } S.t += it.min || 5; if (it.min > 100) syncPeople(true);
       const up = it.town && scene === 'town' ? growTown(it.town) : null; updateHud();
       if (up) showTownUp(up); else { toast(said || it.label + '：' + noteOf(it)); enterPlace(b, inner); }
     } };
@@ -140,7 +140,7 @@ function sleep(forced) {
   sta += homeNow().sta; if (hasBig('sofa') && !forced && !inn) { addMood(6); S.log.push('ソファでのんびりした'); }
   addSta(sta);
   const body = el('div'); body.append(listBox([['かせいだ', yen(S.earn)], ['つかった', yen(S.spend)], ['所持金', yen(S.money)], ['町のレベル', townLv() + '（あと' + townNext() + 'で発展）']]));
-  sheet(S.day + '日目の日記', S.log.map(x => '・' + x).join('\n'), [{ label: '朝になった', main: 1, on: nextDay }], body);
+  sheet(dayText(S.day) + 'の日記', S.log.map(x => '・' + x).join('\n'), [{ label: '朝になった', main: 1, on: nextDay }], body);
 }
 // 土曜の朝：4週ごとに住宅手当と家賃など、8週ごとにボーナス
 function payPerks() {
@@ -165,13 +165,14 @@ function dawn() {
   if (hunting()) { S.t = 7 * 60; mails = huntMorning(); if (weekIdx() === 0) { S.money += 10000; mails.push(['実家', '仕送りを送ったよ。ちゃんと食べてね（+10,000円）']); } }
   const moved = hunting() ? null : applyMove(), changed = hunting() ? null : applyChange(), news = chMorning();
   S.duty = changed && remoteDays() ? 'first' : newDuty();
-  const perk = !hunting() && weekIdx() === 5 ? payPerks() : null, grow = growMorning(), field = fieldMorning();
-  return { mails, moved, changed, news, perk, grow, field, biz: bizMorning(), baton: batonNews() };
+  rememberTown(); if (festNow()) S.rain = false;
+  const perk = !hunting() && weekIdx() === 5 ? payPerks() : null, grow = growMorning(), field = fieldMorning(), req = hunting() ? null : reqMorning();
+  return { mails, moved, changed, news, perk, grow, field, req, biz: bizMorning(), baton: batonNews(), fete: feteMorning(), fest: festMorning() };
 }
 function nextDay() {
-  const { mails, moved, changed, news, perk, grow, field, biz, baton } = dawn();
+  const { mails, moved, changed, news, perk, grow, field, req, biz, baton, fete, fest } = dawn();
   save(); morning(); closeSheet();
-  const show = [changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, field && field.show, biz, baton, councilNews()].filter(Boolean);
+  const show = [changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, req && req.show, field && field.show, biz, baton, councilNews(), ...fete, fest].filter(Boolean);
   if (show.length) { const first = show.shift(); waiting = show; return first(); }
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (mails && mails.length) return showMails(mails);
@@ -194,13 +195,14 @@ function talkTo(n) {
   if (n.p.mob) return sheet(n.p.name, n.p.job, [{ label: '会釈する', main: 1, on: closeSheet }], el('p', 'say', '「' + pick(n.p.lines) + '」'));
   const first = !S.talked[fkey(n.p)], f = (S.friends[fkey(n.p)] || 0) + (first ? 1 : 0);
   let up = null, gift = '';
+  if (first && f === 10) remember(n.p.name + (n.p.cat ? 'が、ひざの上でねむった' : 'と親友になった'), 'life');
   if (first) { S.talked[fkey(n.p)] = 1; S.friends[fkey(n.p)] = f; addMood(3); S.log.push(n.p.name + (n.p.cat ? 'をなでた' : 'と話した'));
     if (n.p.cat && CAT_GIFTS[f]) { gift = CAT_GIFTS[f]; addMood({ 3: 15, 6: 25, 10: 40 }[f]); } else if (!n.p.cat && GIFTS[f]) { gift = GIFTS[f][0]; }
     if (n.p.elder) gift = (gift ? gift + '\n' : '') + elderTip();
     const a = townLv(); if (GIFTS[f] && !n.p.cat) GIFTS[f][1](); if (gift) S.log.push(n.p.name + 'ともっと仲良くなった'); if (scene === 'town') up = growTown(4, a); }
   updateHud();
-  const body = el('div'), line = pick(n.p.lines); body.append(el('p', 'say', n.p.cat ? line : '「' + line + '」')); if (gift) body.append(el('p', 'gift', gift));
-  sheet(n.p.name, jobText(n.p) + '　仲良し度 ' + f + (first ? '（+1）' : ''), [{ label: 'またね', main: 1, on: () => up ? showTownUp(up) : closeSheet() }], body);
+  const body = el('div'), line = !n.p.cat && reqSay(n.p) || pick(n.p.lines), ask = Object.keys(REQS).find(id => reqAt(id) && REQS[id].who === n.p.name); body.append(el('p', 'say', n.p.cat ? line : '「' + line + '」')); if (gift) body.append(el('p', 'gift', gift));
+  sheet(n.p.name, jobText(n.p) + '　仲良し度 ' + f + (first ? '（+1）' : ''), [...(ask ? [{ label: '相談を聞く', note: '町の依頼', main: 1, on: () => reqTalk(ask) }] : []), { label: 'またね', main: ask ? 0 : 1, on: () => up ? showTownUp(up) : closeSheet() }], body);
 }
 function watchPerson(n) {
   sheet(n.p.name, jobText(n.p), [{ label: 'もどる', main: 1, on: closeSheet }], listBox([['いま', whereText(n)]].concat(n.p.mob ? [] : [['仲良し度', String(S.friends[fkey(n.p)] || 0)]])));

@@ -58,7 +58,7 @@ float g = 0.0, s = 0.0;       // もくもくした雲を、空の向きごと�
     c = mix(vec3(0.03, 0.22, 0.50), vec3(0.07, 0.42, 0.70), w1) + vec3(0.10, 0.15, 0.16) * smoothstep(0.62, 0.85, w2 * 0.7 + w1 * 0.4) * k; c += vec3(0.75, 0.85, 0.9) * smoothstep(0.90, 0.97, w2 * 0.75 + w1 * 0.45) * k;
     c = c * L3 * tint;
   } else {
-    vec3 b = col * mul * texture(tex, uv).rgb; vec4 L = texture(lit, uv);
+    vec3 b = col * mul * texture(tex, uv).rgb; vec4 L = texture(lit, uv); float hi = max(col.r, max(col.g, col.b)); if (mode == 0 && hi > 0.85 && hi - min(col.r, min(col.g, col.b)) > 0.3) L.rgb *= col * vec3(1.05, 1.1, 1.5);   // 色つきのあかりは、夜もその色で光る
     if (mode == 1) c = b * (L3 * tint + L.rgb * dark); else c = b * L3 * tint * (1.0 - L.a * dark) + L.rgb * dark;
   }
   float h = 1.0 - exp(-max(dist - fog.x, 0.0) / fog.y); o = vec4(mix(c, fogCol, h), 1.0);
@@ -264,7 +264,7 @@ function drawWorld(now, dt, me, target, overview) {
     for (let i = 0; i < 80; i++) { const x = rnd(i, 1) * (vw + 60), y = (rnd(i, 2) * vh + now * (0.7 + rnd(i, 4) * 0.3)) % (vh + 30) - 20; g.moveTo(x, y); g.lineTo(x - 4, y + 15); }
     g.stroke();
   }
-  drawTags();
+  drawFest(now); drawTags();
   const hop = Math.sin(now / 220) * 4;
   if (me && overview) { const p = project(me.x + 0.5, 1.2 * k, me.y + 0.6); arrow(p.x, p.y - 6 + hop, Math.PI / 2, '#2f5f9e', 0.75); }
   if (target) {
