@@ -173,7 +173,7 @@ function winBody(n) { const d = el('div'); d.append(doneStage(n), starsBox(n)); 
 function endWork() {
   const ot = role().ot;
   const { stars, late, before } = S.work, sum = stars.reduce((a, b) => a + b, 0), base = dayPay(before), extra = overtimePay(base), bonus = skillPay(base, sum), cut = late ? 1500 : 0, left = S.work.slot < SLOTS.length, far = isRemote();
-  earn(base + bonus - cut); S.worked = true; if (!S.biz) S.t = Math.max(S.t, endAt()); const solo = soloCount(), pj = projDay(sum); S.log.push('仕事で星を' + sum + 'こ集めた'); updateHud();
+  earn(base + bonus - cut); S.worked = true; trustUp(sum); if (!S.biz) S.t = Math.max(S.t, endAt()); const solo = soloCount(), pj = projDay(sum); S.log.push('仕事で星を' + sum + 'こ集めた'); updateHud();
   const rows = [['きほん給', yen(base)], ['できばえ手当', '+' + yen(bonus)]]; rows.push(...pj.rows); if (cut) rows.push(['遅刻', '-' + yen(cut)]);
   sheet(S.biz ? 'おつかれさまです、社長' : clockText(S.t) + ' 定時です', (S.biz ? left ? 'あとは、社員のみんながやってくれます。' : '今日の仕事は、これで終わりです。' : left ? '仕事が残ってしまった…。明日がんばろう。' : far ? 'パソコンを閉じれば、もう自分の時間。' : '今日もおつかれさま。このまま帰る？') + pj.text + solo, [
     { label: far || S.biz ? '仕事を終える' : '定時で退社する', note: far ? '通勤なしで、すぐ町へ' : S.biz ? 'いつ帰っても大丈夫' : '寄り道の時間たっぷり', main: 1, on: () => leaveWork(before) },

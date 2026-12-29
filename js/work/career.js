@@ -152,10 +152,12 @@ function careerNow(body, got, asks) {
   if (S.ch.plan) rows.push(['転職', COMPANIES[S.ch.plan.c].name + 'へ あと' + (S.ch.plan.day - S.day) + '日']);
   if (!S.biz && raiseWait() && S.sal < SAL_MAX) next.push(['昇給のお願い', raiseWait()]);
   if (!S.biz && !bizCond().every(x => x[1])) next.push(['起業', '条件 ' + bizCond().filter(x => x[1]).length + '/2']);
+  if (canBoss()) next.push(['社長にもどる', '信頼 ' + trustNow() + '/' + TRUST_MAX]);
   if (!batonOk()) next.push(['バトンをわたす', '条件 ' + batonCond().filter(x => x[1]).length + '/2']);
   next.push(['町の依頼', reqNow()], ['季節の行事', festSoon()]); body.append(listBox(rows), el('h3', 'part', 'これからの目標'), listBox(next));
   // いまできることだけを、ここに集める
   if (S.biz) todo.push({ label: '会社の経営', note: S.biz.name, main: 1, on: () => bizHome('now') });
+  if (canBoss()) todo.push({ label: '社長にもどる', note: S.trust >= TRUST_MAX ? 'みんなが待っている' : '信頼をためよう ' + trustNow() + '/' + TRUST_MAX, main: S.trust >= TRUST_MAX, on: () => bossHome() });
   if (S.req.said) todo.push({ label: '町の依頼を見る', note: reqNow(), on: () => reqHome() });
   if (got && !S.ch.plan) todo.push({ label: '転職の動きを見る', note: got + '社', main: 1, on: () => chNote() });
   if (!S.biz && !raiseWait()) todo.push({ label: '昇給をお願いする', note: '上司にアピール', main: 1, on: () => raiseHome() });

@@ -44,7 +44,7 @@ function autoDay(sum, note, used, rate) {
   } else if (!isHoliday() && !S.worked) {
     const base = dayPay(before), jobs = Object.keys(roleJobs()); let stars = S.work ? S.work.stars.reduce((a, b) => a + b, 0) : 0;       // 仕事の途中からなら、つづきから
     for (let i = S.work ? S.work.slot : 0; i < SLOTS.length; i++) stars += autoSlot(jobs, 14);
-    earn(base + skillPay(base, stars)); S.worked = true; S.solo = 0; const pj = projDay(stars).text.trim(); if (S.biz ? pj : /炎上|リリース/.test(pj)) note(pj, 1); if (S.biz) { aplAuto(note); bizAuto(note); } sum.work++; sum.stars += stars; grew(growTown(2, lv));
+    earn(base + skillPay(base, stars)); S.worked = true; trustUp(stars); S.solo = 0; const pj = projDay(stars).text.trim(); if (S.biz ? pj : /炎上|リリース/.test(pj)) note(pj, 1); if (S.biz) { aplAuto(note); bizAuto(note); } sum.work++; sum.stars += stars; grew(growTown(2, lv));
     if (rankIdx() > before && !S.biz) { addMood(15); remember(titleNow() + 'に昇進した', 'work'); note(titleNow() + 'に昇進した！', 1); }
   } else if (isHoliday()) { const n = Math.min(1500, Math.max(0, S.money)); pay(n); addMood(6); addSta(10); grew(growTown(6, lv)); }
   festAuto(note); const ev = dayEvent(used, rate); if (ev) note(ev);
@@ -68,6 +68,7 @@ function skipDays(n) {
     if (d.news.some(ok)) { why = '応募した会社から、知らせが来ました'; queue.push(() => chMails(d.news)); }
     if (d.changed) why = '新しい会社での、最初の日です';
     if (d.biz) { note(d.biz.t, 1); if (d.biz.stop) { why = '会社から、大事な知らせです'; queue.push(d.biz); } }
+    if (d.boss) { why = '社員のみんなから、相談があります'; note('「' + myCo().name + '」の社長にもどってほしいと言われた', 1); queue.push(d.boss); }
     d.fete.forEach(x => { note(x.t, 1); if (x.stop) { why = why || '会社の記念日です'; queue.push(x); } });
     if (d.grow) d.grow.list.forEach(t => note(t, 1));
     if (d.req) d.req.list.forEach(t => note(t, 1));

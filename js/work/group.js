@@ -1,0 +1,56 @@
+// 社長にもどる・会社を買ってグループにする
+// S.trust = 自分が作った会社にもどってからの信頼（0〜100。101は、社長の話がもうとどいた印）
+// 会社の gid = グループの名札 / S.firms[i].grp・S.bought[会社の番号] = 入っているグループの名札
+const TRUST_MAX = 100, canBoss = () => !S.biz && !hunting() && myFirm(myCo()), trustNow = () => Math.min(TRUST_MAX, S.trust);
+function trustUp(stars) { if (canBoss() && S.trust < TRUST_MAX) S.trust = Math.min(TRUST_MAX, S.trust + stars); }
+function bossMorning() { if (!canBoss() || S.ch.plan || S.trust !== TRUST_MAX) return null; S.trust++; return () => bossHome(); }
+// 残っている会社の記録から、社長としてつづきができる形にもどす。人がふえた分だけ、広さと評判もそろえる
+function bizFrom(f) {
+  const old = f.keep || {}, need = FLOOR_CAP.findIndex(x => x >= f.n + 1), off = Math.max(f.off, need), last = S.hist.slice().reverse().find(h => h.c >= 0 && h.c < BASE_CO && h.role !== 'ceo'), c = last ? last.c : MY_FIRST;
+  const b = Object.assign({ pays: {}, ipo: 0, auto: 1, paid: 0, free: 0 }, old, { name: f.name, kind: f.kind, n: f.n, days: f.days, flex: f.flex, wage: f.wage, own: f.own ? off : 0, off, lot: f.lot, born: f.born, bld: f.bld || old.bld || 'c3', site: null });
+  if (!b.own && SITES[b.bld].max < off) b.bld = 'c3';
+  Object.assign(b, { f: Math.max(old.f || 0, 10 * (Math.sqrt((f.n + 1) / 1.6) - 1), 3), work: (f.n + 1) * 5, day: S.day, last: S.worked || S.off ? S.day : S.day - 1, red: 0, fete: '', hired: null, ad: -1, say: [], apl: [], met: {}, cur: { m: otMonth(), i: 0, o: 0 }, prev: null, back: { c, role: last && ROLES[last.role] && !noSeat(last.role, COMPANIES[c]) ? last.role : 'dev', sal: 1 } });
+  b.mile = MILES.filter(m => f.n + 1 >= m[0]).length; b.sal = clamp(old.sal || 500, 240, salMax(b));
+  const low = Math.round(bizDayCost(b) * 20), cash = Math.round(f.cash || 0); b.cash = Math.max(cash, low); b.free += b.cash - cash; return b;      // 足りない分は用意してもらう（ゆずるときのお金には数えない）
+}
+function takeBack() {
+  const i = S.company - BASE_CO, f = S.firms[i], b = bizFrom(f), fix = l => l.filter(id => id !== BASE_CO + i).map(id => id > BASE_CO + i ? id - 1 : id);
+  S.hist.push({ c: -1, n: f.name, d: tenure(), role: S.role }); S.firms.splice(i, 1); S.ng = fix(S.ng); S.likes = fix(S.likes); S.biz = b;
+  Object.assign(S, { company: -1, role: 'ceo', roleDay: S.day, sal: 1, coDay: S.day, proj: null, move: null, ot: null, rem: null, duty: null, solo: 0, kept: 0, trust: 0, carAt: 'home' }); S.ch = { apps: {}, scouts: [], plan: null };
+  syncBiz(); addMood(30); S.log.push('「' + b.name + '」の社長にもどった！'); remember('「' + b.name + '」の社長にもどった', 'work'); updateHud();
+  sheet('おかえりなさい、社長！', '社員のみんなが、大きな拍手でむかえてくれた。\n今日からまた、あなたが社長です。', [{ label: '経営を見る', main: 1, on: () => bizHome() }, { label: 'とじる', on: closeSheet }], listBox([['会社', b.name], ['社員', menText(b.n + 1)], ['会社のお金', bigYen(b.cash)], ['オフィス', OWN.bld.name + ' ' + OWN.floor + '階'], ['社長の年収', bigYen(b.sal * 1e4)]])); setFree();
+}
+function bossHome() {
+  if (!canBoss()) return careerNote('now');
+  const c = myCo(), ok = S.trust >= TRUST_MAX, busy = bizBusy();
+  sheet(ok ? '「また、社長をお願いできませんか」' : '社長にもどる', ok ? '社員のみんなが、あなたの働きぶりを見ていました。\n「' + c.name + '」の社長に、もどることができます。' : 'まずは社員として働いて、みんなの信頼をためよう。仕事で集めた星の数だけ、信頼が上がります。', [{ label: '社長にもどる', note: ok ? busy : '信頼があと' + (TRUST_MAX - trustNow()), main: 1, off: !ok || !!busy, on: () => sure('社長にもどる？', 'いまの仕事をはなれて、「' + c.name + '」の社長になります。', '引き受ける', takeBack) }, { label: ok ? 'もう少し考える' : 'とじる', note: ok ? 'キャリアノートから、いつでも' : '', on: closeSheet }], listBox([['信頼', trustNow() + ' / ' + TRUST_MAX], ['社員', menText(c.people)]])); setFree('キャリアノート', () => careerNote('now'));
+}
+
+// ---- グループ ----
+const GRP_DAY = 1800, grpTag = c => c.firm ? S.firms[c.id - BASE_CO].grp : S.bought[c.id];
+// グループの会社。買った会社がまたグループを持っていれば、それもふくめる
+const grpList = gid => !gid ? [] : COMPANIES.filter(c => grpTag(c) === gid).flatMap(c => [c].concat(c.firm ? grpList(S.firms[c.id - BASE_CO].gid) : []));
+const grpMen = gid => grpList(gid).reduce((a, c) => a + c.people, 0), grpIn = b => grpMen(b.gid) * GRP_DAY;
+const grpName = c => { const t = grpTag(c), p = t && (S.biz ? [S.biz] : []).concat(S.firms).find(b => b.gid === t); return p ? '「' + p.name + '」グループ' : ''; };
+const grpFree = gid => { if (!gid) return; S.firms.forEach(f => { if (f.grp === gid) f.grp = ''; }); Object.keys(S.bought).forEach(k => { if (S.bought[k] === gid) delete S.bought[k]; }); };
+// 作ってきた会社は話が早く、ほかの会社は高い。ほかの会社は、自分たちのほうが大きくないと話を聞いてもらえない
+const buyCost = c => Math.max(5e6, Math.round(c.people * (c.firm ? 6e5 : 1e6) / 1e6) * 1e6);
+const buyNo = c => { const b = S.biz, all = b.n + 1 + grpMen(b.gid); return !c.firm && all < c.people ? '社員が' + menText(c.people) + 'になったら' : b.cash < buyCost(c) ? 'お金がたりない' : ''; };
+function groupHome() {
+  const b = S.biz; if (!b) return closeSheet();
+  const mine = grpList(b.gid), rest = COMPANIES.filter(c => !mine.includes(c) && !grpName(c)).sort((x, y) => buyCost(x) - buyCost(y)), row = c => ({ label: c.name, note: menText(c.people) + '・' + bigYen(buyCost(c)) + (buyNo(c) ? '\n' + buyNo(c) : ''), on: () => groupCard(c) }), opts = [], add = (t, l) => { if (l.length) opts.push({ head: t }, ...l); };
+  add('グループの会社', mine.map(c => ({ label: c.name, note: menText(c.people) + '\n1日 +' + bigYen(c.people * GRP_DAY), on: () => groupCard(c) })));
+  add('自分たちが作ってきた会社', rest.filter(c => c.firm).map(row)); add('ほかの会社', rest.filter(c => !c.firm).map(row));
+  sheet('「' + b.name + '」グループ', '会社のお金で、ほかの会社を買ってなかまにできます。会社の名前や社員はそのままで、平日ごとにもうけの一部が入ります。', opts.concat({ label: '経営にもどる', on: () => bizHome('co') }), listBox([['グループの会社', mine.length + '社'], ['グループ全体の社員', menText(b.n + 1 + grpMen(b.gid))], ['グループから（1日）', '+' + bigYen(grpIn(b))], ['会社のお金', bigYen(b.cash)]])); setFree('経営', () => bizHome('co'));
+}
+function groupCard(c) {
+  const b = S.biz; if (!b) return closeSheet();
+  const has = grpList(b.gid).includes(c), cost = buyCost(c), no = has ? '' : buyNo(c), body = listBox([['しごと', CO_TYPES[c.type].name], ['社員', menText(c.people)], ['場所', c.bld.name + ' ' + c.floor + '階'], ['1日に入るお金', '+' + bigYen(c.people * GRP_DAY)]].concat(has ? [] : [['買うお金', bigYen(cost)], ['会社のお金', bigYen(b.cash) + (no ? '' : ' → ' + bigYen(b.cash - cost))], ['1日に出るお金', '-' + bigYen(bizDayCost(b))]]));
+  sheet(c.name, '「' + c.catchy + '」' + (has ? '\nグループのなかまです。' : ''), (has ? [] : [{ label: 'グループにむかえる', note: no || bigYen(cost), main: 1, off: !!no, on: () => sure('「' + c.name + '」を買う？', '会社のお金から ' + bigYen(cost) + ' を使います。もとにはもどせません。', '買う', () => groupBuy(c)) }]).concat({ label: 'グループにもどる', main: has ? 1 : 0, on: groupHome }), body); setFree('グループ', groupHome);
+}
+function groupBuy(c) {
+  const b = S.biz, cost = buyCost(c); if (buyNo(c)) return groupHome();
+  b.gid = b.gid || 'g' + townDay() + '-' + Math.floor(Math.random() * 1e6); b.cash -= cost; b.cur.o += cost; b.f += 3; if (c.firm) S.firms[c.id - BASE_CO].grp = b.gid; else S.bought[c.id] = b.gid;
+  addMood(20); S.log.push('「' + c.name + '」をグループにむかえた'); remember('「' + c.name + '」が、「' + b.name + '」グループに入った', 'work'); updateHud();
+  sheet('「' + c.name + '」が、なかまになった！', '「これから、よろしくお願いします」\n両方の社員が、名刺をこうかんしている。', [{ label: 'グループを見る', main: 1, on: groupHome }, { label: 'とじる', on: closeSheet }], listBox([['グループの会社', grpList(b.gid).length + '社'], ['グループから（1日）', '+' + bigYen(grpIn(b))], ['評判', '+3']])); setFree();
+}

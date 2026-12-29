@@ -91,7 +91,7 @@ function chOptions(c, b) {
   if (c === myCo() || S.ch.plan) return [];
   const a = chOf(c), sc = S.ch.scouts.find(s => s.c === c.id), opts = [];
   if (a && a.st === 'offer') return [{ label: '内定の返事をする', note: '年収 ' + yearPay(c, a.role, a.sal) + '万円\n' + ROLES[a.role].name.replace(/（.*/, ''), main: 1, on: () => chOffer(c) }];
-  if (myFirm(c)) return rolesFor(c).map(k => ({ label: ROLES[k].name.replace(/（.*/, '') + 'としてもどる', note: '書類も面接もなし\n年収 ' + yearPay(c, k, 1) + '万円', main: k === S.role, on: () => comeBack(c, k) }));
+  if (myFirm(c)) return rolesFor(c).map(k => ({ label: ROLES[k].name.replace(/（.*/, '') + 'としてもどる', note: '書類も面接もなし・社長にもどる道も\n年収 ' + yearPay(c, k, 1) + '万円', main: k === S.role, on: () => comeBack(c, k) }));
   if (chIv(c)) return [chOnline(c) ? { label: 'オンラインで' + chName(c) + 'を受ける', note: !b.web ? '家のパソコンで' : chTime() ? '50分' : '平日の仕事のあと', main: 1, off: !b.web || !chTime() || S.sta < 8, on: () => chInterview(c, true) } : { label: '受付へ行く（' + chName(c) + '）', note: b.web || b.note ? c.bld.name + ' ' + c.floor + '階で' : chTime() ? c.floor + '階' : '平日の仕事のあと 20:30まで', main: 1, off: !!b.web || !!b.note || !chTime() || S.sta < 8, on: () => visitCompany(c) }];
   if (isNg(c) || a && !(a.st === 'no' && S.day >= a.day + 14)) return [];
   if (!b.web) return [];
@@ -204,7 +204,7 @@ function chQuit(c) {
 function applyChange() {
   const p = S.ch.plan; if (!p || S.day < p.day) return null;
   const old = myCo(), oldPay = yearPay(old, S.role, S.sal), was = role().name, good = p.hand >= 45, gift = Math.round(dayPay(rankIdx()) * Math.min(20, tenure() / 14) * (good ? 1.5 : 1) / 100) * 100, c = COMPANIES[p.c], friends = teamBond();
-  S.hist.push({ c: old.id, n: old.name, d: tenure(), role: S.role }); Object.assign(S, { company: c.id, role: p.role, roleDay: S.day, sal: p.sal, coDay: S.day, proj: null, move: null, ot: null, rem: null, solo: 0, kept: 0, leave: Math.max(S.leave, restFirst(c)), carAt: 'home' }); S.ch = { apps: {}, scouts: [], plan: null }; if (S.biz) { S.firms.push(toFirm(S.biz, heroName())); S.biz = null; syncBiz(); }
+  S.hist.push({ c: old.id, n: old.name, d: tenure(), role: S.role }); Object.assign(S, { company: c.id, role: p.role, roleDay: S.day, sal: p.sal, coDay: S.day, proj: null, move: null, ot: null, rem: null, solo: 0, kept: 0, trust: 0, leave: Math.max(S.leave, restFirst(c)), carAt: 'home' }); S.ch = { apps: {}, scouts: [], plan: null }; if (S.biz) { S.firms.push(toFirm(S.biz, heroName())); S.biz = null; syncBiz(); }
   earn(gift); addMood(good ? 25 : 12); if (S.cv) S.cv.role = p.role; S.log.push(c.name + 'に転職した'); remember('「' + c.name + '」に転職した', 'work');
   return () => sheet(c.name + ' 入社の日', (good ? '「引きつぎ、完ぺきだったよ。またいつでも顔を見せて」と、' + old.name + 'のみんなが送り出してくれた。' : '「元気でね」と、' + old.name + 'の人たちが手をふってくれた。') + (friends >= 5 ? '\n仲良しの同僚から、寄せ書きをもらった。' : '') + newHomes(oldPay), [{ label: 'いってきます', main: 1, on: closeSheet }], listBox([['退職金', '+' + yen(gift)], ['職種', was === role().name ? role().name : was + ' → ' + role().name], ['年収', oldPay + '万円 → ' + yearPay(c, S.role, S.sal) + '万円'], ['1日のきほん給', yen(dayPay(rankIdx()))], ['商流', FLOW[old.flow] + ' → ' + FLOW[c.flow]], ['勤務地', c.bld.name + ' ' + c.floor + '階'], ['始業', startText(c)], ['働き方', STYLE[c.style].name]]));
 }

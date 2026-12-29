@@ -57,7 +57,7 @@ function fieldNews() {
 
 // ---- 手放した会社は、町に残る。人がふえつづけ、つぎの主人公の就職先にもなる ----
 const BASE_CO = COMPANIES.length;
-const toFirm = (b, by) => ({ name: b.name, kind: b.kind, n: b.n, days: b.days, flex: b.flex, wage: wageY(b), own: b.own || 0, off: b.off, lot: lotOf(b), born: b.born, bld: b.own ? null : siteId(b), gen: S.gen, by });
+const toFirm = (b, by) => ({ gid: b.gid, cash: b.cash, keep: { f: b.f, sal: b.sal, pays: b.pays, ipo: b.ipo, auto: b.auto, paid: b.paid || 0, free: b.free || 0, bld: b.bld, gid: b.gid }, name: b.name, kind: b.kind, n: b.n, days: b.days, flex: b.flex, wage: wageY(b), own: b.own || 0, off: b.off, lot: lotOf(b), born: b.born, bld: b.own ? null : siteId(b), gen: S.gen, by });
 function syncFirms() {
   CITY.concat(FIELD).forEach(x => { if (x.co) x.co = x.co.filter(c => !c.firm); }); COMPANIES.length = BASE_CO;
   S.firms.forEach((b, i) => {

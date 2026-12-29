@@ -164,15 +164,16 @@ function dawn() {
   let mails = null;
   if (hunting()) { S.t = 7 * 60; mails = huntMorning(); if (weekIdx() === 0) { S.money += 10000; mails.push(['実家', '仕送りを送ったよ。ちゃんと食べてね（+10,000円）']); } }
   const moved = hunting() ? null : applyMove(), changed = hunting() ? null : applyChange(), news = chMorning();
+  const boss = bossMorning();
   S.duty = changed && remoteDays() ? 'first' : newDuty();
   rememberTown(); if (festNow()) S.rain = false;
   const perk = !hunting() && weekIdx() === 5 ? payPerks() : null, grow = growMorning(), field = fieldMorning(), req = hunting() ? null : reqMorning();
-  return { mails, moved, changed, news, perk, grow, field, req, biz: bizMorning(), baton: batonNews(), fete: feteMorning(), fest: festMorning() };
+  return { boss, mails, moved, changed, news, perk, grow, field, req, biz: bizMorning(), baton: batonNews(), fete: feteMorning(), fest: festMorning() };
 }
 function nextDay() {
-  const { mails, moved, changed, news, perk, grow, field, req, biz, baton, fete, fest } = dawn();
+  const { boss, mails, moved, changed, news, perk, grow, field, req, biz, baton, fete, fest } = dawn();
   save(); morning(); closeSheet();
-  const show = [fest, changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, req && req.show, field && field.show, biz, baton, councilNews(), ...fete].filter(Boolean);
+  const show = [fest, changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, req && req.show, field && field.show, biz, boss, baton, councilNews(), ...fete].filter(Boolean);
   if (show.length) { const first = show.shift(); waiting = show; return first(); }
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (mails && mails.length) return showMails(mails);
