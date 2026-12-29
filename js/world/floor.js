@@ -45,4 +45,4 @@ const OFFICE_LOOK = {
   game: { rug: ['#b9a9cf', '#b09fc8'], wood: [0.36, 0.34, 0.44], seat: [0.74, 0.3, 0.56] },
 };
 let floor = null;
-function useFloor() { const c = officeCo(), p = FLOORS[floorTier(c)]; floor = c.id === -1 ? ceoFloor(p) : p; OFFICE = floor.at; SIZE.office = [floor.w, floor.h]; }
+function useFloor() { const c = officeCo(), p = FLOORS[floorTier(c)]; floor = offF ? deptFloor(p) : c.id === -1 ? ceoFloor(p) : p; OFFICE = floor.at; SIZE.office = [floor.w, floor.h]; }

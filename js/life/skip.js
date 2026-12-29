@@ -88,4 +88,4 @@ function skipDays(n) {
   const more = waiting.length > 0, show = () => sheet(days >= 28 ? Math.floor(days / 28) + 'か月がすぎた' : days >= 7 ? Math.floor(days / 7) + '週間がすぎた' : days + '日がすぎた', why ? why + '。ここで止まりました。' : '', [{ label: more ? 'つぎへ' : 'おはよう', main: 1, on: closeSheet }], body);
   if (fest) { waiting.unshift(show); fest(); } else show();
 }
-$('btnTime').onclick = skipMenu;
+$('btnTime').onclick = () => shopIn ? floorList() : skipMenu();

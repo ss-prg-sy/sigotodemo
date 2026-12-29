@@ -35,6 +35,7 @@ function placeCard(b) {
   const m = walkMin(b), shop = SHOPS[b.id], rows = [];
   if (b.open) rows.push(['営業時間', b.open[1] - b.open[0] === 24 ? '24時間' : b.open[0] + ':00〜' + b.open[1] + ':00' + (isShut(b) ? '（いまは閉店中）' : '')]);
   if (scene === 'town' && b !== PARK_PLACE && !isHomeB(b) && upOf(b)) rows.push(['大きさ', upName(b)]);
+  if (hasRoom(b) && storeys(b) > 1) rows.push(['階', storeys(b) + '階建て']);
   if (shop) (scene === 'town' ? menuOf(b) : shop.items).forEach(it => rows.push([it.label, it.price ? yen(it.price) : '無料']));
   sheet(placeName(b), placeInfo(b) + (shop ? '\n' + shop.lead : ''), [{ label: 'ここへ向かう', note: m == null ? 'いまは行けない' : m ? '歩いて' + m + '分' : 'すぐそこ', main: 1, off: m == null, on: () => headTo(b) }, { label: 'ほかの場所を見る', on: placeList }, { label: 'とじる', on: closeSheet }], rows.length ? listBox(rows) : null);
 }

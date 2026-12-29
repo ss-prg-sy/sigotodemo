@@ -48,7 +48,7 @@ function paintWall(c, l, b, w, h, front) {
     if (!front) return;
     rr(c, dx - 0.65, h - 0.8, 1.3, 0.8, 0.04, dark); win(c, l, dx - 0.55, h - 0.71, 0.5, 0.68); win(c, l, dx + 0.05, h - 0.71, 0.5, 0.68);
   } else if (k === 'hall') {
-    const rows = Math.max(1, Math.floor((h - 0.9) / 0.95)), n = Math.round(w / 0.95), cw = (w - 0.3) / n;
+    const rows = hallRows(h), n = Math.round(w / 0.95), cw = (w - 0.3) / n;
     for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) win(c, l, 0.15 + i * cw + 0.1, h - 1.95 - r * 0.9, cw - 0.2, 0.5);
     if (!front) { for (let i = 0; i < n; i++) win(c, l, 0.15 + i * cw + 0.1, h - 0.95, cw - 0.2, 0.5); return; }
     for (let i = 0; i < n; i++) { const x = 0.15 + i * cw; if (Math.abs(x + cw / 2 - dx) > 1.15) win(c, l, x + 0.1, h - 0.85, cw - 0.2, 0.5); }
@@ -69,7 +69,7 @@ function paintWall(c, l, b, w, h, front) {
     if (w > 5) [1.2, 2.1, w - 1.82].forEach(x => win(c, l, x, h - 0.98, 0.62, 0.52));
     win(c, l, 0.22, h - 0.98, 0.62, 0.52); win(c, l, w - 0.84, h - 0.98, 0.62, 0.52);
   } else {
-    if (b.up) { const n = Math.max(2, Math.round(w / 0.95)), cw = (w - 0.3) / n; for (let y = h - (b.tall0 || h) - 0.72; y > 0.1; y -= 0.95) for (let i = 0; i < n; i++) win(c, l, 0.15 + i * cw + 0.1, y, cw - 0.2, 0.55, rnd(i + b.x, y) > 0.2, b.up >= 3); }
+    if (b.up) { const n = Math.max(2, Math.round(w / 0.95)), cw = (w - 0.3) / n; const st = (h - (b.tall0 || h)) / b.up; for (let r = 0; r < b.up; r++) for (let i = 0, y = h - (b.tall0 || h) - (r + 0.78) * st; i < n; i++) win(c, l, 0.15 + i * cw + 0.1, y, cw - 0.2, Math.min(0.55, st * 0.6), rnd(i + b.x, y) > 0.2, b.up >= 3); }
     if (!front) { win(c, l, 0.4, h - 1.05, w - 0.8, 0.5); return; }
     const lw = dx - 0.95;
     win(c, l, 0.2, h - 0.84, Math.max(0.3, lw), 0.62, true, true); win(c, l, dx + 0.6, h - 0.84, Math.max(0.3, w - dx - 0.8), 0.62, true, true);

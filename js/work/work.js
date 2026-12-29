@@ -157,7 +157,7 @@ function atSpot(id) {
   chooseJob();
 }
 function chooseJob() {
-  const w = S.work, far = isRemote(); if (!far) { me.sit = true; me.dir = byId('desk').face; }
+  const w = S.work, far = isRemote(); if (!far) { me.sit = true; me.dir = (byId('desk') || me).face || 'up'; }
   if (!w.opts) w.opts = Object.keys(roleJobs()).filter(k => k !== w.last && !(far && k === 'server')).map(k => [Math.pow(Math.random(), 1 / roleJobs()[k]), k]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);   // 会社の立ち位置で、回ってくる仕事がかたよる
   if (S.duty === 'server' && !w.checked && !w.opts.includes('server') && w.last !== 'server') w.opts[0] = 'server';
   if (w.opts.includes('server')) w.checked = true;

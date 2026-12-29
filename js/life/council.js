@@ -18,6 +18,8 @@ function shapePlan() { const p = planNow(); BUILDINGS.forEach(b => { [b.x, b.y] 
 function capTall(b) {
   const lim = CAPS[capOf(b)][1], k = b.id === 'tower' ? 1.6 : 1, h = u => b.tall0 + UP_TALL[b.kind][u] * k; let u = b.up;
   while (u > 0 && h(u) > lim) u--; b.up = u; b.tall = SYMBOLS.includes(b.id) ? h(u) : Math.min(h(u), lim);
+  const n = b.id === 'mall' ? 0 : tenants(b).length; if (!n) return;       // 合体したお店のぶんは、かならず上の階がある（外と中の階数をそろえる）
+  if (b.kind === 'hall') b.tall = Math.max(b.tall, 0.92 + 0.95 * n); else if (b.kind === 'tower') b.tall = Math.max(b.tall, 1.52 + 0.82 * n); else if (b.up < n) { b.up = Math.min(UP_MAX, n); b.tall = h(b.up); }
 }
 const underWork = b => { const w = planNow().work; return !!w && (w.a === b.id || w.b === b.id || w.kind === 'cap' && areaOf(b)[0] === w.a && b.tall > CAPS[w.v][1] && !SYMBOLS.includes(b.id)); };
 function swapPlace(a, b) { const p = S.plan, A = [a.x, a.y], B = [b.x, b.y], put = (o, v) => { if (v[0] === o.x0 && v[1] === o.y0) delete p.at[o.id]; else p.at[o.id] = v; }; put(a, B); put(b, A); shapePlan(); }

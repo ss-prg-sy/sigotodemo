@@ -43,31 +43,35 @@ function mallRoom(b) {
     put: l.map((s, i) => ['back', i * 4 + 1, 0, 3, pal[s.id] || 'food']).concat(l.slice(1).map((s, i) => ['pole', i * 4 + 4, 0]), [mid - 6, mid - 4, mid + 4, mid + 6].flatMap(x => [6, 8].map(y => ['table', x, y])), [['plant', 0, 12], ['plant', w - 1, 12], ['plant', mid + 3, 10], ['plant', mid + 5, 10]]), walk: [[2, 4], [6, 4], [10, 4], [14, 4], [mid, 9], [2, 10], [w - 3, 10]] };
 }
 PUT_SIZE.pole = [1, 2];
-function makeRoom(b) {
-  const p = b.id === 'mall' ? mallRoom(b) : ROOMS[roomKind(b)], tills = p.tills || [{ shop: b, till: p.till, at: p.at, clerk: p.clerk }], mid = Math.floor(p.w / 2), seats = [];
+function makeRoom(b, f) {
+  const all = shopFloors(b), fl = all[f || 0], who = fl.shop || b, base = b.id === 'mall' ? mallRoom(b) : ROOMS[roomKind(who)], p = fl.up ? upRoom(base, fl) : base, many = all.length > 1, tills = p.tills || (p.till ? [{ shop: who, till: p.till, at: p.at, clerk: p.clerk }] : []), mid = Math.floor(p.w / 2), seats = [];
   p.put.forEach(([k, x, y, w]) => { if (k === 'table') seats.push([x - 1, y, 'right', 1], [x + 1, y, 'left', 1]); if (k === 'stool') seats.push([x, y, 'up', 1]); if (k === 'desk') seats.push([x, y + 1, 'up', 1]); if (k === 'seats') for (let i = 0; i < w; i += 2) seats.push([x + i, y, 'up', 1]); });
   const at = tills.map((t, i) => ({ id: 'till', shop: t.shop, info: t.info, name: t.name || (t.shop || b).name, x: t.till[0], y: t.till[1], w: t.till[2], h: 1, tall: 0.8, door: { x: t.at[0], y: t.at[1] }, face: 'up', verb: t.verb || p.tills && '「' + PLACE_TAG[t.shop.id] + '」を見る' || p.verb, clerk: t.clerk, sign: t.sign, lv: 1, spot: 1, i }));
-  return Object.assign({}, p, { b, at: at.concat({ id: 'out', name: '出口', x: mid - 1, y: p.h, w: 3, h: 0.7, tall: 0.05, door: { x: mid, y: p.h - 1 }, verb: '店を出る', lv: 1, spot: 1 }), seats, run: p.run || [], walk: p.walk || [], block: p.put.map(putBox).filter(a => a[2] && a[3]).concat(tills.map(t => [t.till[0], t.till[1], t.till[2], 1])) });
+  if (p.rest) at.push({ id: 'nap', name: 'ソファ', x: p.rest[0], y: p.rest[1], w: 2, h: 1, tall: 0.6, door: { x: mid, y: p.rest[1] + 1 }, face: 'down', verb: 'ひと休みする', lv: 1, spot: 1 });
+  if (many) at.push({ id: 'stairs', name: 'エレベーター', x: p.w, y: 0, w: 2, h: 1, tall: 1.9, door: { x: p.w, y: 1 }, face: 'up', verb: '階をうつる', lv: 1, spot: 1 });
+  return Object.assign({}, p, { b: who, fl, many, w0: p.w, w: p.w + (many ? 2 : 0), at: at.concat(f ? [] : { id: 'out', name: '出口', x: mid - 1, y: p.h, w: 3, h: 0.7, tall: 0.05, door: { x: mid, y: p.h - 1 }, verb: '店を出る', lv: 1, spot: 1 }), seats, run: p.run || [], walk: p.walk || [], block: p.put.map(putBox).filter(a => a[2] && a[3]).concat(tills.map(t => [t.till[0], t.till[1], t.till[2], 1]), many ? [[p.w, 0, 2, 1]] : []) });
 }
 const shopSolid = (x, y) => shopMap.block.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h);
 
 // ---- 出入り ----
-function goShop(b) {
-  fadeTo(() => { shopIn = b; shopUsed = false; shopMap = makeRoom(b); [MAP_W, MAP_H] = [shopMap.w, shopMap.h]; npcs = []; rebuildSolid(); buildArt(); putMe(byOut().door); me.dir = 'up'; me.yaw = Math.PI; });
+const goShop = b => openRoom(b, 0);
+function openRoom(b, f) {
+  fadeTo(() => { shopIn = b; shopF = f; shopUsed = false; shopMap = makeRoom(b, f); [MAP_W, MAP_H] = [shopMap.w, shopMap.h]; npcs = []; rebuildSolid(); buildArt(); putMe((byOut() || shopMap.at.find(t => t.id === 'stairs')).door); if (!f) { me.dir = 'up'; me.yaw = Math.PI; } });
 }
 function leaveShop() { if (!shopIn) return closeSheet(); const b = hostB(shopIn) || shopIn; me.path = []; wantPlace = null; goScene(scene, doorOf(b)); }
-const byOut = () => shopMap.at[shopMap.at.length - 1];
+const byOut = () => shopIn && shopMap.at.find(t => t.id === 'out');
 ACTS.out = leaveShop;
 ACTS.till = t => { shopUsed = true; return t.info ? enterMall(shopIn) : enterPlace(t.shop, 1); };
 // カードの下の「店を出る」。モールの中のお店は、カードだけ閉じる
 const outRow = () => !shopIn ? { label: '店を出る', on: closeSheet } : shopIn.id === 'mall' ? { label: 'もどる', on: closeSheet } : { label: '店を出る', on: leaveShop };
 const mainTill = () => shopMap.at.find(t => t.info) || shopMap.at[0];
 function shopGo() {       // 下の大きなボタン：カウンターまで歩いて、用件を聞く
-  const near = nearDoor(), t = near && near.id === 'till' ? near : mainTill(); if (t === near || t.info) return enterPlace(t);
+  const near = nearDoor(), t = near && /till|nap/.test(near.id) ? near : mainTill(); if (t === near || t.info) return enterPlace(t);
   if (walkTo(me, t.door.x, t.door.y)) wantPlace = t; else enterPlace(t);
 }
 function shopGoal() {
   if (working() && !isRemote() && !S.biz && S.t >= 12 * 60 + 40 && S.t < 13 * 60) return ['午後の仕事は13:00から。そろそろ、もどろう。', null];
+  if (shopF) return [(shopF + 1) + '階　' + shopMap.fl.name, shopUsed ? null : mainTill()];
   return [shopIn.id === 'mall' ? 'お店の前まで行くか、「お店をえらぶ」から。' : SHOPS[shopIn.id] ? SHOPS[shopIn.id].lead : '「いらっしゃいませ！」', shopUsed ? null : mainTill()];
 }
 
@@ -76,7 +80,7 @@ const CLERKS = ['#3f7f6d', '#b5563f', '#4a6fa5', '#8a6a3c'].map((c, i) => ({ mob
 const GUESTS = ['#7a8fb0', '#c98a6a', '#6a9a7d', '#a07ab0', '#d0a24a', '#5f7f9a', '#b5606f', '#5a5f6b'].map((c, i) => ({ mob: 1, name: 'お客さん', job: '買い物や休けいに来た人', c, hair: ['#2b2623', '#5a3524', '#8a8580', '#3a2c28'][i % 4], lines: [''] }));
 function syncShop(jump) {
   if (!jump && npcs.length) return;
-  const m = shopMap, shops = m.at.filter(t => t.shop).map(t => t.shop.id), town = scene === 'town' ? townFolk().filter(p => (p.lv || 1) <= townLv() && !p.cat).map((p, i) => ({ p, plan: planOf({ p, off: i * 7 % 50 }, S.t) })).filter(o => shops.includes(o.plan)).map(o => o.p) : [], add = (p, x, y, o) => npcs.push(Object.assign(makeWalker(x, y, 1.5), { p, wait: 4 + Math.random() * 10 }, o));
+  const m = shopMap, shops = m.at.filter(t => t.shop).map(t => t.shop.id).concat(m.b.id), many = shopFloors(shopIn).length, town = scene === 'town' ? townFolk().filter(p => (p.lv || 1) <= townLv() && !p.cat).map((p, i) => ({ p, plan: planOf({ p, off: i * 7 % 50 }, S.t) })).filter(o => shops.includes(o.plan)).map(o => o.p).filter((p, i) => shopMap.fl.shop || (shops.includes(p.work) || i % many === 0 ? !shopF : i % many === shopF)) : [], add = (p, x, y, o) => npcs.push(Object.assign(makeWalker(x, y, 1.5), { p, wait: 4 + Math.random() * 10 }, o));
   npcs = []; const busy = new Set();
   m.at.filter(t => t.clerk).forEach((t, i) => { const own = t.shop && town.find(p => p.work === t.shop.id && !busy.has(p)); if (own) busy.add(own); add(own || CLERKS[(i + shopIn.id.length) % 4], t.clerk[0], t.clerk[1], { dir: t.clerk[2], till: t, stay: 1 }); });
   // すわる席・走る機械・見てまわる所に、ばらばらに
@@ -94,17 +98,19 @@ function stepShop(dt) {
 
 // ---- 見た目 ----
 function paintShop(c) {
-  const p = shopMap, [a, b, plank] = p.rug, mid = Math.floor(p.w / 2);
+  const p = shopMap, [a, b, plank] = p.rug, mid = Math.floor(p.w0 / 2);
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { c.fillStyle = (plank ? y : x + y) % 2 ? a : b; c.fillRect(x, y, 1, 1); }
   if (plank) { c.fillStyle = 'rgba(70,40,15,.2)'; for (let y = 0; y < p.h; y += 0.5) { c.fillRect(0, y, p.w, 0.03); for (let x = rnd(y * 2, 3) * 3; x < p.w; x += 3) c.fillRect(x, y, 0.03, 0.5); } }
   const gr = c.createLinearGradient(0, 0, 0, 1.2); gr.addColorStop(0, 'rgba(40,30,40,.28)'); gr.addColorStop(1, 'rgba(40,30,40,0)'); c.fillStyle = gr; c.fillRect(0, 0, p.w, 1.2);
   p.at.filter(t => t.clerk).forEach(t => { rr(c, t.door.x - 0.35, t.door.y + 0.12, 1.7, 0.8, 0.15, 'rgba(255,255,255,.35)'); });
-  rr(c, mid - 0.45, p.h - 0.95, 1.9, 0.85, 0.1, '#3f6f62'); rr(c, mid - 0.33, p.h - 0.84, 1.66, 0.63, 0.06, '#4f8574'); label(c, '出口', mid + 0.5, p.h - 0.52, 1.2, 0.36, '#fff');
+  if (p.many) { c.fillStyle = '#aab2bb'; c.fillRect(p.w0, 0, 2, p.h); c.fillStyle = '#bcc4cc'; c.fillRect(p.w0 + 0.12, 0.1, 1.76, p.h - 0.2); }
+  if (!shopF) rr(c, mid - 0.45, p.h - 0.95, 1.9, 0.85, 0.1, '#3f6f62'); if (!shopF) rr(c, mid - 0.33, p.h - 0.84, 1.66, 0.63, 0.06, '#4f8574'); if (!shopF) label(c, '出口', mid + 0.5, p.h - 0.52, 1.2, 0.36, '#fff');
 }
 function shopCells() {
-  const p = shopMap, b = shopIn, items = (SHOPS[b.id] ? scene === 'town' ? menuOf(b) : SHOPS[b.id].items : []).slice(0, 4), out = [];
+  const p = shopMap, b = p.b, items = (SHOPS[b.id] ? scene === 'town' ? menuOf(b) : SHOPS[b.id].items : []).slice(0, 4), out = [];
   const add = (key, w, h, paint) => out.push({ key, w, h, paint }), sign = (key, s, k) => add(key, 3, 0.55, c => { rr(c, 0, 0, 3, 0.55, 0.08, k); label(c, s, 1.5, 0.29, 2.75, 0.33, '#fff'); });
-  sign('sign', b.name, shade(b.roof, 0.85)); p.at.forEach(t => { if (t.sign) sign('sign' + t.i, t.name, shade(t.shop.roof, 0.85)); });
+  sign('sign', shopF && !p.fl.shop ? (shopF + 1) + '階　' + p.fl.name : b.name, shade(b.roof, 0.85));
+  if (p.many) add('lift', 1.8, 1.9, c => { c.fillStyle = '#d6d2c9'; c.fillRect(0, 0, 1.8, 1.9); rr(c, 0.2, 0.42, 1.4, 1.48, 0.03, '#7d8894'); c.fillStyle = '#b7c1ca'; c.fillRect(0.28, 0.5, 0.6, 1.4); c.fillRect(0.92, 0.5, 0.6, 1.4); c.fillStyle = '#26304a'; c.fillRect(0.6, 0.12, 0.6, 0.24); label(c, (shopF + 1) + '階', 0.9, 0.25, 0.55, 0.19, '#ffb04a'); }); p.at.forEach(t => { if (t.sign) sign('sign' + t.i, t.name, shade(t.shop.roof, 0.85)); });
   if (items.length) add('menu', 1.8, 1.1, c => { rr(c, 0, 0, 1.8, 1.1, 0.05, '#5a3a28'); rr(c, 0.06, 0.06, 1.68, 0.98, 0.03, '#2f4a40'); items.forEach((it, i) => label(c, it.label, 0.9, 0.2 + i * 0.235, 1.55, 0.17, i % 2 ? '#ffe3a0' : '#fff')); });
   add('play', 0.6, 0.44, c => { c.fillStyle = '#1b1838'; c.fillRect(0, 0, 0.6, 0.44); c.fillStyle = '#5fd08a'; c.fillRect(0, 0.36, 0.6, 0.08); c.fillStyle = '#ffd25a'; c.fillRect(0.12, 0.24, 0.08, 0.12); c.fillStyle = '#ef6a7a'; [0.32, 0.44].forEach(x => c.fillRect(x, 0.26, 0.07, 0.1)); });
   const need = new Set((p.pic || []).map(a => a[0])), art = (k, f) => { if (need.has(k)) add(k, 1.8, 1.25, c => { c.fillStyle = '#b8924a'; c.fillRect(0, 0, 1.8, 1.25); c.save(); c.beginPath(); c.rect(0.1, 0.1, 1.6, 1.05); c.clip(); f(c); c.restore(); }); }, bg = (c, a, d) => { const g2 = c.createLinearGradient(0, 0, 0, 1.2); g2.addColorStop(0, a); g2.addColorStop(1, d); c.fillStyle = g2; c.fillRect(0, 0, 1.8, 1.25); }, dot = (c, x, y, r, k) => { c.fillStyle = k; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
@@ -120,7 +126,7 @@ function shopCells() {
 }
 function makeShopMesh(uv) {
   const m = new Mesh(), f = new Mesh(), p = shopMap, W = p.w, H = p.h, wall = rgb(p.wall), low = rgb(p.wall, 0.82), wood = p.rug === DARKWOOD ? [0.5, 0.32, 0.2] : [0.74, 0.55, 0.36], top = wood.map(v => Math.min(1, v * 1.22)), leg = [0.32, 0.33, 0.38], white = [0.96, 0.96, 0.95], leaf = [0.38, 0.7, 0.2];
-  const B = (x, y, z, w, h, d, c, g2) => m.box(x, y, z, x + w, y + h, z + d, c, g2), pic = (k, x, y, z, w, h) => { if (uv[k]) m.quad([x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [0, 0, 1], ONE, uv[k]); }, col = (k, i) => rgb(PAL[k][i % PAL[k].length]);
+  const B = (x, y, z, w, h, d, c, g2) => m.box(x, y, z, x + w, y + h, z + d, c, g2), pic = (k, x, y, z, w, h) => { if (uv[k]) m.quad([x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [0, 0, 1], ONE, uv[k]); }, col = (k, i) => rgb(PAL[k][Math.floor(i) % PAL[k].length]);
   f.box(-0.25, -0.5, -0.25, W + 0.25, -0.02, H + 0.25, [0.6, 0.57, 0.54]); f.box(-0.25, 0, -0.25, W + 0.25, 2.5, -0.01, wall); f.box(-0.25, 0, -0.01, 0, 1.15, H, wall); f.box(W, 0, -0.01, W + 0.25, 1.15, H, wall); f.box(0, 0, -0.01, W, 0.35, 0.02, low); f.box(-0.25, 2.5, -0.3, W + 0.25, 2.6, 0.06, low);
   const stool = (x, z, c) => { m.tube(x, 0, z, 0.24, 0.05, 0.05, leg, 5); m.tube(x, 0.2, z, 0.28, 0.17, 0.18, c, 8); };
   const goods = (k, x, y, z, w, d, n, s) => { for (let i = 0; i < n; i++) { const a = x + (i + 0.5) * w / n, c = col(k, Math.floor(rnd(i + x * 3, y * 7 + z) * 9)), h = 0.18 + rnd(i, z + y) * 0.1; if (k === 'book') B(a - w / n * 0.42, y, z, w / n * 0.84, h + 0.06, d, c); else if (k === 'cup' || k === 'sake') m.tube(a, y, z + d / 2, y + (k === 'sake' ? 0.3 : 0.14), 0.05, k === 'sake' ? 0.035 : 0.065, c, 6); else if (k === 'bread') m.ball(a, y + 0.07, z + d / 2, 0.1, 0.08, 0.08, c, 6, 4); else B(a - w / n * 0.36, y, z, w / n * 0.72, h * (s || 1), d, c); } };
@@ -162,8 +168,9 @@ function makeShopMesh(uv) {
     if (p.fish) { B(t.x + 0.4, 0.59, t.y + 0.3, 2.4, 0.2, 0.36, [0.78, 0.9, 0.95]); for (let i = 0; i < 7; i++) B(t.x + 0.5 + i * 0.32, 0.79, t.y + 0.36, 0.22, 0.06, 0.22, i % 2 ? [0.95, 0.5, 0.4] : [0.98, 0.85, 0.8]); }
     if (t.sign) pic('sign' + t.i, t.x, 1.8, 0.62, 3, 0.55);
   });
-  const mid = W / 2; if (!p.pic || !/fuji|screen|mirror|black/.test(p.pic[0][0])) pic('sign', mid - 1.5, shopIn.id === 'mall' ? 2.7 : 1.82, 0.06, 3, 0.55);
+  if (p.many) { B(p.w0 + 0.05, 0, 0.05, 1.9, 1.95, 0.85, [0.85, 0.84, 0.8]); pic('lift', p.w0 + 0.1, 0, 0.91, 1.8, 1.9); }
+  const mid = p.w0 / 2; if (!p.pic || !/fuji|screen|mirror|black/.test(p.pic[0][0])) pic('sign', mid - 1.5, shopIn.id === 'mall' && !shopF ? 2.7 : 1.82, 0.06, 3, 0.55);
   (p.pic || []).forEach(([k, x, y, w, h]) => pic(k, x, y, 0.05, w, h));
-  if (uv.menu) { const back = p.put.find(a => a[0] === 'back' && a[1] <= mid && a[1] + a[3] >= mid); if (!p.pic && back && W - back[1] - back[3] > 1.2) pic('menu', Math.min(W - 1.9, back[1] + back[3] + 0.02), 1.05, 0.05, Math.min(1.8, W - back[1] - back[3] - 0.05), 1); }
+  if (uv.menu) { const back = p.put.find(a => a[0] === 'back' && a[1] <= mid && a[1] + a[3] >= mid); if (!p.pic && back && p.w0 - back[1] - back[3] > 1.2) pic('menu', Math.min(p.w0 - 1.9, back[1] + back[3] + 0.02), 1.05, 0.05, Math.min(1.8, p.w0 - back[1] - back[3] - 0.05), 1); }
   return { m, f };
 }

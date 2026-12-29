@@ -28,6 +28,7 @@ function wayTo(where) {
 }
 function goalInfo() {
   if (shopIn) return shopGoal();
+  if (offF) return [offF + '階　' + stopNow().name + '。' + (tour != null || !working() ? '社員に話しかけてみよう。' : '仕事の席は' + officeCo().floor + '階。') + '移動はエレベーターで。', working() && tour == null && !S.biz ? liftB() : null];
   if (tour != null) return ['「' + officeCo().name + '」を見学中。社員に話しかけてみよう。帰りはエレベーターで。', null];
   const w = S.work;
   if (hunting()) return huntGoal();
@@ -50,7 +51,8 @@ function goalInfo() {
 }
 const nearDoor = () => { const t = tileOf(me); return places().find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
 function updateFoot() {
-  if (shopIn) { const t = nearDoor(); setText($('goal'), shopGoal()[0]); $('btnEnter').hidden = false; setText($('btnEnter'), t && t.id === 'till' ? t.verb : mainTill().verb); setText($('btnView'), shopIn.id === 'mall' ? 'モールを出る' : '店を出る'); ['btnGo', 'btnFast', 'btnNote', 'btnTime'].forEach(id => { $(id).hidden = true; }); return; }
+  if (shopIn) { const t = nearDoor(); setText($('goal'), shopGoal()[0]); $('btnEnter').hidden = false; setText($('btnEnter'), t && t.id === 'till' ? t.verb : mainTill().verb); setText($('btnView'), shopIn.id === 'mall' ? 'モールを出る' : '店を出る'); ['btnGo', 'btnFast', 'btnNote'].forEach(id => { $(id).hidden = true; }); $('btnTime').hidden = !shopMap.many; setText($('btnTime'), '階をうつる'); return; }
+  setText($('btnTime'), 'スキップ');
   const n = !overview && !me.path.length && !me.moving && nearDoor();
   setText($('goal'), lookout ? '32階の窓から。横になぞると向きが変わります。' : overview ? '名札や建物をタップすると、そこへ行けます。横になぞると回ります。' + (scene === 'town' ? '（町レベル' + townLv() + '・住人' + npcs.filter(n => !n.fix).length + '人）' : scene === 'field' ? '（' + FIELD_RANK[fieldLv() - 1] + '・人口' + Math.floor(S.field.pop).toLocaleString('ja-JP') + '人）' : '') : goalInfo()[0]);
   $('btnEnter').hidden = !n; if (n) setText($('btnEnter'), n.verb || '店に入る');
@@ -155,7 +157,7 @@ function tapAt(px, py) {
   const sp = carSpot(); if (sp) { const p = project(sp[0], 0.35, sp[1]); if (Math.hypot(p.x - px, p.y - py) < 34) { if (Math.hypot(sp[0] - me.x - 0.5, sp[1] - me.y - 0.5) < 6) { me.path = []; return carMenu(); } walkTo(me, Math.floor(sp[0]), Math.floor(sp[1] + (S.home === 'house' && scene === 'town' ? 1 : 0))); return; } }
   if (n && Math.hypot(n.o.x - me.x, n.o.y - me.y) < 5) { me.path = []; talkTo(n.o); return; }
   if (b) { const d = doorOf(b); if (walkTo(me, d.x, d.y)) wantPlace = b; return; }
-  const t = groundAt(px, py); if (shopIn && t.y >= MAP_H) return enterPlace(byOut());
+  const t = groundAt(px, py); if (byOut() && t.y >= MAP_H) return enterPlace(byOut());
   walkTo(me, t.x, t.y);
 }
 function chooseStart() {

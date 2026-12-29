@@ -88,9 +88,9 @@ function showTownUp(list, then, title) {
 function enterPlace(b, inner) {
   if (b.face) { me.dir = b.face; me.sit = !!b.sit; }
   if (!canEnter(b)) return toast(b.id === 'school' ? '子どもたちの声が聞こえる' : livesText(b));
-  const h = S.t / 60, into = scene === 'town' && hostB(b);
-  if (scene === 'town' && !shopIn && !inner && !['mall', 'station'].includes(b.id) && tenants(b).length) return enterShared(b);
-  if (b.open && (shopIn !== b || b.id === 'mall') && (h < b.open[0] || h >= b.open[1])) return sheet(b.name, 'いまは閉まっています。\n営業時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
+  const into = scene === 'town' && hostB(b);
+  if (scene === 'town' && !shopIn && !inner && !['mall', 'station'].includes(b.id) && tenants(b).length && !hasRoom(b)) return enterShared(b);
+  if (!shopIn ? isShut(b) : (shopIn !== b || b.id === 'mall' || tenants(b).length) && selfShut(b)) return sheet(b.name, 'いまは閉まっています。\n営業時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
   if (!shopIn && hasRoom(b)) return goShop(b);
   if (ACTS[b.id] && !(inner && b.id === 'mall')) return ACTS[b.id](b);
   const shop = SHOPS[b.id];

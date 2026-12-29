@@ -1,7 +1,7 @@
 // 町の地面・道順さがし・住人の動き
 const byId = id => BUILDINGS.find(b => b.id === id) || CITY.find(b => b.id === id) || FIELD.find(b => b.id === id) || OFFICE.find(b => b.id === id);
 let scene = 'town';                    // いまの場面：town（町）/ city（オフィス街）/ office（会社の中）
-let shopIn = null, tour = null;        // shopIn=中に入っているお店（shop.js） / tour=見に来ているグループ会社の番号（group.js）
+let shopIn = null, tour = null, shopF = 0, offF = null;        // shopIn=中に入っているお店（shop.js） / tour=見に来ているグループ会社の番号（group.js）
 const indoor = () => !!shopIn || scene === 'office';
 const places = () => shopIn ? shopMap.at : scene === 'town' ? townPlaces() : scene === 'city' ? CITY : scene === 'field' ? FIELD : OFFICE;
 const isWater = (x, y) => y >= RIVER[0] && y < RIVER[1] && !BRIDGES.includes(x);

@@ -1,7 +1,7 @@
 // 場面の移動：電車、ビルの案内板、エレベーター
 const SIZE = { town: [TOWN_W, TOWN_H], city: [CITY_W, CITY_H], office: [24, 16], field: [FIELD_W, FIELD_H] };
 OFFICE = FLOORS[2].at;
-function setScene(id) { scene = id; shopIn = null; if (id !== 'office') tour = null; if (id === 'office') useFloor(); shapeTown(); if (id === 'field') syncField(); [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
+function setScene(id) { scene = id; shopIn = offF = null; shopF = 0; if (id !== 'office') tour = null; if (id === 'office') useFloor(); shapeTown(); if (id === 'field') syncField(); [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
 // 暗転してから場面を入れかえる
 function goScene(id, tile, then) { fadeTo(() => { setScene(id); putMe(id === 'office' ? doorOf(liftB()) : tile); }, then); }
 function fadeTo(make, then) {
@@ -100,7 +100,7 @@ function wordBook(c, b) {
 // ---- 会社の中の場所 ----
 function useElevator() {
   const busy = S.work && !S.worked, lunch = S.t >= 12 * 60 && S.t < 13 * 60;
-  sheet('エレベーター', tour != null ? '見学を終えて、1階へおりる？' : S.visit != null ? 'まだ面接が終わっていない。帰ってしまう？' : busy && S.biz ? 'いつ出かけても大丈夫。仕事は、社員のみんなにまかせられます。' : busy && !lunch ? 'まだ仕事が残っている。外の空気を吸いにいく？' : lunch ? 'お昼休み。外で食べる？ 13:00までにもどろう。' : 'おつかれさまでした。', [{ label: '1階へおりる', main: 1, on: () => { S.t += 2; const d = doorOf(officeCo().bld); const z = zoneOf(officeCo().bld); S.visit = S.leaving = null; goScene(z, d); } }, ...(busy && S.biz && tour == null ? [{ label: '今日の仕事を終える', note: 'あとは社員にまかせる', on: endWork }] : []), { label: 'もどる', on: closeSheet }]);
+  sheet('エレベーター', tour != null ? '見学を終えて、1階へおりる？' : S.visit != null ? 'まだ面接が終わっていない。帰ってしまう？' : busy && S.biz ? 'いつ出かけても大丈夫。仕事は、社員のみんなにまかせられます。' : busy && !lunch ? 'まだ仕事が残っている。外の空気を吸いにいく？' : lunch ? 'お昼休み。外で食べる？ 13:00までにもどろう。' : 'おつかれさまでした。', [{ label: '1階へおりる', main: 1, on: () => { S.t += 2; const d = doorOf(officeCo().bld); const z = zoneOf(officeCo().bld); S.visit = S.leaving = null; goScene(z, d); } }, ...(busy && S.biz && tour == null ? [{ label: '今日の仕事を終える', note: 'あとは社員にまかせる', on: endWork }] : []), ...(coFloors(officeCo()) > 2 && (!guestNow() || tour != null) ? [{ label: 'ほかの階へ行く', note: 'いま' + floorNow() + '階 / ' + coFloors(officeCo()) + '階建て', on: pickFloor }] : []), { label: 'もどる', on: closeSheet }]);
 }
 function enterHall() {
   const lv = townLv(), rows = BUILDINGS.filter(b => b.lv > lv && b.lv < 1e9).sort((a, b) => a.lv - b.lv).map(b => [b.name, 'レベル' + b.lv + 'で建つ']), o = [], info = [['町のレベル', lv + '（つぎまで あと' + townNext() + '）'], ['人口', people4().toLocaleString('ja-JP') + '人']];
