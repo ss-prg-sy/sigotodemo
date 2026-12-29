@@ -1,12 +1,13 @@
 // 場面の移動：電車、ビルの案内板、エレベーター
 const SIZE = { town: [TOWN_W, TOWN_H], city: [CITY_W, CITY_H], office: [24, 16], field: [FIELD_W, FIELD_H] };
 OFFICE = FLOORS[2].at;
-function setScene(id) { scene = id; if (id === 'office') useFloor(); shapeTown(); if (id === 'field') syncField(); [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
+function setScene(id) { scene = id; shopIn = null; if (id !== 'office') tour = null; if (id === 'office') useFloor(); shapeTown(); if (id === 'field') syncField(); [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
 // 暗転してから場面を入れかえる
-function goScene(id, tile, then) {
+function goScene(id, tile, then) { fadeTo(() => { setScene(id); putMe(id === 'office' ? doorOf(liftB()) : tile); }, then); }
+function fadeTo(make, then) {
   closeSheet(); sheetOpen = true; $('fade').classList.add('on');
   setTimeout(() => {
-    setScene(id); putMe(id === 'office' ? doorOf(liftB()) : tile); syncPeople(true); snapCamera(); updateHud(); updateFoot();
+    make(); syncPeople(true); snapCamera(); updateHud(); updateFoot();
     setTimeout(() => { sheetOpen = false; $('fade').classList.remove('on'); if (then) then(); }, 60);
   }, 230);
 }
@@ -72,6 +73,7 @@ function enterBuilding(b) {
     const why = isHoliday() ? '今日は休み' : S.worked ? '今日の仕事は終わった' : isRemote() ? '今日はリモートの日' : !S.work && S.t >= (S.biz ? 17.5 : 16) * 60 ? S.biz ? '社員はもう帰るころ' : '今日は休みの連絡をした' : '';
     opts.push({ label: myCo().floor + '階　自分の会社へ', note: why || 'エレベーターで上がる', main: 1, off: !!why, on: () => { S.t += 2; goScene('office', doorOf(byId('elev')), checkIn); } });
   }
+  if (S.biz) { const g = grpList(S.biz.gid).filter(c => b.co.includes(c)); if (g.length) opts.push({ head: 'グループの会社' }, ...g.map(c => ({ label: c.floor + '階　' + c.name + 'へ', note: isHoliday() ? '今日はお休みで、だれもいない' : '中を見てまわる', on: () => goTour(c, 2) }))); }
   if (hunting()) b.co.forEach(c => { const a = S.hunt.apps[c.id]; if (a && /^iv/.test(a.st)) opts.push({ label: c.floor + '階　' + c.name + 'の面接へ', note: officeHours() ? '受付へ' : '平日9〜18時', main: 1, off: !officeHours(), on: () => visitCompany(c) }); });
   else b.co.filter(c => chIv(c) && !chOnline(c)).forEach(c => opts.unshift({ label: c.floor + '階　' + c.name + 'の' + chName(c) + 'へ', note: chTime() ? S.sta < 8 ? '体力が足りない' : '受付へ' : '平日の仕事のあと 20:30まで', main: 1, off: !chTime() || S.sta < 8, on: () => visitCompany(c) }));
   opts.push({ label: '入居している会社を見る', note: b.co.length + '社', main: opts.length ? 0 : 1, on: () => directory(b) }, { label: '外に出る', on: closeSheet });
@@ -98,7 +100,7 @@ function wordBook(c, b) {
 // ---- 会社の中の場所 ----
 function useElevator() {
   const busy = S.work && !S.worked, lunch = S.t >= 12 * 60 && S.t < 13 * 60;
-  sheet('エレベーター', S.visit != null ? 'まだ面接が終わっていない。帰ってしまう？' : busy && S.biz ? 'いつ出かけても大丈夫。仕事は、社員のみんなにまかせられます。' : busy && !lunch ? 'まだ仕事が残っている。外の空気を吸いにいく？' : lunch ? 'お昼休み。外で食べる？ 13:00までにもどろう。' : 'おつかれさまでした。', [{ label: '1階へおりる', main: 1, on: () => { S.t += 2; const d = doorOf(officeCo().bld); const z = zoneOf(officeCo().bld); S.visit = S.leaving = null; goScene(z, d); } }, ...(busy && S.biz ? [{ label: '今日の仕事を終える', note: 'あとは社員にまかせる', on: endWork }] : []), { label: 'もどる', on: closeSheet }]);
+  sheet('エレベーター', tour != null ? '見学を終えて、1階へおりる？' : S.visit != null ? 'まだ面接が終わっていない。帰ってしまう？' : busy && S.biz ? 'いつ出かけても大丈夫。仕事は、社員のみんなにまかせられます。' : busy && !lunch ? 'まだ仕事が残っている。外の空気を吸いにいく？' : lunch ? 'お昼休み。外で食べる？ 13:00までにもどろう。' : 'おつかれさまでした。', [{ label: '1階へおりる', main: 1, on: () => { S.t += 2; const d = doorOf(officeCo().bld); const z = zoneOf(officeCo().bld); S.visit = S.leaving = null; goScene(z, d); } }, ...(busy && S.biz && tour == null ? [{ label: '今日の仕事を終える', note: 'あとは社員にまかせる', on: endWork }] : []), { label: 'もどる', on: closeSheet }]);
 }
 function enterHall() {
   const lv = townLv(), rows = BUILDINGS.filter(b => b.lv > lv && b.lv < 1e9).sort((a, b) => a.lv - b.lv).map(b => [b.name, 'レベル' + b.lv + 'で建つ']), o = [], info = [['町のレベル', lv + '（つぎまで あと' + townNext() + '）'], ['人口', people4().toLocaleString('ja-JP') + '人']];

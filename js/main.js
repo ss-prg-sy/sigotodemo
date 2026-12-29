@@ -6,7 +6,7 @@ const FOOT = 120, HEAD = 100;
 function refreshTown() { shapeTown(); rebuildSolid(); buildArt(); syncPeople(false); npcs.forEach(pushOut); if (me) pushOut(me); }
 function morning() {
   const at = S.stay && S.field.lots[S.stay] ? 'field' : 'town';       // 別荘などに泊まった朝は、いなかから
-  if (scene !== at) setScene(at);
+  if (scene !== at || shopIn) setScene(at);
   putMe(doorOf(at === 'field' ? byId(S.stay) : homeB())); if (at === 'town' && festDrawn !== festKey(festNow())) refreshTown(); syncPeople(true); updateHud(); updateFoot();
 }
 function startGame(st) {
@@ -27,6 +27,8 @@ function wayTo(where) {
   return scene === 'office' ? byId(where) : wayBld(myCo().bld);
 }
 function goalInfo() {
+  if (shopIn) return shopGoal();
+  if (tour != null) return ['「' + officeCo().name + '」を見学中。社員に話しかけてみよう。帰りはエレベーターで。', null];
   const w = S.work;
   if (hunting()) return huntGoal();
   const ch = chGoal(); if (ch) return ch;
@@ -48,6 +50,7 @@ function goalInfo() {
 }
 const nearDoor = () => { const t = tileOf(me); return places().find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
 function updateFoot() {
+  if (shopIn) { const t = nearDoor(); setText($('goal'), shopGoal()[0]); $('btnEnter').hidden = false; setText($('btnEnter'), t && t.id === 'till' ? t.verb : mainTill().verb); setText($('btnView'), shopIn.id === 'mall' ? 'モールを出る' : '店を出る'); ['btnGo', 'btnFast', 'btnNote', 'btnTime'].forEach(id => { $(id).hidden = true; }); return; }
   const n = !overview && !me.path.length && !me.moving && nearDoor();
   setText($('goal'), lookout ? '32階の窓から。横になぞると向きが変わります。' : overview ? '名札や建物をタップすると、そこへ行けます。横になぞると回ります。' + (scene === 'town' ? '（町レベル' + townLv() + '・住人' + npcs.filter(n => !n.fix).length + '人）' : scene === 'field' ? '（' + FIELD_RANK[fieldLv() - 1] + '・人口' + Math.floor(S.field.pop).toLocaleString('ja-JP') + '人）' : '') : goalInfo()[0]);
   $('btnEnter').hidden = !n; if (n) setText($('btnEnter'), n.verb || '店に入る');
@@ -65,7 +68,7 @@ function hidden() {
   return null;
 }
 function moveCamera(dt) {
-  const room = scene === 'office', wideView = !playing || overview && !lookout && !room, a = vw / vh; let s, x, z, pitch, yaw = 0;
+  const room = indoor(), wideView = !playing || overview && !lookout && !room, a = vw / vh; let s, x, z, pitch, yaw = 0;
   const wide = lookout ? tanOf(62) : wideView ? tanOf(70) * Math.min(1, Math.sqrt(0.85 / a)) : tanOf(room ? 28 : 38); if (wide !== TAN) { TAN = wide; dt = 9; }
   if (lookout) {                 // タワーの窓から、町を見おろす
     pitch = 0.6; yaw = Math.PI + 0.5 + clamp(spin, -0.55, 0.55); s = vh / 2 / (TAN * 36); const d = 36 * Math.cos(pitch); x = 2.5 - Math.sin(yaw) * d; z = 2.5 - Math.cos(yaw) * d;
@@ -76,6 +79,8 @@ function moveCamera(dt) {
     pitch = 0.86; yaw = spin + 0.5; const c = Math.abs(Math.cos(yaw)), n = Math.abs(Math.sin(yaw));
     s = Math.min(vw / (MAP_W * c + MAP_H * n + 1), (vh - HEAD - FOOT) / ((MAP_H * c + MAP_W * n) * Math.sin(pitch) + 4)); x = MAP_W / 2; z = MAP_H / 2;
     const off = (FOOT - HEAD) / 2 / s; x += Math.sin(yaw) * off; z += Math.cos(yaw) * off;
+  } else if (shopIn) {            // お店はせまいので、部屋ごと見えるように
+    s = clamp(Math.min(vw / Math.min(MAP_W + 0.4, 11), (vh - HEAD - FOOT) / 7.4), 32, 66); pitch = 0.8; const half = vw / s / 2, mid = MAP_W / 2; x = MAP_W < half * 2 ? mid : clamp(me.x + 0.5, half - 0.4, MAP_W - half + 0.4); z = me.y * 0.5 + MAP_H * 0.25 + 0.2;
   } else if (room) {
     s = clamp(Math.min(vw, vh) / 7.8, 42, 70); pitch = 0.8; x = me.x + 0.5; z = me.y + 0.5;
   } else { s = clamp(Math.min(vw, vh) / 10.6, 34, 58); const w = hidden(); pitch = w && w.tall > 3 ? 1.02 : 0.7; x = me.x + 0.5; z = me.y + 0.5; }
@@ -89,7 +94,7 @@ function tick(dt) {
     const sp = overview && fast ? 5 : 1;
     S.t += dt * MIN_PER_SEC * sp;
     if (S.t >= 24 * 60) { S.t = 24 * 60 - 1; updateHud(); sleep(true); return; }
-    stepWalker(me, dt); steer(dt); stepPeople(dt * sp, S.t); if (scene === 'city' || scene === 'field') stepCars(dt * sp);
+    stepWalker(me, dt); steer(dt); stepPeople(dt * sp, S.t); if (!shopIn && (scene === 'city' || scene === 'field')) stepCars(dt * sp);
     if (working() && S.t >= endAt()) { me.path = []; endWork(); return; }
     if (!me.path.length && wantPlace) { const b = wantPlace; wantPlace = null; enterPlace(b); }
     updateHud(); updateFoot();
@@ -150,7 +155,8 @@ function tapAt(px, py) {
   const sp = carSpot(); if (sp) { const p = project(sp[0], 0.35, sp[1]); if (Math.hypot(p.x - px, p.y - py) < 34) { if (Math.hypot(sp[0] - me.x - 0.5, sp[1] - me.y - 0.5) < 6) { me.path = []; return carMenu(); } walkTo(me, Math.floor(sp[0]), Math.floor(sp[1] + (S.home === 'house' && scene === 'town' ? 1 : 0))); return; } }
   if (n && Math.hypot(n.o.x - me.x, n.o.y - me.y) < 5) { me.path = []; talkTo(n.o); return; }
   if (b) { const d = doorOf(b); if (walkTo(me, d.x, d.y)) wantPlace = b; return; }
-  const t = groundAt(px, py); walkTo(me, t.x, t.y);
+  const t = groundAt(px, py); if (shopIn && t.y >= MAP_H) return enterPlace(byOut());
+  walkTo(me, t.x, t.y);
 }
 function chooseStart() {
   sheet('どこからはじめる？', '', [
@@ -173,10 +179,10 @@ addEventListener('pointercancel', e => { if (held && e.pointerId === held.id) dr
 addEventListener('blur', () => { keys.clear(); dropStick(); });
 addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') || !playing || sheetOpen || overview) return; e.preventDefault(); keys.add(e.key); });
 addEventListener('keyup', e => keys.delete(e.key));
-$('btnView').onclick = () => { overview = !overview; lookout = false; fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); updateFoot(); };
+$('btnView').onclick = () => { if (shopIn) return leaveShop(); overview = !overview; lookout = false; fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); updateFoot(); };
 $('btnFast').onclick = () => { fast = !fast; updateFoot(); };
 $('btnNote').onclick = () => { me.path = []; wantPlace = null; if (hunting()) huntNote(); else if (S.biz) bizHome('now'); else careerNote('now'); };
-$('btnEnter').onclick = () => { const b = nearDoor(); if (b) enterPlace(b); };
+$('btnEnter').onclick = () => { if (shopIn) return shopGo(); const b = nearDoor(); if (b) enterPlace(b); };
 $('btnCont').onclick = () => startGame(load() || newState());
 $('btnNew').onclick = () => {
   if (!load()) return chooseStart();

@@ -78,7 +78,7 @@ function makeProgram() {
 }
 // まわりの景色は、場面ごとに1回だけ作って使いまわす
 function outerNow() {
-  if (scene === 'office') return null; if (outer[scene]) return outer[scene];
+  if (indoor()) return null; if (outer[scene]) return outer[scene];
   const at = makeAtlas(outerCells(), 58, 1024); if (!texOut) { texOut = texture(at.color); texOutLit = texture(at.light); }
   const o = makeOuterMesh(at.uv, scene === 'field' ? 'field' : scene === 'city'); return outer[scene] = { m: upload(o.m, 24), f: upload(o.f), w: o.w.d.length ? upload(o.w) : null };
 }
@@ -114,14 +114,14 @@ function texture(img, old) {
 function buildArt() {
   if (!prog) makeProgram();
   if (people.size > 90) { people.forEach(drop); people.clear(); }       // ためこんだ人の形は、場面が変わるときに手ばなす（いる人だけ作り直される）
-  const room = scene === 'office', city = scene === 'city', far = scene === 'field';
-  const at = makeAtlas(room ? officeCells() : buildingCells(places().filter(b => b.kind !== 'lot')), city || far ? 62 : PPU), tm = room ? makeOfficeMesh(at.uv) : city ? makeCityMesh(at.uv) : far ? makeFieldMesh(at.uv) : makeTownMesh(at.uv);
+  const room = indoor(), city = scene === 'city', far = scene === 'field';
+  const at = makeAtlas(shopIn ? shopCells() : room ? officeCells() : buildingCells(places().filter(b => b.kind !== 'lot')), city || far ? 62 : PPU), tm = shopIn ? makeShopMesh(at.uv) : room ? makeOfficeMesh(at.uv) : city ? makeCityMesh(at.uv) : far ? makeFieldMesh(at.uv) : makeTownMesh(at.uv);
   texWall = texture(at.color, texWall); texWallLit = texture(at.light, texWallLit);
-  const [gc, c] = canvasOf(MAP_W * 64, MAP_H * 64, 64), [lc, l] = canvasOf(MAP_W * 24, MAP_H * 24, 24); (room ? paintOffice : city ? paintCity : far ? paintField : paintGround)(c, l);
+  const [gc, c] = canvasOf(MAP_W * 64, MAP_H * 64, 64), [lc, l] = canvasOf(MAP_W * 24, MAP_H * 24, 24); (shopIn ? paintShop : room ? paintOffice : city ? paintCity : far ? paintField : paintGround)(c, l);
   texGround = texture(gc, texGround); texGroundLit = texture(lc, texGroundLit);
   drop(town); drop(flatM); drop(ground); town = upload(tm.m, 8); flatM = upload(tm.f);
   const m = new Mesh(), q = (x0, z0, x1, z1) => { const u = (x, z) => [x / MAP_W, z / MAP_H]; m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], [0, 1, 0], ONE, [u(x0, z1), u(x1, z1), u(x1, z0), u(x0, z0)]); };
-  if (scene === 'town') { q(0, 0, MAP_W, RIVER[0]); q(0, RIVER[1], MAP_W, MAP_H); q(6, RIVER[0], 8, RIVER[1]); q(22, RIVER[0], 24, RIVER[1]); } else q(0, 0, MAP_W, MAP_H);
+  if (scene === 'town' && !shopIn) { q(0, 0, MAP_W, RIVER[0]); q(0, RIVER[1], MAP_W, MAP_H); q(6, RIVER[0], 8, RIVER[1]); q(22, RIVER[0], 24, RIVER[1]); } else q(0, 0, MAP_W, MAP_H);
   ground = upload(m); outerNow();
   if (!legs) { train = upload(makeTrainMesh()); car = upload(makeCarMesh()); bus = upload(makeBusMesh()); legs = upload(makeLegMesh()); umbrella = upload(makeUmbrellaMesh()); }
 }
@@ -209,7 +209,7 @@ function drawWorld(now, dt, me, target, overview) {
   // sc = 移動の場面。カメラと、走る電車や車だけを入れかえる
   const sc = shot && shot(now), keep = [Object.assign({}, cam), TAN]; if (sc) { me = null; target = null; TAN = tanOf(48) * Math.min(1, Math.sqrt(0.85 / (vw / vh))); Object.assign(cam, sc.see, { s: vh / 2 / (sc.see.dist * TAN) }); }
   setCamera();
-  const room = scene === 'office' && !sc, here = !sc || scene === 'town', rain = S.rain && !room;
+  const room = indoor() && !sc, here = !sc || scene === 'town', rain = S.rain && !room;
   const sky = skyTint(S.t), h = S.t / 60, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   let tint = rain ? [0.8, 0.85, 0.94] : [1, 1, 1];
   tint = mix(tint, [1.1, 0.8, 0.63], sky.dusk * 0.85); tint = mix(tint, [0.3, 0.36, 0.66], sky.dark);

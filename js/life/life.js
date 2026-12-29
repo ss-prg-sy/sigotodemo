@@ -51,7 +51,7 @@ function homeSigns() { Object.keys(HOMES).forEach(k => { const b = byId(HOMES[k]
 function setHome(k) { if (homeNow().buy) S.loan = null; S.home = k; homeSigns(); if (scene === 'town') refreshTown(); }
 const homeRows = k => { const h = HOMES[k]; return [['タイプ', h.type], [h.buy ? '買う値段' : k === 'apart' ? '引っこし代' : 'はじめのお金', h.first ? man(h.first) : 'なし'], [h.buy ? '税金と手入れ（4週ごと）' : '家賃（4週ごと）', man(h.rent)], ['駐車場（4週ごと）', h.park ? man(h.park) : '無料'], [h.buy ? 'ローンに必要な年収' : '審査に必要な年収', (h.buy ? LOAN.need : needPay(k)) ? (h.buy ? LOAN.need : needPay(k)) + '万円〜' : 'なし'], ['寝たときの体力', h.sta ? '+' + h.sta : 'ふつう'], ['いいところ', h.good]]; };
 function enterEstate() {
-  if (hunting()) return sheet('なぎさねこ不動産', '「社会人になったら、またおいで。いい部屋、さがしておくよ」', [{ label: '店を出る', main: 1, on: closeSheet }]);
+  if (hunting()) return sheet('なぎさねこ不動産', '「社会人になったら、またおいで。いい部屋、さがしておくよ」', [Object.assign(outRow(), { main: 1 })]);
   sheet('なぎさねこ不動産', '「どんな暮らしが、してみたいですか？」\nいまの4週ごとの支払いは ' + yen(monthlySum()) + '。\nあなたの年収は ' + payNow() + '万円。', Object.keys(HOMES).map(k => ({ label: HOMES[k].type + '\n' + HOMES[k].name, note: S.home === k ? 'いまの家' : 'はじめ ' + (HOMES[k].first ? man(HOMES[k].first) : 'なし') + '\n4週ごと ' + man(HOMES[k].rent) + (canRent(k) ? '' : '\n年収' + needPay(k) + '万円から'), off: S.home === k, on: () => homeDetail(k) })).concat({ label: '店を出る', on: closeSheet }));
 }
 function homeDetail(k) {
@@ -86,10 +86,10 @@ function lookOut() {
 
 // ---- 車 ----
 function enterCarShop() {
-  if (hunting()) return sheet('みなとモータース', '「免許を取って、社会人になったらおいで！」', [{ label: '店を出る', main: 1, on: closeSheet }]);
+  if (hunting()) return sheet('みなとモータース', '「免許を取って、社会人になったらおいで！」', [Object.assign(outRow(), { main: 1 })]);
   const opts = Object.keys(CARS).map(k => ({ label: CARS[k].name, note: S.car && S.car.kind === k ? 'いまの車' : man(CARS[k].price), off: !!(S.car && S.car.kind === k), on: () => carDetail(k, 0) }));
   if (S.car) opts.push({ label: 'いまの車を売る', note: '+' + man(Math.round(CARS[S.car.kind].price * 0.5)), on: () => sheet('車を売りますか？', CARS[S.car.kind].name + 'を手放します。', [{ label: 'やっぱり乗りつづける', main: 1, on: enterCarShop }, { label: '売る', on: () => { earn(Math.round(CARS[S.car.kind].price * 0.5)); S.car = null; S.log.push('車を手放した'); updateHud(); enterCarShop(); } }]) });
-  sheet('みなとモータース', 'ぴかぴかの車がならんでいる。車があれば、電車に乗らずに通勤でき、休みの日はドライブへ行ける。', opts.concat({ label: '店を出る', on: closeSheet }));
+  sheet('みなとモータース', 'ぴかぴかの車がならんでいる。車があれば、電車に乗らずに通勤でき、休みの日はドライブへ行ける。', opts.concat(outRow()));
 }
 function carDetail(k, col) {
   const c = CARS[k], old = S.car ? Math.round(CARS[S.car.kind].price * 0.5) : 0, cost = c.price - old, body = el('div'), box = el('div', 'colors');
@@ -102,7 +102,7 @@ function carDetail(k, col) {
 }
 // とめてある場所（いまの場面に見えるときだけ）
 function carSpot() {
-  if (!S.car) return null;
+  if (!S.car || shopIn) return null;
   if (scene === 'town' && S.carAt === 'home') return { apart: [0.9, 28.62, 0], mansion: [20, 46.62, 0], house: [29, 45.2, -Math.PI / 2], tower: [0.9, 5.5, 0] }[S.home];
   if (S.carAt === 'city' && scene === zoneOf(myCo().bld)) { const b = myCo().bld; return [b.x + 1.5, b.y + b.h + 0.5, 0]; }
   return null;

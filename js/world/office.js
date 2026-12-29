@@ -31,7 +31,7 @@ const GUEST = townie('あやさん');
 const NAME_POOL = 'いずみ,かなえ,そら,まこと,ちはる,ゆうと,れい,みさき,だいち,ことね,はやと,あかり,けんじ,なお,しんや,ふうか,たいが,めぐみ,りょうこ,つばさ,まさる,えり,こうへい,ひかり,よしこ,ゆうき,さとる,まなみ,いつき,ちなつ,てつや,あんな,かずま,みつき,のりこ,せいじ,はづき,とおる,ゆりか,じんぺい'.split(',');
 const LOOK_C = ['#4c8f8a', '#5c9a4a', '#6fb3b8', '#4b5063', '#b5563f', '#3f4a5c', '#e0909c', '#6f9fc4', '#2f5f9e', '#5a6b4a', '#8f7a4f', '#7f5fa0', '#d08a3a', '#4f6f6a'], LOOK_H = ['#3a2c28', '#2f2622', '#8a5a3c', '#77736f', '#4a3026', '#c9c5c0', '#6b4028', '#2b2623'];
 const teams = {};
-const officeCo = () => S.visit != null ? COMPANIES[S.visit] : S.leaving != null ? COMPANIES[S.leaving] : myCo();
+const officeCo = () => S.visit != null ? COMPANIES[S.visit] : S.leaving != null ? COMPANIES[S.leaving] : tour != null ? COMPANIES[tour] : myCo();
 // 主人公になった人の席には、新しい人が入る。here=そのフロアで働いている人（小さな会社は人数が少ない）
 const JOIN = [13, 0, 2, 4, 9, 11, 7, 1, 8, 10, 5, 12, 6, 3];
 function teamOf(c) {
@@ -158,7 +158,7 @@ function staffGoal(n) {
   return { x: n.seat[0], y: n.seat[1] };
 }
 function syncStaff() {
-  const boss = staffNow()[7].p, all = hereNow().filter(s => S.visit == null || s.k !== 7).concat(extraNow(), [{ p: S.visit != null ? Object.assign({}, boss, { job: '人事・面接官' }) : GUEST, seat: floor.ceo ? [floor.ceo + 4, 6, 'right'] : [1, 1, 'right'], k: 99, guest: 1 }], floor.ceo && S.biz.n >= 5 ? [{ p: SECRETARY, seat: [floor.ceo + 2, 2, 'down'], k: 98 }] : []);
+  const boss = staffNow()[7].p, all = hereNow().filter(s => S.visit == null || s.k !== 7).concat(extraNow(), tour != null ? [] : [{ p: S.visit != null ? Object.assign({}, boss, { job: '人事・面接官' }) : GUEST, seat: floor.ceo ? [floor.ceo + 4, 6, 'right'] : [1, 1, 'right'], k: 99, guest: 1 }], floor.ceo && S.biz.n >= 5 ? [{ p: SECRETARY, seat: [floor.ceo + 2, 2, 'down'], k: 98 }] : []);
   npcs = all.map(s => Object.assign(makeWalker(floor.at[0].door.x, floor.at[0].door.y, 1.8 + Math.random() * 0.5), s, { inT: s.guest ? 0 : 480 + s.k * 4 % 50, outT: s.guest ? (S.visit != null ? 1320 : 1080) : 1085 + s.k * 47 % 190, roam: false, wait: 10 + Math.random() * 50, plan: '' }));
   npcs.forEach(n => { n.plan = staffPlan(n); const g2 = staffGoal(n); n.x = g2.x; n.y = g2.y; staffArrive(n); });
 }

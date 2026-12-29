@@ -87,7 +87,7 @@ function paintFest(c) {
 }
 // 手前の紙に、花びら・雪・花火を描く
 function drawFest(now) {
-  if (scene !== 'town' || !playing) return; const f = festNow(); if (!f) return; const t = now / 1000;
+  if (scene !== 'town' || shopIn || !playing) return; const f = festNow(); if (!f) return; const t = now / 1000;
   if (f.id === 'hana' || f.id === 'yuki') for (let i = 0; i < 34; i++) {
     const v = f.id === 'yuki' ? 38 + rnd(i, 4) * 30 : 26 + rnd(i, 4) * 26, y = (rnd(i, 2) * vh + t * v) % (vh + 20) - 10, x = (rnd(i, 1) * vw + Math.sin(t * 0.8 + i) * 22 + t * 9) % (vw + 20) - 10; g.fillStyle = f.id === 'yuki' ? 'rgba(255,255,255,.85)' : 'rgba(255,190,210,.85)'; g.beginPath(); if (f.id === 'yuki') g.arc(x, y, 1.6 + rnd(i, 5) * 1.8, 0, 7); else g.ellipse(x, y, 4, 2.3, t * 1.4 + i, 0, 7); g.fill();
   }

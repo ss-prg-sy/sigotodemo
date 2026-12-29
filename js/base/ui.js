@@ -14,7 +14,7 @@ function toast(s) {
 // ・応募した・時間が進んだなどで変わっていたら、MENU の画面だけ新しく開き直す（答えた問題や払った画面へは、もどれない）
 let card = null, from = null;       // card=いまのカード { title, prev, out:自分で決めた出口, close:閉じてよい, hold:もどれない知らせ, again:開き直し方, lock }
 const stamp = () => JSON.stringify([S, scene, overview, lookout]);
-const placeKey = () => [S.day, scene, S.phase, S.visit, S.company, S.worked, !!S.work].join();
+const placeKey = () => [S.day, scene, shopIn && shopIn.id, tour, S.phase, S.visit, S.company, S.worked, !!S.work].join();
 const usable = p => { for (const now = stamp(), key = placeKey(); p; p = p.prev) if (!p.skip && (p.at === now || p.again && p.key === key)) return p; return null; };
 const above = () => card && !card.hold ? card.prev = usable(card.prev) : null;       // 1つ上の画面
 function exitOf() { return !card || card.lock ? null : card.out ? card.out : above() ? goBack : card.up ? card.up.fn : card.close || card.free ? closeSheet : null; }

@@ -1,11 +1,14 @@
 // 町の地面・道順さがし・住人の動き
 const byId = id => BUILDINGS.find(b => b.id === id) || CITY.find(b => b.id === id) || FIELD.find(b => b.id === id) || OFFICE.find(b => b.id === id);
 let scene = 'town';                    // いまの場面：town（町）/ city（オフィス街）/ office（会社の中）
-const places = () => scene === 'town' ? townPlaces() : scene === 'city' ? CITY : scene === 'field' ? FIELD : OFFICE;
+let shopIn = null, tour = null;        // shopIn=中に入っているお店（shop.js） / tour=見に来ているグループ会社の番号（group.js）
+const indoor = () => !!shopIn || scene === 'office';
+const places = () => shopIn ? shopMap.at : scene === 'town' ? townPlaces() : scene === 'city' ? CITY : scene === 'field' ? FIELD : OFFICE;
 const isWater = (x, y) => y >= RIVER[0] && y < RIVER[1] && !BRIDGES.includes(x);
 let solid = [];
 
 function rebuildSolid() {
+  if (shopIn) { solid = Array.from({ length: MAP_H }, (_, y) => Array.from({ length: MAP_W }, (_, x) => shopSolid(x, y))); return; }
   if (scene === 'office') { solid = Array.from({ length: MAP_H }, (_, y) => Array.from({ length: MAP_W }, (_, x) => officeSolid(x, y))); }
   if (scene === 'city') { solid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false)); cityTrees().concat(FOUNTAIN).forEach(([x, y]) => { solid[y][x] = true; }); }
   if (scene === 'field') { solid = Array.from({ length: MAP_H }, (_, y) => Array(MAP_W).fill(y >= MAP_H - 3)); FIELD_TREES.forEach(([x, y]) => { solid[y][x] = true; }); }
@@ -105,6 +108,7 @@ function goalTile(n, plan) {
   return placeDoor(plan === 'home' ? n.p.home : plan) || parkSpot();
 }
 function syncPeople(jump) {
+  if (shopIn) return syncShop(jump);
   if (scene === 'city' || scene === 'field') return syncCrowd();
   if (scene === 'office') return syncStaff();
   townFolk().filter(p => (p.lv || 1) <= townLv()).forEach(p => {
@@ -120,6 +124,7 @@ function syncPeople(jump) {
   reqCrowd();
 }
 function stepPeople(dt, t) {
+  if (shopIn) return stepShop(dt);
   if (scene === 'city' || scene === 'field') return stepCrowd(dt);
   if (scene === 'office') return stepStaff(dt);
   npcs.forEach(n => {

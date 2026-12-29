@@ -14,7 +14,7 @@ SHOPS.mall = { lead: '吹きぬけのホールに、買い物をする人の声�
   item(3, 80, '高級レストランのコース', 60000, 120, 60, 36, 'モールの高級レストランで食事をした'), item(4, 160, '宝石店で買い物をする', 2000000, 60, 90, 0, 'モールの宝石店で、すてきな物を買った')] };
 function enterMall(b) {
   const opts = MALL_SHOPS.map(id => { const s = byId(id); return { label: s.name, note: isShut(s) ? 'いまは閉店中' : { cafe: 'コーヒーと軽い食事', furn: '家具を買う', estate: '引っこし先をさがす', carshop: '車を買う' }[id], on: () => enterPlace(s) }; });
-  sheet(b.name, 4 + tenants(b).length + 'つのお店が、1つの屋根の下に集まっています。', [{ label: 'フードコートと専門店', note: '食事・服・おたのしみ', main: 1, on: () => enterPlace(b, 1) }].concat(opts, tenants(b).map(tenantRow), canGive() && upOf(b) < UP_MAX ? { label: 'モールを大きくする', note: growNote(b).split('\n').pop(), on: () => growCard(b) } : [], { label: 'モールを出る', on: closeSheet }));
+  sheet(b.name, 4 + tenants(b).length + 'つのお店が、1つの屋根の下に集まっています。', [{ label: 'フードコートと専門店', note: '食事・服・おたのしみ', main: 1, on: () => enterPlace(b, 1) }].concat(opts, tenants(b).map(tenantRow), canGive() && upOf(b) < UP_MAX ? { label: 'モールを大きくする', note: growNote(b).split('\n').pop(), on: () => growCard(b) } : [], { label: 'モールを出る', on: shopIn ? leaveShop : closeSheet }));
 }
 ACTS.mall = b => enterMall(b);
 const mallNote = () => S.build.mall ? '工事中\nあと' + Math.max(1, S.build.mall - S.day) + '日' : 'あと ' + bigYen(upLeft(byId('mall')));

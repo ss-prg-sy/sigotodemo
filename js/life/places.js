@@ -89,8 +89,9 @@ function enterPlace(b, inner) {
   if (b.face) { me.dir = b.face; me.sit = !!b.sit; }
   if (!canEnter(b)) return toast(b.id === 'school' ? '子どもたちの声が聞こえる' : livesText(b));
   const h = S.t / 60, into = scene === 'town' && hostB(b);
-  if (scene === 'town' && !inner && !['mall', 'station'].includes(b.id) && tenants(b).length) return enterShared(b);
-  if (b.open && (h < b.open[0] || h >= b.open[1])) return sheet(b.name, 'いまは閉まっています。\n営業時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
+  if (scene === 'town' && !shopIn && !inner && !['mall', 'station'].includes(b.id) && tenants(b).length) return enterShared(b);
+  if (b.open && (shopIn !== b || b.id === 'mall') && (h < b.open[0] || h >= b.open[1])) return sheet(b.name, 'いまは閉まっています。\n営業時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
+  if (!shopIn && hasRoom(b)) return goShop(b);
   if (ACTS[b.id] && !(inner && b.id === 'mall')) return ACTS[b.id](b);
   const shop = SHOPS[b.id];
   const items = scene === 'town' ? menuOf(b) : shop.items, plus = scene === 'town' ? upMood(b) : 0, fx = scene === 'town' ? reqEff(b) : {}, cost = it => fx.cut ? Math.round(it.price * (1 - fx.cut) / 10) * 10 : it.price;
@@ -101,15 +102,15 @@ function enterPlace(b, inner) {
       const up = it.town && scene === 'town' ? growTown(it.town) : null; updateHud();
       if (up) showTownUp(up); else { toast(said || it.label + '：' + noteOf(it)); enterPlace(b, inner); }
     } };
-  })).concat(scene === 'town' && canGive() && built(b) && !inner && upOf(b) < UP_MAX ? { label: 'この建物を大きくする', note: growNote(b).split('\n').pop(), on: () => growCard(b) } : b.land ? { label: 'この建物を大きくする', note: S.field.lots[b.id].t < UP_MAX ? '' : 'いちばん大きい', on: () => lotCard(b) } : [], scene === 'town' && canGive() && !S.mall && MALL_SHOPS.includes(b.id) ? mallOption() : [], b.id === 'station' && tenants(b).length ? { label: '駅ビルのお店', note: tenants(b).map(s => PLACE_TAG[s.id]).join('・'), on: () => enterShared(b) } : [], { label: b.spot ? 'もどる' : '店を出る', on: closeSheet }));
-  if (scene === 'town' && (inner || into)) setFree(into && into.id === 'station' ? '駅ビル' : (into || b).id === 'mall' ? 'モール' : '建物', () => enterHost(into || b));
+  })).concat(scene === 'town' && canGive() && built(b) && b.id !== 'mall' && (!inner || shopIn === b) && upOf(b) < UP_MAX ? { label: 'この建物を大きくする', note: growNote(b).split('\n').pop(), on: () => growCard(b) } : b.land ? { label: 'この建物を大きくする', note: S.field.lots[b.id].t < UP_MAX ? '' : 'いちばん大きい', on: () => lotCard(b) } : [], scene === 'town' && canGive() && !S.mall && MALL_SHOPS.includes(b.id) ? mallOption() : [], b.id === 'station' && tenants(b).length ? { label: '駅ビルのお店', note: tenants(b).map(s => PLACE_TAG[s.id]).join('・'), on: () => enterShared(b) } : [], b.spot ? { label: 'もどる', on: closeSheet } : outRow()));
+  if (shopIn) setFree(); else if (scene === 'town' && (inner || into)) setFree(into && into.id === 'station' ? '駅ビル' : (into || b).id === 'mall' ? 'モール' : '建物', () => enterHost(into || b));
 }
 function enterFurniture(b) {
   sheet(b.name, '買ったものは、自分の部屋に置かれます。ずっと効果が続きます。', FURNITURE.map(f => ({
     label: f.name, note: has(f.id) ? f.big && !homeNow().big ? '持っている（広い家で使える）' : '持っている' : yen(f.price) + '\n' + f.note + (f.big && !homeNow().big ? '\n広い家むき' : ''), off: has(f.id) || !!(f.big && !homeNow().big) || S.money < f.price, on: () => {
       pay(f.price); S.items.push(f.id); S.log.push(f.name + 'を買った'); const up = growTown(15); updateHud();
       if (up) showTownUp(up); else { toast(f.name + 'を部屋に届けてもらった'); enterFurniture(b); }
-    } })).concat({ label: '店を出る', on: closeSheet }));
+    } })).concat(outRow()));
 }
 function enterHome() {
   S.stay = null; S.homeDay = S.day;       // 仕事のあとに一度帰ったら、つぎに出かけるときはふだん着
@@ -193,6 +194,7 @@ function jobText(p) {
   return p.commute && ['部長', 'はるさん', 'りくさん', 'ゆきさん'].includes(p.name) && (hunting() || S.company !== MY_FIRST) ? COMPANIES[MY_FIRST].name + 'の人' : p.job;
 }
 function talkTo(n) {
+  if (n.p.mob && n.till) return enterPlace(n.till);
   if (n.p.mob) return sheet(n.p.name, n.p.job, [{ label: '会釈する', main: 1, on: closeSheet }], el('p', 'say', '「' + pick(n.p.lines) + '」'));
   const first = !S.talked[fkey(n.p)], f = (S.friends[fkey(n.p)] || 0) + (first ? 1 : 0);
   let up = null, gift = '';
@@ -203,7 +205,7 @@ function talkTo(n) {
     const a = townLv(); if (GIFTS[f] && !n.p.cat) GIFTS[f][1](); if (gift) S.log.push(n.p.name + 'ともっと仲良くなった'); if (scene === 'town') up = growTown(4, a); }
   updateHud();
   const body = el('div'), line = !n.p.cat && reqSay(n.p) || pick(n.p.lines), ask = Object.keys(REQS).find(id => reqAt(id) && REQS[id].who === n.p.name); body.append(el('p', 'say', n.p.cat ? line : '「' + line + '」')); if (gift) body.append(el('p', 'gift', gift));
-  sheet(n.p.name, jobText(n.p) + '　仲良し度 ' + f + (first ? '（+1）' : ''), [...(ask ? [{ label: '相談を聞く', note: '町の依頼', main: 1, on: () => reqTalk(ask) }] : []), { label: 'またね', main: ask ? 0 : 1, on: () => up ? showTownUp(up) : closeSheet() }], body);
+  sheet(n.p.name, jobText(n.p) + '　仲良し度 ' + f + (first ? '（+1）' : ''), [...(ask ? [{ label: '相談を聞く', note: '町の依頼', main: 1, on: () => reqTalk(ask) }] : []), ...(n.till ? [{ label: n.till.verb, on: () => enterPlace(n.till) }] : []), { label: 'またね', main: ask ? 0 : 1, on: () => up ? showTownUp(up) : closeSheet() }], body);
 }
 function watchPerson(n) {
   sheet(n.p.name, jobText(n.p), [{ label: 'もどる', main: 1, on: closeSheet }], listBox([['いま', whereText(n)]].concat(n.p.mob ? [] : [['仲良し度', String(S.friends[fkey(n.p)] || 0)]])));

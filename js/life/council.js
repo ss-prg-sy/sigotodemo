@@ -53,44 +53,47 @@ function councilHome() {
   const p = S.plan, w = p.work, off = planOff(), l = Object.keys(p.into).length;
   const rows = PLAN_ZONES.map(z => [z[1], CAPS[p.cap[z[0]] == null ? CAP_FREE : p.cap[z[0]]][0]]).concat([['このまま残す建物', p.keep.length + 'けん'], ['合体したお店', l + 'けん']], w ? [['工事中', workText(w) + '（あと' + Math.max(1, w.d - S.day) + '日）']] : []);
   sheet('まちづくり会議', w ? 'いまの工事が終わったら、つぎの案を出せます。' : meetWait() ? 'つぎの会議は、' + meetWait() + '日後です。' : '今日は、どんな案を出しますか？ 委員9人のうち、5人が賛成すると決まります。', [
-    { label: '高さの決まり', note: '地区ごとに、建物の高さをそろえる', on: capZones, off },
-    { label: 'お店を合体する', note: '1つの建物に集めて、跡地をみどりに\n' + bigYen(MERGE_COST), on: mergeList, off },
-    { label: 'お店を引っこしする', note: '場所を入れかえる\n' + bigYen(SWAP_COST), on: swapList, off },
-    { label: '残す建物を決める', note: 'えらんだ建物は、このままの大きさ', on: keepList, off }].concat(l ? { label: '合体をもとにもどす', note: 'お店が、もとの場所へもどる\n' + bigYen(SWAP_COST), on: splitList, off } : [], { label: 'もどる', on: enterHall }), listBox(rows)); setFree('役場', enterHall);
+    { label: '建物の高さをそろえる', note: '地区をえらんで、高さの決まりを作る', on: capZones, off },
+    { label: 'お店を合体する', note: 'A店がB店の中に入る。空いた場所は花だんなどに\n' + bigYen(MERGE_COST), on: mergeList, off },
+    { label: 'お店を引っこしする', note: '2つの建物の場所を入れかえる\n' + bigYen(SWAP_COST), on: swapList, off },
+    { label: '残す建物を決める', note: 'えらんだ建物は、このままの大きさ', on: keepList, off }].concat(l ? { label: '合体をもとにもどす', note: 'お店が、もとの場所へもどる\n' + bigYen(SWAP_COST), on: splitList, off } : [], { label: 'もどる', on: enterHall }), mapAnd(w ? planMap(w) : l ? townMap({ mark: yards().map(hostB), note: 'いまの町。むらさきは、お店が合体した建物です。' }) : null, listBox(rows))); setFree('役場', enterHall);
 }
+const mapAnd = (m, list) => { const d = el('div'); if (m) d.append(m); if (list) d.append(list); return d; };
 const workText = w => w.kind === 'cap' ? PLAN_ZONES.find(z => z[0] === w.a)[1] + 'の高さをそろえる' : w.kind === 'merge' ? byId(w.a).name + 'を、' + placeName(byId(w.b)) + 'の中へ' : w.kind === 'split' ? byId(w.a).name + 'が、もとの場所へ' : plotName(byId(w.a)) + 'と' + plotName(byId(w.b)) + 'の入れかえ';
 function capZones() {
-  sheet('どの地区の高さ？', '高すぎる建物は、低く建てかえます。中の広さやメニューはそのままです。', PLAN_ZONES.map(z => ({ label: z[1], note: 'いま：' + CAPS[S.plan.cap[z[0]] == null ? CAP_FREE : S.plan.cap[z[0]]][0], on: () => capPick(z) }))); setFree('会議', councilHome);
+  sheet('どの地区の高さ？（1/2）', '地図の地区をさわるか、下からえらびます。高すぎる建物は低く建てかえます。中の広さやメニューはそのままです。', PLAN_ZONES.map(z => ({ label: z[1], note: 'いま：' + CAPS[S.plan.cap[z[0]] == null ? CAP_FREE : S.plan.cap[z[0]]][0], on: () => capPick(z) })), townMap({ zones: 1, on: capPick })); setFree('会議', councilHome);
 }
 function capPick(z) {
   const now = S.plan.cap[z[0]] == null ? CAP_FREE : S.plan.cap[z[0]], sym = BUILDINGS.filter(b => SYMBOLS.includes(b.id) && built(b) && areaOf(b) === z);
-  sheet(z[1] + 'の高さ', sym.length ? '「' + sym.map(placeName).join('」「') + '」は町のシンボルなので、低くはしません。' : 'どのくらいの高さにそろえますか？', CAPS.map(([n, , t], v) => ({ label: n, note: v === now ? 'いまの決まり' : t, off: v === now, on: () => propose({ kind: 'cap', a: z[0], v }, z[1] + 'を「' + n + '」にする', 0) }))); setFree('地区', capZones);
+  sheet(z[1] + 'の高さ（2/2）', sym.length ? '「' + sym.map(placeName).join('」「') + '」は町のシンボルなので、低くはしません。' : 'どのくらいの高さにそろえますか？', CAPS.map(([n, , t], v) => ({ label: n, note: v === now ? 'いまの決まり' : t + (lowered(z, v).length ? '\n' + lowered(z, v).length + 'けんが低くなる' : ''), off: v === now, on: () => propose({ kind: 'cap', a: z[0], v }, z[1] + 'を「' + n + '」にする', 0) })), townMap({ zones: 1, area: z[0] })); setFree('地区', capZones);
 }
 function keepList() {
-  const l = BUILDINGS.filter(b => built(b) && b.id !== 'mall' && !isHomeB(b) && !S.build[b.id] && !['mansion', 'home4'].includes(b.id));
-  sheet('残す建物', 'えらんだ建物は、町のレベルが上がっても大きくなりません。もう一度えらぶと、とりやめる案になります。', l.map(b => ({ label: placeName(b), note: isKept(b) ? 'このまま残している' : upName(b), main: isKept(b), on: () => propose({ kind: 'keep', a: b.id }, isKept(b) ? '「' + b.name + '」を、また大きくしてもよいことにする' : '「' + b.name + '」を、このままの大きさで残す', 0) }))); setFree('会議', councilHome);
+  const go = b => propose({ kind: 'keep', a: b.id }, isKept(b) ? '「' + b.name + '」を、また大きくしてもよいことにする' : '「' + b.name + '」を、このままの大きさで残す', 0), l = BUILDINGS.filter(b => built(b) && b.id !== 'mall' && !isHomeB(b) && !S.build[b.id] && !['mansion', 'home4'].includes(b.id));
+  sheet('残す建物', 'えらんだ建物は、町のレベルが上がっても大きくなりません。もう一度えらぶと、とりやめる案になります。', l.map(b => ({ label: placeName(b), note: isKept(b) ? 'このまま残している' : upName(b), main: isKept(b), on: () => go(b) })), townMap({ pick: l, mark: l.filter(isKept), on: go, note: '建物をさわってえらべます。むらさきは、もう残すと決めた建物です。' })); setFree('会議', councilHome);
 }
 function mergeList() {
   const l = BUILDINGS.filter(b => canMove(b) && !tenants(b).length);
-  sheet('どのお店を動かす？', 'えらんだお店が、ほかの建物の中に入ります。', l.map(b => ({ label: b.name, note: areaOf(b)[1], on: () => mergeInto(b) }))); setFree('会議', councilHome);
+  sheet('どのお店を動かす？（1/3）', '動かしたいお店を、地図でさわるか、下からえらびます。', l.map(b => ({ label: b.name, note: areaOf(b)[1], on: () => mergeInto(b) })), townMap({ pick: l, on: mergeInto, note: '青いお店をえらべます。' })); setFree('会議', councilHome);
 }
 function mergeInto(a) {
   const l = BUILDINGS.filter(b => b !== a && canHost(b));
-  sheet('どの建物に入れる？', '「' + a.name + '」が入る建物をえらびます。入った先の建物は、ひとまわり大きくなります。', l.map(b => ({ label: placeName(b), note: areaOf(b)[1] + (tenants(b).length ? '\n中のお店 ' + tenants(b).length + 'けん' : ''), on: () => mergeYard(a, b) }))); setFree('お店', mergeList);
+  sheet('どの建物に入れる？（2/3）', '「' + a.name + '」が入る建物をえらびます。入った先は、ひとまわり大きくなります。', l.map(b => ({ label: placeName(b), note: areaOf(b)[1] + (tenants(b).length ? '\n中のお店 ' + tenants(b).length + 'けん' : ''), on: () => mergeYard(a, b) })), townMap({ from: a, pick: l, on: b => mergeYard(a, b), note: 'オレンジのお店が、青い建物のどれかに入ります。' })); setFree('お店', mergeList);
 }
 function mergeYard(a, b) {
-  sheet('跡地は、何にする？', '「' + a.name + '」が「' + placeName(b) + '」に入ったあとの場所です。', Object.keys(YARDS).map(k => ({ label: YARDS[k][0], note: YARDS[k][1], on: () => propose({ kind: 'merge', a: a.id, b: b.id, v: k }, '「' + a.name + '」を「' + placeName(b) + '」の中に入れて、跡地を' + YARDS[k][0] + 'にする', MERGE_COST) }))); setFree('建物', () => mergeInto(a));
+  sheet('跡地は、何にする？（3/3）', '「' + a.name + '」が「' + placeName(b) + '」に入ったあとの場所です。', Object.keys(YARDS).map(k => ({ label: YARDS[k][0], note: YARDS[k][1], on: () => propose({ kind: 'merge', a: a.id, b: b.id, v: k }, '「' + a.name + '」を「' + placeName(b) + '」の中に入れて、跡地を' + YARDS[k][0] + 'にする', MERGE_COST) })), townMap({ from: a, to: b, note: 'オレンジの場所が空くので、使い道をえらびます。' })); setFree('建物', () => mergeInto(a));
 }
 function swapList() {
-  sheet('どのお店を引っこしする？', '同じ広さの場所と、入れかえます。', BUILDINGS.filter(b => b.kind === 'shop' && built(b) && canSwap(b)).map(b => ({ label: b.name, note: areaOf(b)[1], on: () => swapWith(b) }))); setFree('会議', councilHome);
+  const l = BUILDINGS.filter(b => b.kind === 'shop' && built(b) && canSwap(b));
+  sheet('どのお店を引っこしする？（1/2）', '動かしたいお店を、地図でさわるか、下からえらびます。', l.map(b => ({ label: b.name, note: areaOf(b)[1], on: () => swapWith(b) })), townMap({ pick: l, on: swapWith, note: '青いお店をえらべます。' })); setFree('会議', councilHome);
 }
 function swapWith(a) {
-  const l = BUILDINGS.filter(b => b !== a && canSwap(b)), row = b => ({ label: plotName(b), note: areaOf(b)[1], on: () => propose({ kind: 'swap', a: a.id, b: b.id }, '「' + a.name + '」と「' + plotName(b) + '」の場所を入れかえる', SWAP_COST) }), opts = [];
+  const l = BUILDINGS.filter(b => b !== a && canSwap(b)), go = b => propose({ kind: 'swap', a: a.id, b: b.id }, '「' + a.name + '」と「' + plotName(b) + '」の場所を入れかえる', SWAP_COST), row = b => ({ label: plotName(b), note: areaOf(b)[1], on: () => go(b) }), opts = [];
   [['跡地', b => S.plan.into[b.id]], ['お店', b => b.kind === 'shop' && !S.plan.into[b.id]], ['家', b => b.kind === 'house']].forEach(([head, f]) => { const g = l.filter(f); if (g.length) opts.push({ head }, ...g.map(row)); });
-  sheet('どこへ動かす？', '「' + a.name + '」と入れかえる場所をえらびます。', opts); setFree('お店', swapList);
+  sheet('どこへ動かす？（2/2）', '「' + a.name + '」と入れかえる場所をえらびます。同じ広さの場所だけ、えらべます。', opts, townMap({ from: a, pick: l, on: go, note: 'オレンジのお店と、青い場所のどれかが入れかわります。' })); setFree('お店', swapList);
 }
 function splitList() {
-  sheet('どのお店をもどす？', 'お店が建物から出て、跡地の場所にもどります。', yards().map(b => ({ label: b.name, note: 'いまは「' + placeName(hostB(b)) + '」の中', on: () => propose({ kind: 'split', a: b.id }, '「' + b.name + '」を、もとの場所にもどす', SWAP_COST) }))); setFree('会議', councilHome);
+  const go = b => propose({ kind: 'split', a: b.id }, '「' + b.name + '」を、もとの場所にもどす', SWAP_COST);
+  sheet('どのお店をもどす？', 'お店が建物から出て、跡地の場所にもどります。', yards().map(b => ({ label: b.name, note: 'いまは「' + placeName(hostB(b)) + '」の中', on: () => go(b) })), townMap({ pick: yards(), mark: yards().map(hostB), on: go, note: '青が、もどる場所です。むらさきは、いま入っている建物です。' })); setFree('会議', councilHome);
 }
 const VOICE = {
   cap: [['空が広く見えるのは、いいね。', '町並みがそろうと、散歩が楽しくなる。'], ['うちの店も、もう少し高くしたかったなあ。', 'にぎやかさがへらないか、心配で。']],
@@ -102,7 +105,7 @@ const likely = p => clamp(0.52 + Math.min(0.24, bondSum() * 0.008) + GAVE.filter
 function propose(p, text, cost) {
   const k = likely(p), poor = S.money < cost;
   sheet('この案を出す？', text + '。', [{ label: '会議に出す', note: poor ? 'お金がたりない' : '60分', main: 1, off: poor, on: () => vote(p, text, cost) }, { label: 'やめておく', on: () => goBack() }],
-    listBox([['賛成の見こみ', k > 0.75 ? 'たくさん集まりそう' : k > 0.6 ? '半分より多そう' : '五分五分'], ['かかるお金', cost ? bigYen(cost) + '（通ったときだけ）' : '町がはらう'], ['工事', p.kind === 'keep' ? 'なし' : PLAN_DAYS + '日'], ['賛成をふやすには', '町の人と話す・町にお金を出す']]));
+    mapAnd(planMap(p), listBox([['賛成の見こみ', k > 0.75 ? 'たくさん集まりそう' : k > 0.6 ? '半分より多そう' : '五分五分'], ['かかるお金', cost ? bigYen(cost) + '（通ったときだけ）' : '町がはらう'], ['工事', p.kind === 'keep' ? 'なし' : PLAN_DAYS + '日'], ['賛成をふやすには', '町の人と話す・町にお金を出す']])));
 }
 function vote(p, text, cost) {
   const k = likely(p); let yes = 0; for (let i = 0; i < 9; i++) if (Math.random() < k) yes++;

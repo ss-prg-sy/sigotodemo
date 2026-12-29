@@ -258,3 +258,8 @@ input.name:focus{outline:3px solid #a9cdf0;border-color:var(--go)}
 #sheet .gauge{margin:10px 0}
 #sheet:has(.gauge) .opts{margin-top:8px}
 }
+/* まちづくり会議の地図 */
+.tmap { margin: 0 0 12px; }
+.tmap canvas { display: block; width: 100%; max-width: 420px; margin: 0 auto; border-radius: 12px; border: 2px solid #c9d6e6; }
+.tmap canvas.tap { cursor: pointer; }
+.mnote { margin: 0 0 8px; font-size: 13px; line-height: 1.6; }

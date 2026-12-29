@@ -27,7 +27,7 @@ const chOnline = c => !chLast(c) || c.style === 'remote';
 const chIv = c => !!chOf(c) && !myFirm(c) && /^iv/.test(chOf(c).st);
 const chName = c => IV_NAMES[ivNo(chOf(c))];
 const chTime = () => !isHoliday() && (S.worked || bossFree()) && S.t >= 9 * 60 && S.t < 20.5 * 60;       // 仕事のあとか、有休の日
-const guestNow = () => hunting() || S.visit != null || S.leaving != null;                   // よその会社に来ている
+const guestNow = () => hunting() || S.visit != null || S.leaving != null || tour != null;                   // よその会社に来ている
 const chSpot = () => !hunting() && chTime() ? chOpen().find(c => chIv(c) && !chOnline(c)) : null;
 
 function chState(c) {

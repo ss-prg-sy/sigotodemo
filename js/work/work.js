@@ -144,6 +144,7 @@ const working = () => S.work && !S.worked;
 const lunchTime = () => working() && S.work.slot === 1 && !S.work.task && S.t < 13 * 60;
 function atSpot(id) {
   const w = S.work, back = [{ label: 'もどる', main: 1, on: closeSheet }], b = byId(id);
+  if (tour != null) return tourCard();
   if (guestNow()) return S.visit != null && id === 'meet' ? (hunting() ? interview() : chInterview(COMPANIES[S.visit]), setExit(closeSheet, 'もどる')) : sheet(b.name, S.visit != null ? '社員さんの場所みたい。会議室Aへ行こう。' : '面接は終わった。そっと帰ろう。', back);
   if (id === 'meet' && moveReady() && !(working() && w.task && JOBS[w.task].at === 'meet')) return sheet('会議室A', '人事が待っている。「' + ROLES[S.move.role].name + '」への面談を受ける？', [{ label: '面談を受ける', note: '30分 / 体力-5', main: 1, on: moveInterview }, { label: 'またあとで', on: closeSheet }]);
   if (!working()) return sheet(b.name, S.worked ? '今日の仕事はもう終わり。帰ろう。' : 'いまは用事がない。', back);
