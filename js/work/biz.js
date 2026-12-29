@@ -24,7 +24,8 @@ const OWN_BUILD = { 1: [3e7, 14], 2: [1.2e8, 20], 3: [7e8, 30], 4: [3.5e9, 45] }
 const siteOf = b => b.own ? OWN_SITE : SITES[b.bld] || { rent: 1, hire: 1, fame: 1 }, siteId = b => b.own ? lotOf(b) : b.bld || OFFICE_BLD[b.off];
 const siteNext = (b, i) => b.bld ? SITES[b.bld].max >= i ? b.bld : 'c3' : null;      // おまかせで広げるときの行き先
 const MILES = [[10, '全員の名前と顔が、まだわかる人数。'], [30, '「部署」ができて、会社らしくなってきた。'], [100, '知らない社員に、あいさつされるようになった。'], [300, '株式を上場できる大きさになった。'], [1000, 'テレビで、会社の名前を聞くようになった。'], [3000, '町のみんなが知っている大企業。ここまで来た。']];
-const bigYen = n => { const a = Math.abs(n), m = Math.floor(a / 1e4), cut = (v, u) => v ? v.toLocaleString('ja-JP') + u : '', t = a >= 1e6 ? cut(Math.floor(m / 1e8), '兆') + cut(Math.floor(m / 1e4) % 1e4, '億') + (m < 1e8 ? cut(m % 1e4, '万') : '') + '円' : yen(Math.round(a)); return (n < 0 ? '-' : '') + t; };
+// 100万円からは、短く1つの単位で（1.23億円・46.3億円・463億円・2,345万円）。端数は切りすてる
+const bigYen = n => { const a = Math.abs(n), short = v => { const k = v < 10 ? 100 : v < 100 ? 10 : 1; return (Math.floor(v * k + 1e-6) / k).toLocaleString('ja-JP'); }, t = a >= 1e12 ? short(a / 1e12) + '兆円' : a >= 1e8 ? short(a / 1e8) + '億円' : a >= 1e6 ? Math.floor(a / 1e4).toLocaleString('ja-JP') + '万円' : yen(Math.round(a)); return (n < 0 ? '-' : '') + t; };
 const bizKind = () => BIZ_KIND[S.biz.kind], bizDemand = b => 1.6 * Math.pow(1 + b.f / 10, 2), bizLoad = b => b.work / (b.n + 1);
 // 会社の決まり。b.days=週に何日まで在宅できるか（0〜5） / b.flex=フレックスか / b.wage=社員の平均年収（万円）。どれも自由に決められる
 // work=はかどり方 / fame=評判ののび方 / hire=人の集まりやすさ / quit=やめやすさ / rent=オフィス代 / seat=オフィスに来る人の割合
@@ -68,11 +69,11 @@ function foundName(k) {
 const rulesOf = b => ({ kind: b.kind, days: b.days == null ? 3 : b.days, flex: b.flex == null ? 1 : b.flex, wage: wageY(b) });
 // 金額を決めるところ：つまみでも、数字を打ちこんでもよい
 function moneyDial(min, max, now, set) {
-  const d = el('div', 'dial'), bar = el('input'), num = el('input', 'name'); bar.type = 'range'; bar.min = min; bar.max = max; bar.step = 5; num.type = 'text'; num.inputMode = 'numeric'; num.maxLength = 5; bar.setAttribute('aria-label', '年収のつまみ'); num.setAttribute('aria-label', '年収（万円）');
+  const d = el('div', 'dial'), bar = el('input'), num = el('input', 'name'); bar.type = 'range'; bar.min = min; bar.max = max; bar.step = max > 20000 ? 50 : 5; num.type = 'text'; num.inputMode = 'numeric'; num.maxLength = 5; bar.setAttribute('aria-label', '年収のつまみ'); num.setAttribute('aria-label', '年収（万円）');
   const go = (v, from) => { v = clamp(Math.round(v), min, max); if (from !== bar) bar.value = v; if (from !== num) num.value = v; set(v); };
   bar.oninput = () => go(+bar.value, bar); num.oninput = () => { const v = +num.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\D/g, ''); if (v >= min && v <= max) go(v, num); };
   num.onchange = () => go(+num.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\D/g, '') || now, null);
-  const row = el('div', 'num'); row.append(num, el('b', '', '万円')); d.append(row, bar, el('small', '', min.toLocaleString('ja-JP') + '〜' + max.toLocaleString('ja-JP') + '万円')); bar.value = num.value = now; return d;
+  const row = el('div', 'num'); row.append(num, el('b', '', '万円')); d.append(row, bar, el('small', '', bigYen(min * 1e4) + '〜' + bigYen(max * 1e4))); bar.value = num.value = now; return d;
 }
 // 会社の決まりを決めるところ（会社を作るときと、経営のときで共通）。r = rulesOf の形
 function rulesBody(r) {
@@ -96,7 +97,9 @@ function bizRules() {
   sheet('働き方と社員の年収', '決めると、すぐに全員に反映されます。', [{ label: 'この決まりにする', note: working() ? '仕事のあとで' : '', main: 1, off: !!working(), on: () => { Object.assign(b, { days: r.days, flex: r.flex, wage: r.wage }); syncBiz(); updateHud(); toast(r.wage > was ? '年収を上げた。社員から、うれしい声！' : r.wage < was ? '年収を下げた。少しざわざわしている…' : '会社の決まりを決めた'); bizHome(); } }, { label: '経営にもどる', on: () => bizHome() }], rulesBody(r)); setFree('経営', bizHome);
 }
 // 社長の年収も、上限の中で自由に
-const salMax = b => clamp(240 + (b.n + 1) * 40, 360, 10000);
+// 244人（1億円）までは1人につき40万円、その先はゆるやかに、2万人で7億円まで
+const salCap = men => Math.floor(between([2, 244, 1000, 10000, 19999], [360, 10000, 20000, 50000, 70000], men) / 5) * 5, salMax = b => salCap(b.n + 1);
+function salNext(b) { const men = b.n + 1, k = men < 100 ? 10 : men < 1000 ? 100 : 1000, up = salCap(men + k) - salCap(men); return up ? '社員があと' + k.toLocaleString('ja-JP') + '人ふえると +' + bigYen(up * 1e4) : 'ここが、いちばん上'; }
 // お金をいくら出すか：つまみ・数字の打ちこみ・足すボタン。1万円きざみで、つまみは小さい額ほど細かく動く（min・max・now は万円）
 const numOf = t => +t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\D/g, '');
 function cashDial(min, max, now, set) {
@@ -110,9 +113,9 @@ function cashDial(min, max, now, set) {
   row.append(num, el('b', '', '万円')); d.append(row, say, bar, chips); go(now, null); return d;
 }
 function bizSalary() {
-  const b = S.biz; let v = b.sal; const body = el('div'), box = el('div'), see = () => box.replaceChildren(listBox([['1日あたり', '約' + yen(Math.round(v * 1e4 / 260 / 100) * 100)], ['会社のお金', bigYen(b.cash)]]));
+  const b = S.biz; let v = b.sal; const body = el('div'), box = el('div'), see = () => box.replaceChildren(listBox([['えらんだ年収', bigYen(v * 1e4)], ['1日あたり', '約' + yen(Math.round(v * 1e4 / 260 / 100) * 100)], ['いまの上限', bigYen(salMax(b) * 1e4)], ['つぎの上限', salNext(b)], ['会社のお金', bigYen(b.cash)]]));
   body.append(moneyDial(120, Math.max(salMax(b), b.sal), b.sal, x => { v = x; see(); }), box); see();
-  sheet('社長の年収', '会社のお金から出ます。社員が1人ふえるごとに、上限が40万円上がります。', [{ label: 'この年収にする', note: working() ? '仕事のあとで' : '', main: 1, off: !!working(), on: () => { b.sal = v; toast('社長の年収を' + v.toLocaleString('ja-JP') + '万円にした'); updateHud(); bizHome(); } }, { label: '経営にもどる', on: () => bizHome() }], body); setFree('経営', bizHome);
+  sheet('社長の年収', '会社のお金から出ます。社員がふえるほど、上限も上がります。', [{ label: 'この年収にする', note: working() ? '仕事のあとで' : '', main: 1, off: !!working(), on: () => { b.sal = v; toast('社長の年収を' + bigYen(v * 1e4) + 'にした'); updateHud(); bizHome(); } }, { label: '経営にもどる', on: () => bizHome() }], body); setFree('経営', bizHome);
 }
 const siteNote = (id, i, k) => SITES[id].say + '\n家賃 4週 ' + bigYen(OFFICE_RENT[i] * SITES[id].rent * k);
 function foundPlace(k, name, r) {
