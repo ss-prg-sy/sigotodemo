@@ -13,15 +13,17 @@ function startGame(st) {
   $('title').hidden = true; $('hud').hidden = false; $('foot').hidden = false;
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (grew.length) return showTownUp(grew, null, '町が、さらに育ちました');
+  if (!hunting() && S.day > 5 && !S.field.said) return fieldNews();
   if (S.gen > 1 && S.day === 1) return genIntro();
   if (hunting() && S.day === 1) sheet('就活、はじめます', '卒業まであと' + (HUNT_DAYS - 1) + '日。それまでに、入りたい会社の内定をめざそう。\n\n・自分の家で「自己分析」\n・スーパーで「アルバイト」、喫茶店で「勉強」、役場で「模擬面接」\n・家のパソコンで会社をさがして「ES」を出す（一次面接もオンライン）\n・最終面接とOB訪問は、電車でオフィス街へ\n\n実力がつくほど、応募できる会社が増えます。一度落ちた会社には、もう応募できません。いまは ' + openCount() + '社。', [{ label: 'よし、やるぞ', main: 1, on: closeSheet }]);
   else if (!hunting() && S.day === 1) sheet('SIerに入社しました', '今日から「' + myCo().name + '」の新人です。会社は、電車で行くオフィス街の「' + myCo().bld.name + '」' + myCo().floor + '階。\n\n・画面を指でなぞると、その方向へ歩きます\n・行きたい場所をタップしても歩きます\n・建物や机をタップすると使えます\n・人をタップすると話せます\n\nまずは「みなと駅」から電車に乗ろう。始業は9:00です。', [{ label: 'いってきます', main: 1, on: closeSheet }]);
 }
 
 // 行き先までの、いまの場面での次の目印（家・会社）
+const wayBld = b => scene === 'office' ? byId('elev') : scene === zoneOf(b) ? b : byId(STATION[scene][0]);
 function wayTo(where) {
-  if (where === 'home') return scene === 'town' ? homeB() : byId(scene === 'city' ? 'cstation' : 'elev');
-  return scene === 'town' ? byId('station') : scene === 'city' ? myCo().bld : byId(where);
+  if (where === 'home') return scene === 'town' ? homeB() : byId(scene === 'office' ? 'elev' : STATION[scene][0]);
+  return scene === 'office' ? byId(where) : wayBld(myCo().bld);
 }
 function goalInfo() {
   const w = S.work;
@@ -30,11 +32,11 @@ function goalInfo() {
   if (isHoliday()) return ['今日はお休み。すきにすごして、眠くなったら家へ。', scene === 'town' ? null : wayTo('home')];
   if (S.worked && isRemote() && scene === 'town') return ['仕事おわり！ 通勤なしで、そのまま寄り道できる。', wayTo('home')];
   if (isRemote() && !S.worked) return [lunchTime() ? 'お昼休み。町のお店で食べて、13:00までに家か喫茶こもれびへ。' : 'リモート勤務中。家か喫茶こもれびで、仕事のつづきをしよう。', wayTo('home')];
-  if (S.worked) return [scene === 'office' ? 'おつかれさま。エレベーターで1階へおりよう。' : scene === 'city' ? '寄り道する？ 帰るなら駅から電車へ。' : '町に帰ってきた。寄り道する？ それとも家へ？', wayTo('home')];
+  if (S.worked) return [scene === 'office' ? 'おつかれさま。エレベーターで1階へおりよう。' : scene !== 'town' ? '寄り道する？ 帰るなら駅から電車へ。' : '町に帰ってきた。寄り道する？ それとも家へ？', wayTo('home')];
   if (!w) {
     if (S.t >= 16 * 60) return ['会社に行きそびれた…。今日は家で休もう。', wayTo('home')];
     if (scene === 'town' && canRemote()) return moveReady() ? ['今日は人事との面談ができる。会社の会議室Aへ行こう。', wayTo('desk')] : ['家か喫茶こもれびで働く？ 駅から会社へ行く？（' + clockText(startAt()) + 'までに）', null];
-    const how = scene === 'town' ? '駅から電車で会社へ' : (myCo().bld.id === 'cown' ? '自社ビルへ' : myCo().bld.name + 'の会社へ');
+    const how = scene !== zoneOf(myCo().bld) ? '駅から電車で会社へ' : (myCo().bld.id === 'cown' || myCo().bld.land ? '本社ビルへ' : myCo().bld.name + 'の会社へ');
     return [S.t > startAt() && !S.delay ? '遅刻です！ いそいで' + how + '！' : how + (S.t > startAt() ? '（電車のおくれは証明書でOK）' : (isFlex() ? '（フレックス。10:00まであと' : '（始業まであと') + Math.ceil(startAt() - S.t) + '分）'), wayTo('desk')];
   }
   if (w.task) return ['「' + jobName(w.task) + '」をしに、' + byId(JOBS[w.task].at).name + 'へ', wayTo(JOBS[w.task].at)];
@@ -45,10 +47,10 @@ function goalInfo() {
 const nearDoor = () => { const t = tileOf(me); return places().find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
 function updateFoot() {
   const n = !overview && !me.path.length && !me.moving && nearDoor();
-  setText($('goal'), lookout ? '32階の窓から。横になぞると向きが変わります。' : overview ? '名札や建物をタップすると、そこへ行けます。横になぞると回ります。' + (scene === 'town' ? '（町レベル' + townLv() + '・住人' + npcs.length + '人）' : '') : goalInfo()[0]);
+  setText($('goal'), lookout ? '32階の窓から。横になぞると向きが変わります。' : overview ? '名札や建物をタップすると、そこへ行けます。横になぞると回ります。' + (scene === 'town' ? '（町レベル' + townLv() + '・住人' + npcs.length + '人）' : scene === 'field' ? '（' + FIELD_RANK[fieldLv() - 1] + '・人口' + Math.floor(S.field.pop).toLocaleString('ja-JP') + '人）' : '') : goalInfo()[0]);
   $('btnEnter').hidden = !n; if (n) setText($('btnEnter'), n.verb || '店に入る');
   $('btnGo').hidden = !overview || lookout; $('btnFast').hidden = !overview; $('btnFast').classList.toggle('on', fast);
-  setText($('btnView'), lookout ? '窓からはなれる' : overview ? '自分にもどる' : scene === 'office' ? '全体を見る' : '町の地図');
+  setText($('btnView'), lookout ? '窓からはなれる' : overview ? '自分にもどる' : scene === 'office' ? '全体を見る' : scene === 'field' ? 'まわりの地図' : '町の地図');
   $('btnNote').hidden = overview; $('btnTime').hidden = overview || !!me.path.length || !(canSkip() || skipTarget());
 }
 
@@ -67,14 +69,14 @@ function moveCamera(dt) {
     pitch = 0.6; yaw = Math.PI + 0.5 + clamp(spin, -0.55, 0.55); s = vh / 2 / (TAN * 36); const d = 36 * Math.cos(pitch); x = 2.5 - Math.sin(yaw) * d; z = 2.5 - Math.cos(yaw) * d;
   } else if (wideView) {              // 空と海まで見わたす
     pitch = Math.atan(TAN * 0.7); yaw = YAW0 + (playing ? spin : Math.sin(lastT / 9000) * 0.12); s = vh / 2 / (TAN * (scene === 'city' ? 40 : 45)); x = MAP_W / 2 - (scene === 'city' ? 0 : 4); z = scene === 'city' ? 12 : 21;
-    if (playing) { pitch = Math.max(pitch, 0.72); s = vh / 2 / (TAN * (scene === 'city' ? 44 : 66)); x = MAP_W / 2; z = scene === 'city' ? 12 : 28; }       // 遊んでいるときは、町のはしまで入るように高い所から
+    if (playing) { pitch = Math.max(pitch, 0.72); s = vh / 2 / (TAN * (scene === 'city' ? 44 : scene === 'field' ? 56 : 66)); x = MAP_W / 2; z = scene === 'city' ? 12 : scene === 'field' ? 20 : 28; }       // 遊んでいるときは、町のはしまで入るように高い所から
   } else if (overview) {
     pitch = 0.86; yaw = spin + 0.5; const c = Math.abs(Math.cos(yaw)), n = Math.abs(Math.sin(yaw));
     s = Math.min(vw / (MAP_W * c + MAP_H * n + 1), (vh - HEAD - FOOT) / ((MAP_H * c + MAP_W * n) * Math.sin(pitch) + 4)); x = MAP_W / 2; z = MAP_H / 2;
     const off = (FOOT - HEAD) / 2 / s; x += Math.sin(yaw) * off; z += Math.cos(yaw) * off;
   } else if (room) {
     s = clamp(Math.min(vw, vh) / 7.8, 42, 70); pitch = 0.8; x = me.x + 0.5; z = me.y + 0.5;
-  } else { s = clamp(Math.min(vw, vh) / 9.4, 38, 64); const w = hidden(); pitch = w && w.tall > 3 ? 1.02 : 0.7; x = me.x + 0.5; z = me.y + 0.5; }
+  } else { s = clamp(Math.min(vw, vh) / 10.6, 34, 58); const w = hidden(); pitch = w && w.tall > 3 ? 1.02 : 0.7; x = me.x + 0.5; z = me.y + 0.5; }
   const k = 1 - Math.exp(-dt * 6);
   cam.s *= Math.pow(s / cam.s, k); cam.x += (x - cam.x) * k; cam.z += (z - cam.z) * k; cam.pitch += (pitch - cam.pitch) * k; cam.yaw += (yaw - cam.yaw) * k;
 }
@@ -85,7 +87,7 @@ function tick(dt) {
     const sp = overview && fast ? 5 : 1;
     S.t += dt * MIN_PER_SEC * sp;
     if (S.t >= 24 * 60) { S.t = 24 * 60 - 1; updateHud(); sleep(true); return; }
-    stepWalker(me, dt); steer(dt); stepPeople(dt * sp, S.t); if (scene === 'city') stepCars(dt * sp);
+    stepWalker(me, dt); steer(dt); stepPeople(dt * sp, S.t); if (scene === 'city' || scene === 'field') stepCars(dt * sp);
     if (working() && S.t >= endAt()) { me.path = []; endWork(); return; }
     if (!me.path.length && wantPlace) { const b = wantPlace; wantPlace = null; enterPlace(b); }
     updateHud(); updateFoot();

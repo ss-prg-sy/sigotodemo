@@ -148,7 +148,7 @@ function chGoal() {
   if (hunting()) return null;
   if (S.visit != null) return ['会議室Aで、面接官が待っています。', byId('meet')];
   const on = chSpot();
-  if (on) return ['面接：' + on.name + '（' + on.bld.name + ' ' + on.floor + '階・20:30まで）', scene === 'city' ? on.bld : scene === 'town' ? byId('station') : byId('elev')];
+  if (on) return ['面接：' + on.name + '（' + on.bld.name + ' ' + on.floor + '階・20:30まで）', wayBld(on.bld)];
   const net = chTime() && scene === 'town' && chOpen().find(c => chIv(c) && chOnline(c));
   if (net) return ['オンライン面接：' + net.name + '（家のパソコンで・20:30まで）', homeB()];
   return S.off && S.worked ? [(S.biz ? '今日はお休み。' : '今日は有休。') + 'すきにすごそう。', scene === 'town' ? null : wayTo('home')] : null;
@@ -198,7 +198,7 @@ function chQuit(c) {
 function applyChange() {
   const p = S.ch.plan; if (!p || S.day < p.day) return null;
   const old = myCo(), oldPay = yearPay(old, S.role, S.sal), was = role().name, good = p.hand >= 45, gift = Math.round(dayPay(rankIdx()) * Math.min(20, tenure() / 14) * (good ? 1.5 : 1) / 100) * 100, c = COMPANIES[p.c], friends = teamBond();
-  S.hist.push({ c: old.id, n: old.name, d: tenure(), role: S.role }); Object.assign(S, { company: c.id, role: p.role, roleDay: S.day, sal: p.sal, coDay: S.day, proj: null, move: null, ot: null, rem: null, solo: 0, kept: 0, leave: Math.max(S.leave, restFirst(c)), carAt: 'home' }); S.ch = { apps: {}, scouts: [], plan: null }; if (S.biz) { S.biz = null; syncBiz(); }
+  S.hist.push({ c: old.id, n: old.name, d: tenure(), role: S.role }); Object.assign(S, { company: c.id, role: p.role, roleDay: S.day, sal: p.sal, coDay: S.day, proj: null, move: null, ot: null, rem: null, solo: 0, kept: 0, leave: Math.max(S.leave, restFirst(c)), carAt: 'home' }); S.ch = { apps: {}, scouts: [], plan: null }; if (S.biz) { S.firms.push(toFirm(S.biz, heroName())); S.biz = null; syncBiz(); }
   earn(gift); addMood(good ? 25 : 12); if (S.cv) S.cv.role = p.role; S.log.push(c.name + 'に転職した');
   return () => sheet(c.name + ' 入社の日', (good ? '「引きつぎ、完ぺきだったよ。またいつでも顔を見せて」と、' + old.name + 'のみんなが送り出してくれた。' : '「元気でね」と、' + old.name + 'の人たちが手をふってくれた。') + (friends >= 5 ? '\n仲良しの同僚から、寄せ書きをもらった。' : '') + newHomes(oldPay), [{ label: 'いってきます', main: 1, on: closeSheet }], listBox([['退職金', '+' + yen(gift)], ['職種', was === role().name ? role().name : was + ' → ' + role().name], ['年収', oldPay + '万円 → ' + yearPay(c, S.role, S.sal) + '万円'], ['1日のきほん給', yen(dayPay(rankIdx()))], ['商流', FLOW[old.flow] + ' → ' + FLOW[c.flow]], ['勤務地', c.bld.name + ' ' + c.floor + '階'], ['始業', startText(c)], ['働き方', STYLE[c.style].name]]));
 }

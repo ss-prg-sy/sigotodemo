@@ -93,14 +93,14 @@ function enterPlace(b) {
   if (ACTS[b.id]) return ACTS[b.id](b);
   const shop = SHOPS[b.id];
   const items = scene === 'town' ? menuOf(b) : shop.items, plus = scene === 'town' ? upMood(b) : 0;
-  sheet(b.name, shop.lead + (plus ? '\n' + upName(b) + 'になって、すごすと気分がさらに+' + plus + '。' : ''), (b.id === 'station' ? [rideOption()] : b.id === 'cafe' ? remoteOption('cafe') : []).concat((hunting() ? items.concat(HUNT_MENU[b.id] || []) : items).map((it, i) => {
+  sheet(b.name, shop.lead + (plus ? '\n' + upName(b) + 'になって、すごすと気分がさらに+' + plus + '。' : ''), (b.id === 'station' ? rideOptions() : b.id === 'cafe' ? remoteOption('cafe') : []).concat((hunting() ? items.concat(HUNT_MENU[b.id] || []) : items).map((it, i) => {
     const key = b.id + i, used = it.once && S.visited[key], no = it.off && it.off();
     return { label: it.label, note: used ? '今日はもう満足' : no ? it.offNote : (it.price ? yen(it.price) : '無料') + '\n' + noteOf(it), off: used || no || S.money < it.price, on: () => {
       pay(it.price); S.visited[key] = 1; const said = it.do(); if (scene === 'town') { addMood(plus); S.fav[b.id] = (S.fav[b.id] || 0) + 1; } S.t += it.min || 5; if (it.min > 100) syncPeople(true);
       const up = it.town && scene === 'town' ? growTown(it.town) : null; updateHud();
       if (up) showTownUp(up); else { toast(said || it.label + '：' + noteOf(it)); enterPlace(b); }
     } };
-  })).concat(scene === 'town' && canGive() && upOf(b) < UP_MAX ? { label: 'この建物を大きくする', note: growNote(b).split('\n').pop(), on: () => growCard(b) } : [], { label: b.spot ? 'もどる' : '店を出る', on: closeSheet }));
+  })).concat(scene === 'town' && canGive() && upOf(b) < UP_MAX ? { label: 'この建物を大きくする', note: growNote(b).split('\n').pop(), on: () => growCard(b) } : b.land ? { label: 'この建物を大きくする', note: S.field.lots[b.id].t < UP_MAX ? '' : 'いちばん大きい', on: () => lotCard(b) } : [], { label: b.spot ? 'もどる' : '店を出る', on: closeSheet }));
 }
 function enterFurniture(b) {
   sheet(b.name, '買ったものは、自分の部屋に置かれます。ずっと効果が続きます。', FURNITURE.map(f => ({
@@ -161,13 +161,13 @@ function dawn() {
   if (hunting()) { S.t = 7 * 60; mails = huntMorning(); if (weekIdx() === 0) { S.money += 10000; mails.push(['実家', '仕送りを送ったよ。ちゃんと食べてね（+10,000円）']); } }
   const moved = hunting() ? null : applyMove(), changed = hunting() ? null : applyChange(), news = chMorning();
   S.duty = changed && remoteDays() ? 'first' : newDuty();
-  const perk = !hunting() && weekIdx() === 5 ? payPerks() : null, grow = growMorning();
-  return { mails, moved, changed, news, perk, grow, biz: bizMorning(), baton: batonNews() };
+  const perk = !hunting() && weekIdx() === 5 ? payPerks() : null, grow = growMorning(), field = fieldMorning();
+  return { mails, moved, changed, news, perk, grow, field, biz: bizMorning(), baton: batonNews() };
 }
 function nextDay() {
-  const { mails, moved, changed, news, perk, grow, biz, baton } = dawn();
+  const { mails, moved, changed, news, perk, grow, field, biz, baton } = dawn();
   save(); morning(); closeSheet();
-  const show = [changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, biz, baton].filter(Boolean);
+  const show = [changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, field && field.show, biz, baton].filter(Boolean);
   if (show.length) { const first = show.shift(); waiting = show; return first(); }
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (mails && mails.length) return showMails(mails);

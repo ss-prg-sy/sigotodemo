@@ -1,7 +1,7 @@
 // 場面の移動：電車、ビルの案内板、エレベーター
-const SIZE = { town: [TOWN_W, TOWN_H], city: [CITY_W, CITY_H], office: [24, 16] };
+const SIZE = { town: [TOWN_W, TOWN_H], city: [CITY_W, CITY_H], office: [24, 16], field: [FIELD_W, FIELD_H] };
 OFFICE = FLOORS[2].at;
-function setScene(id) { scene = id; if (id === 'office') useFloor(); shapeTown(); [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
+function setScene(id) { scene = id; if (id === 'office') useFloor(); shapeTown(); if (id === 'field') syncField(); [MAP_W, MAP_H] = SIZE[id]; npcs = []; rebuildSolid(); buildArt(); if (id !== 'office') resetCars(); }
 // 暗転してから場面を入れかえる
 function goScene(id, tile, then) {
   closeSheet(); sheetOpen = true; $('fade').classList.add('on');
@@ -21,19 +21,30 @@ function trainEvent(toCity) {
   if (r < 0.75) { addSta(3); return 'すわれた！ ひと息つけた。体力+3'; }
   return pick(['窓の外を、川がゆっくり流れていく。', 'となりの人の本の題名が気になる。', 'つり革につかまって、ぼんやり。', '車内アナウンスの声がいい声だ。']);
 }
-function rideTrain(toCity) {
-  travel(toCity ? 'オフィス街ゆき' : 'みなと駅ゆき', trainEvent(toCity), RIDE_MIN + '分', 3.8, trainShot(toCity), () => { S.t += RIDE_MIN; S.rides++; goScene(toCity ? 'city' : 'town', doorOf(byId(toCity ? 'cstation' : 'station'))); });
+// 電車の行き先。いなかは少し遠い
+const STATION = { town: ['station', 'みなと駅', '家のある町'], city: ['cstation', 'オフィス街駅', 'オフィス街'], field: ['fstation', FIELD_NAME + '駅', 'いなか・' + FIELD_NAME] };
+const rideMin = (a, b) => a === 'field' || b === 'field' ? 45 : RIDE_MIN;
+function rideTrain(to) {
+  const min = rideMin(scene, to), out = scene === 'town';
+  travel(STATION[to][1] + 'ゆき', to === 'field' || scene === 'field' ? pick(['ビルがへって、窓の外が緑でいっぱいになる。', '1両に、お客さんは3人だけ。', 'トンネルをぬけると、田んぼが広がった。']) : trainEvent(to === 'city'), min + '分', 3.8, trainShot(out), () => { S.t += min; S.rides++; goScene(to, doorOf(byId(STATION[to][0]))); });
 }
-const rideOption = () => ({ label: scene === 'town' ? '電車に乗る（オフィス街へ）' : '電車に乗る（家のある町へ）', note: '定期券 / ' + RIDE_MIN + '分', main: 1, on: () => rideTrain(scene === 'town') });
-function enterCityStation() { sheet('オフィス街駅', 'たくさんの人が、改札を行きかっている。', [rideOption(), { label: 'もどる', on: closeSheet }]); }
+// つぎに行く会社がある場所（面接の約束があればそこ）。いなかは20分よぶんにかかる
+function workZone() {
+  if (hunting()) { const k = Object.keys(S.hunt.apps).filter(i => /^iv/.test(S.hunt.apps[i].st)).map(i => COMPANIES[i]).filter(c => !onlineOk(c)); return k.length && k.every(c => zoneOf(c.bld) === 'field') ? 'field' : 'city'; }
+  return zoneOf((chSpot() || myCo()).bld);
+}
+const farMin = () => scene === 'field' || scene !== 'city' && workZone() === 'field' ? 20 : 0;
+const rideOptions = () => { const work = workZone(), best = scene === 'town' ? work : S.worked || isHoliday() ? 'town' : work === scene ? 'town' : work; return ['town', 'city', 'field'].filter(k => k !== scene).sort((a, b) => (b === best) - (a === best)).map(k => ({ label: '電車に乗る（' + STATION[k][2] + 'へ）', note: '定期券 / ' + rideMin(scene, k) + '分', main: k === best, off: S.t + rideMin(scene, k) > 24 * 60 - 5, on: () => rideTrain(k) })); };
+function enterCityStation() { sheet('オフィス街駅', 'たくさんの人が、改札を行きかっている。', rideOptions().concat({ label: 'もどる', on: closeSheet })); }
+function enterFieldStation() { sheet(FIELD_NAME + '駅', '改札は1つだけ。風の音が聞こえる。', rideOptions().concat({ label: 'もどる', on: closeSheet })); }
 
 // 慣れてきたら通勤を飛ばせる
 function skipTarget() {
   if (canDrive() && goWorkOk()) return '車で会社へ';
   if (canDrive() && goHomeOk()) return '車で家へ帰る';
   if (S.rides < 2 || S.visit != null) return null;
-  if (scene === 'town' && chSpot()) return 'オフィス街まで飛ばす';
-  if (hunting()) return scene === 'town' ? S.t < 17 * 60 ? 'オフィス街まで飛ばす' : null : '家の前まで飛ばす';
+  if (scene === 'town' && chSpot()) return (workZone() === 'field' ? FIELD_NAME : 'オフィス街') + 'まで飛ばす';
+  if (hunting()) return scene === 'town' ? S.t < 17 * 60 ? (workZone() === 'field' ? FIELD_NAME : 'オフィス街') + 'まで飛ばす' : null : '家の前まで飛ばす';
   if (scene !== 'town' && (S.worked || isHoliday())) return '家の前まで飛ばす';
   if (scene === 'town' && !isHoliday() && !S.worked && !S.work && S.t < 15 * 60) return '会社まで飛ばす';
   return null;
@@ -42,14 +53,14 @@ function skipTarget() {
 function askSkip() {
   const name = skipTarget(); if (!name) return;
   if (canDrive() && (goWorkOk() || goHomeOk())) { const k = CARS[S.car.kind]; return sure(goWorkOk() ? '車で会社へ行く？' : '車で家へ帰る？', '約' + k.min + '分 / 燃料代 ' + yen(k.gas), '出発する', () => { closeSheet(); skipCommute(); }); }
-  const min = scene === 'town' ? hunting() || S.worked ? 35 : 50 : scene === 'office' ? 50 : 40, to = name.replace('まで飛ばす', '');
+  const min = farMin() + (scene === 'town' ? hunting() || S.worked ? 35 : 50 : scene === 'office' ? 50 : 40), to = name.replace('まで飛ばす', '');
   sure(to + 'まで飛ぶ？', 'いま ' + clockText(S.t) + ' → ' + clockText(S.t + min) + 'ごろに着きます（' + min + '分）。', to + 'へ飛ぶ', () => { closeSheet(); skipCommute(); });
 }
 function skipCommute() {
   if (canDrive() && goWorkOk()) return driveWork();
   if (canDrive() && goHomeOk()) return driveHome();
-  if (scene === 'town' && (hunting() || S.worked)) { S.t += 35; S.rides++; goScene('city', doorOf(byId('cstation'))); }
-  else if (scene === 'town') { S.t += 50; S.rides++; goScene('office', doorOf(byId('elev')), checkIn); } else { S.t += scene === 'office' ? 50 : 40; S.rides++; goScene('town', doorOf(homeB())); }
+  if (scene === 'town' && (hunting() || S.worked)) { const to = workZone(); S.t += 35 + farMin(); S.rides++; goScene(to, doorOf(byId(STATION[to][0]))); }
+  else if (scene === 'town') { S.t += 50 + farMin(); S.rides++; goScene('office', doorOf(byId('elev')), checkIn); } else { S.t += (scene === 'office' ? 50 : 40) + farMin(); S.rides++; goScene('town', doorOf(homeB())); }
 }
 
 // ---- ビルと会社の案内 ----
@@ -86,7 +97,7 @@ function wordBook(c, b) {
 // ---- 会社の中の場所 ----
 function useElevator() {
   const busy = S.work && !S.worked, lunch = S.t >= 12 * 60 && S.t < 13 * 60;
-  sheet('エレベーター', S.visit != null ? 'まだ面接が終わっていない。帰ってしまう？' : busy && !lunch ? 'まだ仕事が残っている。外の空気を吸いにいく？' : lunch ? 'お昼休み。外で食べる？ 13:00までにもどろう。' : 'おつかれさまでした。', [{ label: '1階へおりる', main: 1, on: () => { S.t += 2; const d = doorOf(officeCo().bld); S.visit = S.leaving = null; goScene('city', d); } }, { label: 'もどる', on: closeSheet }]);
+  sheet('エレベーター', S.visit != null ? 'まだ面接が終わっていない。帰ってしまう？' : busy && !lunch ? 'まだ仕事が残っている。外の空気を吸いにいく？' : lunch ? 'お昼休み。外で食べる？ 13:00までにもどろう。' : 'おつかれさまでした。', [{ label: '1階へおりる', main: 1, on: () => { S.t += 2; const d = doorOf(officeCo().bld); const z = zoneOf(officeCo().bld); S.visit = S.leaving = null; goScene(z, d); } }, { label: 'もどる', on: closeSheet }]);
 }
 function enterHall() {
   const lv = townLv(), rows = BUILDINGS.filter(b => b.lv > lv).sort((a, b) => a.lv - b.lv).map(b => [b.name, 'レベル' + b.lv + 'で建つ']), o = [], info = [['町のレベル', lv + '（つぎまで あと' + townNext() + '）'], ['人口', people4().toLocaleString('ja-JP') + '人']];
@@ -96,6 +107,6 @@ function enterHall() {
   if (S.elders.length) o.push({ label: '歴代の記録', note: S.elders.length + '人', on: () => album(enterHall) });
   sheet('みなと町役場', '壁に「町のこれから」が貼ってある。\n' + (rows.length ? '町がにぎわうと、空き地に新しい建物ができます。' + (lv >= TOWN_LEVELS.length ? 'いまある建物も、レベルが上がるたびに大きくなります。' : '') : 'これからは、レベルが上がるたびに、いまある建物が大きくなります。よく行く場所ほど、早く育ちます。'), o.concat({ label: 'もどる', main: o.some(x => x.main) ? 0 : 1, on: closeSheet }), listBox(info.concat(rows)));
 }
-const ACTS = { home: () => enterHome(), furn: b => enterFurniture(b), cityhall: enterHall, cstation: enterCityStation, elev: useElevator, desk: () => atSpot('desk'), meet: () => atSpot('meet'), board: () => atSpot('board'), server: () => atSpot('server') };
+const ACTS = { home: () => enterHome(), furn: b => enterFurniture(b), cityhall: enterHall, cstation: enterCityStation, fstation: enterFieldStation, foffice: () => fieldHall(), elev: useElevator, desk: () => atSpot('desk'), meet: () => atSpot('meet'), board: () => atSpot('board'), server: () => atSpot('server') };
 CITY.filter(b => b.rooms).forEach(b => { ACTS[b.id] = enterBuilding; });
 byId('cown').co = []; ACTS.cown = b => b.co.length ? enterBuilding(b) : toast('自社ビルを建てています。できあがりまで、あと' + Math.max(1, S.biz.site.d - S.day) + '日');

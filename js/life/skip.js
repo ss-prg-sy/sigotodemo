@@ -68,6 +68,7 @@ function skipDays(n) {
     if (d.changed) why = '新しい会社での、最初の日です';
     if (d.biz) { note(d.biz.t, 1); if (d.biz.stop) { why = '会社から、大事な知らせです'; queue.push(d.biz); } }
     if (d.grow) d.grow.list.forEach(t => note(t, 1));
+    if (d.field) d.field.list.forEach(t => note(t, 1));
     if (d.baton) { why = why || '後輩たちが育ってきました'; queue.push(d.baton); }
     if (d.perk && S.money < 5000) { why = why || 'お金が少なくなっています'; queue.push(d.perk); }
     if (!hunting() && !why && chOpen().some(c => chOf(c).st === 'offer' && S.day >= chOf(c).day + CH_LIMIT - 1)) { why = '内定の返事は、今日までです'; queue.push(() => chNote()); }

@@ -80,7 +80,7 @@ function makeProgram() {
 function outerNow() {
   if (scene === 'office') return null; if (outer[scene]) return outer[scene];
   const at = makeAtlas(outerCells(), 58, 1024); if (!texOut) { texOut = texture(at.color); texOutLit = texture(at.light); }
-  const o = makeOuterMesh(at.uv, scene === 'city'); return outer[scene] = { m: upload(o.m, 24), f: upload(o.f), w: o.w.d.length ? upload(o.w) : null };
+  const o = makeOuterMesh(at.uv, scene === 'field' ? 'field' : scene === 'city'); return outer[scene] = { m: upload(o.m, 24), f: upload(o.f), w: o.w.d.length ? upload(o.w) : null };
 }
 function upload(m, size) {
   const parts = size ? splitMesh(m, size) : null;
@@ -114,10 +114,10 @@ function texture(img, old) {
 function buildArt() {
   if (!prog) makeProgram();
   if (people.size > 90) { people.forEach(drop); people.clear(); }       // ためこんだ人の形は、場面が変わるときに手ばなす（いる人だけ作り直される）
-  const room = scene === 'office', city = scene === 'city';
-  const at = makeAtlas(room ? officeCells() : buildingCells(places()), city ? 62 : PPU), tm = room ? makeOfficeMesh(at.uv) : city ? makeCityMesh(at.uv) : makeTownMesh(at.uv);
+  const room = scene === 'office', city = scene === 'city', far = scene === 'field';
+  const at = makeAtlas(room ? officeCells() : buildingCells(places().filter(b => b.kind !== 'lot')), city || far ? 62 : PPU), tm = room ? makeOfficeMesh(at.uv) : city ? makeCityMesh(at.uv) : far ? makeFieldMesh(at.uv) : makeTownMesh(at.uv);
   texWall = texture(at.color, texWall); texWallLit = texture(at.light, texWallLit);
-  const [gc, c] = canvasOf(MAP_W * 64, MAP_H * 64, 64), [lc, l] = canvasOf(MAP_W * 24, MAP_H * 24, 24); (room ? paintOffice : city ? paintCity : paintGround)(c, l);
+  const [gc, c] = canvasOf(MAP_W * 64, MAP_H * 64, 64), [lc, l] = canvasOf(MAP_W * 24, MAP_H * 24, 24); (room ? paintOffice : city ? paintCity : far ? paintField : paintGround)(c, l);
   texGround = texture(gc, texGround); texGroundLit = texture(lc, texGroundLit);
   drop(town); drop(flatM); drop(ground); town = upload(tm.m, 8); flatM = upload(tm.f);
   const m = new Mesh(), q = (x0, z0, x1, z1) => { const u = (x, z) => [x / MAP_W, z / MAP_H]; m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], [0, 1, 0], ONE, [u(x0, z1), u(x1, z1), u(x1, z0), u(x0, z0)]); };

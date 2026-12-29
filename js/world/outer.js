@@ -75,7 +75,8 @@ function makeOuterMesh(uv, city) {
   const roadX = (x, z0, z1) => { for (let z = z0; z < z1; z += 1.3) flat(x + 0.96, z, x + 1.04, z + 0.7, -0.015, line); }, roadZ = (z, x0, x1) => { for (let x = x0; x < x1; x += 1.3) flat(x, z + 0.96, x + 0.7, z + 1.04, -0.015, line); };
   const cross = (x, z) => { for (let k = 0; k < 5; k++) { const a = x + 0.2 + k * 0.36, b = z + 0.2 + k * 0.36; flat(a, z - 0.6, a + 0.18, z - 0.1, -0.014, line); flat(a, z + 2.1, a + 0.18, z + 2.6, -0.014, line); flat(x - 0.6, b, x - 0.1, b + 0.18, -0.014, line); flat(x + 2.1, b, x + 2.6, b + 0.18, -0.014, line); } };
   const parked = (x, z, ns, i) => { const c = [[0.95, 0.96, 0.97], [0.25, 0.32, 0.42], [0.6, 0.65, 0.72], [0.2, 0.42, 0.7], [0.95, 0.96, 0.97]][i % 5], b = (a0, y0, b0, a1, y1, b1, k) => ns ? m.box(x + b0, y0, z + a0, x + b1, y1, z + a1, k) : m.box(x + a0, y0, z + b0, x + a1, y1, z + b1, k); b(-0.62, 0.13, -0.27, 0.62, 0.36, 0.27, c); b(-0.42, 0.36, -0.23, 0.3, 0.57, 0.23, c); b(-0.36, 0.38, -0.24, 0.24, 0.53, 0.24, [0.15, 0.22, 0.32]); [-0.36, 0.36].forEach(q => b(q - 0.12, 0, -0.29, q + 0.12, 0.22, 0.29, [0.12, 0.12, 0.16])); };
-  if (city) {
+  if (city === 'field') fieldOuter(m, f, flat, uv);
+  else if (city) {
     // オフィス街：まわりを全部ビルでかこむ
     flat(-60, -70, 90, 26.7, -0.03, ASPH); flat(-60, 28.5, 90, 70, -0.03, ASPH); flat(-600, -600, 600, 600, -0.09, [0.5, 0.68, 0.36]);
     for (let i = -6; i < 9; i++) for (let j = -7; j < 8; j++) { const x = i * 8, z = j < 3 ? j * 8 : j * 8 + 7, inside = x >= 0 && x < 30 && z >= 0 && z < 26; if (inside || z > 21 && z < 30) continue; const near = z > 26 || x > 30 && z > -4; fillLot(m, f, uv, x, z, 6, 6, near && (z < 40 && x < 48) ? 'low' : 'high', ++seed); }

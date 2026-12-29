@@ -158,6 +158,8 @@ input.name:focus{outline:3px solid #a9cdf0;border-color:var(--go)}
 .dial{margin-top:12px;text-align:center}
 .dial .num{display:flex;align-items:center;justify-content:center;gap:9px}
 .dial .num .name{width:128px;margin:0;text-align:center;font-size:23px}
+.dial .num .wide{width:172px}
+.dial .chips{margin-top:4px;justify-content:center}
 .dial input[type=range]{width:100%;height:44px;margin:4px 0 0;accent-color:var(--go);touch-action:pan-y}
 .dial small{display:block;font-size:12px;opacity:.8}
 .org{margin-top:12px;display:grid;gap:12px}

@@ -104,7 +104,7 @@ function carDetail(k, col) {
 function carSpot() {
   if (!S.car) return null;
   if (scene === 'town' && S.carAt === 'home') return { apart: [0.9, 28.62, 0], mansion: [20, 46.62, 0], house: [29, 45.2, -Math.PI / 2], tower: [0.9, 5.5, 0] }[S.home];
-  if (scene === 'city' && S.carAt === 'city') { const b = myCo().bld; return [b.x + 1.5, b.y + b.h + 0.5, 0]; }
+  if (S.carAt === 'city' && scene === zoneOf(myCo().bld)) { const b = myCo().bld; return [b.x + 1.5, b.y + b.h + 0.5, 0]; }
   return null;
 }
 const canDrive = () => !!S.car && !S.drank && !hunting() && S.carAt === (scene === 'town' ? 'home' : 'city');

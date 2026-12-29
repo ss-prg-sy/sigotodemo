@@ -168,7 +168,7 @@ function huntGoal() {
   const iv = Object.keys(h.apps).map(i => COMPANIES[i]).find(c => /^iv/.test(h.apps[c.id].st));
   const web = COMPANIES.find(onlineOk);
   if (web && scene === 'town' && !isHoliday() && S.t < 17.5 * 60) return ['オンライン面接：' + web.name + '（家のパソコンで・平日9〜18時）', homeB()];
-  if (iv && !isHoliday() && S.t < 17.5 * 60) return ['面接：' + iv.name + '（' + iv.bld.name + ' ' + iv.floor + '階・平日9〜18時）', scene === 'town' ? byId('station') : iv.bld];
+  if (iv && !isHoliday() && S.t < 17.5 * 60) return ['面接：' + iv.name + '（' + iv.bld.name + ' ' + iv.floor + '階・平日9〜18時）', wayBld(iv.bld)];
   const todo = esTodo().length; if (todo && S.t < 21 * 60) return ['やること：ESがのこり' + todo + '社。' + (scene === 'town' ? '家のパソコンか就活ノートで書こう。' : '就活ノートから書けます。') + left, scene === 'town' ? homeB() : null];
   if (offers().length) return ['内定があります。就活ノートで会社を決めるか、続けるか選ぼう。' + left, null];
   if (S.t > 20 * 60) return ['今日はここまで。家でゆっくり休もう。' + left, wayTo('home')];

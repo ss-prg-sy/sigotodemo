@@ -1,7 +1,7 @@
 // 町の建物が大きくなる：町のレベルが9をこえたら、上がるたびに「よく行く場所」と家が1つずつ大きくなる。役場でお金を出して、好きな建物を育てることもできる
 // S.up = { 建物: 何段階めか(0〜4) } / S.fund = { 建物: 集まったお金 } / S.build = { 建物: 工事が終わる日 } / S.grown = どのレベルのぶんまで育てたか / S.fav = 使った回数 / S.gave = 自分が出したお金
 const UP_MAX = 4;
-const UP_TALL = { shop: [0, 1.1, 2.05, 3, 3.95], house: [0, 0.95, 1.8, 2.7, 3.6], apart: [0, 1, 2, 3, 4], hall: [0, 0.95, 1.9, 2.85, 3.8], tower: [0, 1.64, 3.28, 4.92, 6.56], sento: [0, 0.95, 1.9, 2.85, 3.8], shrine: [0, 0.3, 0.6, 0.9, 1.2] };
+const UP_TALL = { shop: [0, 0.95, 1.7, 2.2, 2.7], house: [0, 0.9, 1.5, 1.9, 2.3], apart: [0, 1, 2, 3, 3.4], hall: [0, 0.8, 1.4, 1.9, 2.4], tower: [0, 0.8, 1.4, 2, 2.6], sento: [0, 0.8, 1.4, 1.9, 2.4], shrine: [0, 0.3, 0.6, 0.9, 1.2] };
 const UP_NAME = {
   shop: ['はじめの店', '2階建て', '3階建て', '4階建てのビル', '町の名所'], house: ['一軒家', '2階建ての家', '3階建ての家', '小さなマンション', '大きなマンション'], apart: ['アパート', '3階建て', '4階建て', '5階建て', '大きなマンション'],
   hall: ['はじめの建物', 'ひとまわり大きな建物', '高い建物', 'りっぱな建物', '町の名所'], tower: ['はじめのビル', '高いビル', 'もっと高いビル', 'そびえるビル', '町のシンボル'], sento: ['はじめの建物', '2階建て', '3階建て', '大きな湯どころ', '町の名所'], shrine: ['はじめのお社', 'きれいなお社', '大きなお社', 'りっぱなお社', '町の名所'],
@@ -65,11 +65,15 @@ function growCard(b) {
     body.append(listBox([['いまの大きさ', upName(b) + '（' + (n + 1) + '/' + (UP_MAX + 1) + '）'], ['つぎの大きさ', upName(b, n + 1)], ['大きくなると', upGood(b)], ['かかるお金', bigYen(upCost(b))], ['集まったお金', bigYen(got)], ['工事', S.build[b.id] ? 'あと' + Math.max(1, S.build[b.id] - S.day) + '日で完成' : upDays(b) + '日']])); if (!S.build[b.id]) body.append(bar);
   }
   if (n < UP_MAX && !S.build[b.id]) {
-    const give = (v, all) => opts.push({ label: all ? 'のこりを全部出す' : bigYen(v) + '出す', note: all ? bigYen(v) + '\n工事がはじまる' : 'のこり ' + bigYen(left - v), main: all, on: () => sure(placeName(b) + 'に、お金を出す？', '自分のお金 ' + bigYen(S.money) + ' から、' + bigYen(v) + ' を出します。\n出したお金は、もどりません。', '出す', () => giveTo(b, v)) });
-    if (S.money >= left) give(left, 1); [1e7, 5e6, 1e6, 5e5, 1e5, 5e4].filter(v => v < left && v <= S.money).slice(0, 3).forEach(v => give(v));
-    if (!opts.length) opts.push({ label: 'お金を出す', note: '5万円から', off: true });
+    if (S.money >= left) opts.push({ label: 'のこりを全部出す', note: bigYen(left) + '\n工事がはじまる', main: 1, on: () => giveSure(b, left) });
+    opts.push({ label: '金額を決めて出す', note: S.money < 1e4 ? 'お金がたりない' : '1万円から', main: S.money < left, off: S.money < 1e4, on: () => giveFree(b) });
   }
   sheet(placeName(b), n >= UP_MAX ? 'もう、これ以上ないくらいりっぱです。' : S.build[b.id] ? 'いま工事をしています。できあがりを、おたのしみに。' : '大きくするのを応援しますか？', opts.concat({ label: 'ほかの建物を見る', on: growList }), body);
+}
+const giveSure = (b, v) => sure(placeName(b) + 'に、お金を出す？', '自分のお金 ' + bigYen(S.money) + ' から、' + bigYen(v) + ' を出します。\n出したお金は、もどりません。', '出す', () => giveTo(b, v));
+function giveFree(b) {
+  const left = upLeft(b), most = Math.max(1, Math.min(Math.floor(S.money / 1e4), Math.ceil(left / 1e4))); let v = 0;
+  sheet('いくら出す？', '「' + placeName(b) + '」を大きくするのに、あと ' + bigYen(left) + '。', [{ label: 'この金額を出す', main: 1, on: () => giveSure(b, Math.min(v, left)) }, { label: 'もどる', on: () => growCard(b) }], cashDial(1, most, Math.min(most, 10), x => { v = x; })); setFree('建物', () => growCard(b));
 }
 function giveTo(b, v) {
   pay(v); S.gave += v; S.fund[b.id] = (S.fund[b.id] || 0) + v; const full = upLeft(b) <= 0; S.log.push(placeName(b) + 'に' + bigYen(v) + '出した');

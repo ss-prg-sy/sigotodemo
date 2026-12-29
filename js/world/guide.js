@@ -3,18 +3,18 @@ const PARK_PLACE = { id: 'park', name: 'みなと公園', x: PARK.x, y: PARK.y, 
 const PLACE_INFO = {
   cityhall: '町の記録を見る', station: '電車でオフィス街へ', super: '夕飯の材料を買う', cafe: 'ひと休み・リモートの仕事', furn: '家具を買う', bakery: 'パンで体力回復', sento: 'お風呂で体力回復', flower: '花を買う', book: '技術書とまんが', izakaya: '夜ごはんとお酒',
   shrine: 'おまいりをする', library: '本を読む', game: 'ゲームで遊ぶ', tower: '高い所からながめる', estate: '引っこし先をさがす', carshop: '車を買う', park: '散歩・住人と話す',
-  cinema: '映画を見る', gym: '体を動かす', sushi: 'お寿司を食べる', museum: '絵を見る',
+  fstation: '電車で町やオフィス街へ', fsuper: '食べもの・買いもの', foffice: '土地を買う・建てる', cinema: '映画を見る', gym: '体を動かす', sushi: 'お寿司を食べる', museum: '絵を見る',
   cstation: '電車で家のある町へ', conv: 'おにぎりと飲みもの', soba: '早いごはん', ccafe: 'ひと休み・資格の勉強', cbook: '専門書を買う', yakitori: '同僚と一杯', ramen: 'ラーメンを食べる',
   elev: '1階へおりる', desk: '仕事を決める', meet: '打合せ・面談', board: '段取りの仕事', server: 'サーバーの点検', vend: '飲みものを買う', coffee: 'ひと休み',
 };
 const PLACE_TAG = { cityhall: '役場', station: '駅', super: 'スーパー', cafe: '喫茶店', furn: '家具', bakery: 'パン屋', sento: '銭湯', flower: '花屋', book: '本屋', izakaya: '居酒屋', shrine: '神社', library: '図書館', game: 'ゲーム', tower: '展望タワー', estate: '不動産', carshop: '車屋', park: '公園',
-  cinema: '映画館', gym: 'ジム', sushi: '寿司', museum: '美術館', cstation: '駅', conv: 'コンビニ', soba: 'そば', ccafe: 'カフェ', cbook: '書店', yakitori: '焼き鳥', ramen: 'ラーメン', vend: '自販機', coffee: '休憩室' };
+  fstation: '駅', fsuper: '商店', foffice: '役場', cinema: '映画館', gym: 'ジム', sushi: '寿司', museum: '美術館', cstation: '駅', conv: 'コンビニ', soba: 'そば', ccafe: 'カフェ', cbook: '書店', yakitori: '焼き鳥', ramen: 'ラーメン', vend: '自販機', coffee: '休憩室' };
 // 行き先の一覧での分け方
-const PLACE_GROUP = [['通勤と家', b => isMine(b) || /station|elev/.test(b.id) || b.co && !hunting() && b === myCo().bld], ['食べる・休む', b => /^(cafe|bakery|sento|izakaya|sushi|conv|soba|ccafe|yakitori|ramen|vend|coffee)$/.test(b.id)], ['買う', b => /^(super|furn|flower|book|cbook|estate|carshop)$/.test(b.id)], ['すごす', b => /^(park|shrine|library|game|tower|cinema|gym|museum|cityhall)$/.test(b.id)], ['仕事の場所', b => /^(desk|meet|board|server)$/.test(b.id)], ['オフィスビル', b => !!b.co], ['ほかの家', () => true]];
+const PLACE_GROUP = [['通勤と家', b => isMine(b) || /station|elev/.test(b.id) || b.co && b.co.length && !hunting() && b === myCo().bld], ['食べる・休む', b => /^(fsuper|cafe|bakery|sento|izakaya|sushi|conv|soba|ccafe|yakitori|ramen|vend|coffee)$/.test(b.id)], ['買う', b => /^(super|furn|flower|book|cbook|estate|carshop)$/.test(b.id)], ['すごす', b => /^(park|shrine|library|game|tower|cinema|gym|museum|cityhall|foffice)$/.test(b.id)], ['仕事の場所', b => /^(desk|meet|board|server)$/.test(b.id)], ['自分の土地と建物', b => !!b.land], ['オフィスビル', b => !!b.co], ['ほかの家', () => true]];
 const isMine = b => scene === 'town' && b === homeB();
 const placeName = b => isMine(b) ? 'わが家' : b.id === 'home' ? HOMES.apart.name : b.id === 'home3' ? HOMES.house.name : b.name;
 const tagName = b => isMine(b) ? 'わが家' : PLACE_TAG[b.id] || (b.id === 'home3' ? '一軒家' : placeName(b));
-const placeInfo = b => b.id === 'cown' ? (b.co.length ? '自分の会社のビル' : '建てているところ') : isMine(b) ? '寝る・パソコンを使う' : PLACE_INFO[b.id] || (b.rooms ? (!hunting() && b === myCo().bld ? '自分の会社があるビル' : b.co.length + '社の会社が入るビル') : 'どんな家か見てみる');
+const placeInfo = b => b.land && b.kind === 'lot' ? lotNote(b).split('\n')[0] === '空いている' ? '土地を買って建てられる' : '工事中' : b.land && !b.co.length ? '自分で建てた建物' : b.id === 'cown' || b.land ? (b.co.length ? '自分の会社のビル' : '建てているところ') : isMine(b) ? '寝る・パソコンを使う' : PLACE_INFO[b.id] || (b.rooms ? (!hunting() && b === myCo().bld ? '自分の会社があるビル' : b.co.length + '社の会社が入るビル') : 'どんな家か見てみる');
 const isShut = b => !!b.open && (S.t < b.open[0] * 60 || S.t >= b.open[1] * 60);
 function goals() {
   const l = places().filter(b => built(b) && canEnter(b) && !(scene === 'office' && guestNow() && ['desk', 'board', 'server'].includes(b.id)));
