@@ -106,8 +106,8 @@ COMPANIES.find(c => c.name === 'アサネボウ').start = 11 * 60;
 const isFlex = () => !!STYLE[myCo().style].flex;
 const startAt = () => myCo().start || (isFlex() ? 10 * 60 : WORK_START);
 // 終わりの時間。フレックスは、始めてから9時間後（16〜19時）
-const endAt = () => isFlex() && S.work ? clamp(Math.ceil((S.work.inT + 540) / 10) * 10, 16 * 60, 19 * 60) : 18 * 60;
-const startText = c => STYLE[c.style].flex ? '10:00までに' : clockText(c.start || WORK_START);
+const endAt = () => S.biz && S.work ? Math.max(18 * 60, Math.min(20 * 60, S.work.inT + 60)) : isFlex() && S.work ? clamp(Math.ceil((S.work.inT + 540) / 10) * 10, 16 * 60, 19 * 60) : 18 * 60;
+const startText = c => c.id === -1 ? '社長は自由' : STYLE[c.style].flex ? '10:00までに' : clockText(c.start || WORK_START);
 // 年収（万円）。会社の数字は「社員みんなの平均年収」。1年目はそれより低く、3つ目の等級で平均に並び、その上でこえる
 const RANK_OVER = [0, 0, 1, 1.25, 1.55];
 const rankPay = (c, g) => { const first = 285 + (c.pay - 420) * 0.4; return g === 0 ? first : g === 1 ? (first + c.pay) / 2 : c.pay * RANK_OVER[g]; };

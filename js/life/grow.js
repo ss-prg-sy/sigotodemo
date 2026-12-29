@@ -10,21 +10,21 @@ const UP_COST = { shop: 80, sento: 120, shrine: 120, hall: 250, tower: 400 };   
 const isHomeB = b => b.kind === 'house' || b.kind === 'apart';
 const growHomes = () => BUILDINGS.filter(b => isHomeB(b) && built(b)), growSpots = () => BUILDINGS.filter(b => !isHomeB(b) && built(b) && !['mansion', 'home4'].includes(b.id));
 const upOf = b => S.up[b.id] || 0, upName = (b, n) => UP_NAME[b.kind][n == null ? upOf(b) : n];
-const upCost = b => UP_COST[b.kind] * 1e4 * Math.pow(2, upOf(b)), upLeft = b => Math.max(0, upCost(b) - (S.fund[b.id] || 0)), upDays = b => 3 + upOf(b) * 2;
+const upCost = b => mallWait(b) ? MALL_COST : (b.id === 'mall' ? 3000 : UP_COST[b.kind]) * 1e4 * Math.pow(2, upOf(b)), upLeft = b => Math.max(0, upCost(b) - (S.fund[b.id] || 0)), upDays = b => mallWait(b) ? MALL_DAYS : 3 + upOf(b) * 2;
 const people4 = () => 1800 + Math.round(S.town * 7.3) + Object.values(S.up).reduce((a, n) => a + n, 0) * 35;
 const GAVE = [[1e8, '町の伝説'], [3e7, '町の恩人'], [1e7, '名誉町民'], [3e6, '町のパトロン'], [5e5, '町の応援団']], gaveTitle = () => (GAVE.find(g => S.gave >= g[0]) || [0, ''])[1];
 
 // いまの大きさを、建物の高さにうつす。絵を作りなおす前に呼ぶ
-function shapeTown() { BUILDINGS.forEach(b => { if (!b.tall0) b.tall0 = b.tall; b.up = S && S.up && S.up[b.id] || 0; b.work = !!(S && S.build && S.build[b.id]); b.tall = b.tall0 + UP_TALL[b.kind][b.up] * (b.id === 'tower' ? 1.6 : 1); }); }
+function shapeTown() { shapeMall(); BUILDINGS.forEach(b => { if (!b.tall0) b.tall0 = b.tall; b.up = S && S.up && S.up[b.id] || 0; b.work = !!(S && S.build && (S.build[b.id] || !S.mall && S.build.mall && MALL_SHOPS.includes(b.id))); b.tall = b.tall0 + UP_TALL[b.kind][b.up] * (b.id === 'tower' ? 1.6 : 1); }); }
 // 町のレベルが上がったぶん、建物を育てる。起きたことを文にして返す
 function settleTown() {
   const out = [], next = (list, point) => { const l = list.filter(b => upOf(b) < UP_MAX && !S.build[b.id]).map(b => ({ b, p: point(b) + rnd(S.grown, b.x + b.y * 3) * 0.5 })).sort((a, b) => b.p - a.p)[0]; if (l) { S.up[l.b.id] = upOf(l.b) + 1; out.push((isMine(l.b) ? 'わが家の建物' : l.b.kind === 'house' && l.b.id !== 'home3' ? '住人の家の1つ' : '「' + placeName(l.b) + '」') + 'が、' + upName(l.b) + 'になった'); } };
-  while (S.grown < townLv()) { S.grown++; BUILDINGS.filter(b => b.lv === S.grown).forEach(b => out.push('空き地に「' + b.name + '」ができた')); next(growSpots(), b => Math.sqrt((S.fav[b.id] || 0) + 1) / (1 + upOf(b) * 1.5)); next(growHomes(), b => -upOf(b)); }
+  while (S.grown < townLv()) { S.grown++; BUILDINGS.filter(b => b.lv === S.grown).forEach(b => out.push('空き地に「' + b.name + '」ができた')); next(growSpots().filter(b => b.id !== 'mall'), b => Math.sqrt((S.fav[b.id] || 0) + 1) / (1 + upOf(b) * 1.5)); next(growHomes(), b => -upOf(b)); }
   return out;
 }
 
 // ---- 大きくなると、いいこと ----
-const upMood = b => SHOPS[b.id] ? upOf(b) * 2 : 0;
+const upMood = b => SHOPS[b.id] ? shopLv(b) * 2 : 0;
 const upDaily = () => Math.min(10, growSpots().filter(b => !SHOPS[b.id]).reduce((a, b) => a + upOf(b), 0));       // お店ではない建物は、毎朝の気分に
 const upGood = b => { const n = upOf(b) + 1, it = SHOPS[b.id] && SHOPS[b.id].items.find(x => x.up === n); return SHOPS[b.id] ? '使うたびに 気分+' + n * 2 + (it ? '\n新メニュー「' + it.label + '」' : '') : '毎朝の気分 +1（いま+' + upDaily() + '）'; };
 // 2段階めまで育ったお店に出る、とくべつなメニュー
@@ -45,7 +45,7 @@ more('gym', '専属トレーナーと運動', 12000, '気分+34 体力-10', 75, 
 more('sushi', '特選ちらし', 6500, '体力+26 気分+22', 40, 22, 22, 26, '特選ちらしを食べた');
 more('museum', '夜の特別展', 8000, '気分+36', 90, 24, 36, 0, '美術館の夜の特別展を見た');
 more('station', '特別列車で温泉町へ', 60000, '体力+40 気分+70 / 6時間', 360, 60, 70, 40, '特別列車で温泉町へ行ってきた', { off: () => !isHoliday() || S.t > 15 * 60, offNote: '休みの日の15時まで' });
-const menuOf = b => SHOPS[b.id].items.filter(it => !it.up || upOf(b) >= it.up);
+const menuOf = b => SHOPS[b.id].items.filter(it => !it.up || shopLv(b) >= it.up);
 
 // ---- 役場：建物を育てる ----
 const canGive = () => !hunting() && (townLv() >= TOWN_LEVELS.length || S.gave > 0 || S.money >= 5e5);
@@ -54,10 +54,12 @@ function growList() {
   const body = el('div'), all = growSpots(), opts = [], add = (head, l) => { if (l.length) opts.push({ head }, ...l.map(b => ({ label: placeName(b), note: growNote(b), on: () => growCard(b) }))); };
   body.append(statBox([['町のレベル', String(townLv()), 'つぎまで あと' + townNext()], ['人口', people4().toLocaleString('ja-JP') + '人', ''], ['自分のお金', bigYen(S.money), ''], ['町に出したお金', bigYen(S.gave), gaveTitle() || '50万円で「町の応援団」']]));
   const wait = all.filter(b => S.build[b.id]), some = all.filter(b => !wait.includes(b) && S.fund[b.id] > 0 && upOf(b) < UP_MAX), top = all.filter(b => upOf(b) >= UP_MAX), rest = all.filter(b => ![wait, some, top].some(l => l.includes(b))).sort((a, b) => upLeft(a) - upLeft(b));
+  if (!S.mall) opts.push({ head: '町の大きな計画' }, mallOption());
   add('工事中', wait); add('お金を集めている', some); add('お店や、使える場所', rest.filter(b => SHOPS[b.id])); add('町の建物', rest.filter(b => !SHOPS[b.id])); add('いちばん大きくなった', top);
   sheet('建物を大きくする', 'お金を出すと、えらんだ建物が大きくなります。何回かに分けて出してもだいじょうぶ。', opts.concat({ label: '役場にもどる', on: enterHall }), body); setFree('役場', enterHall);
 }
 function growCard(b) {
+  if (mallWait(b)) return mallCard();
   const n = upOf(b), body = el('div'), opts = [], got = S.fund[b.id] || 0, left = n < UP_MAX ? upLeft(b) : 0;
   if (n >= UP_MAX) body.append(listBox([['いまの大きさ', upName(b)], ['段階', UP_MAX + 1 + ' / ' + (UP_MAX + 1)]]));
   else {
@@ -73,18 +75,18 @@ function growCard(b) {
 const giveSure = (b, v) => sure(placeName(b) + 'に、お金を出す？', '自分のお金 ' + bigYen(S.money) + ' から、' + bigYen(v) + ' を出します。\n出したお金は、もどりません。', '出す', () => giveTo(b, v));
 function giveFree(b) {
   const left = upLeft(b), most = Math.max(1, Math.min(Math.floor(S.money / 1e4), Math.ceil(left / 1e4))); let v = 0;
-  sheet('いくら出す？', '「' + placeName(b) + '」を大きくするのに、あと ' + bigYen(left) + '。', [{ label: 'この金額を出す', main: 1, on: () => giveSure(b, Math.min(v, left)) }, { label: 'もどる', on: () => growCard(b) }], cashDial(1, most, Math.min(most, 10), x => { v = x; })); setFree('建物', () => growCard(b));
+  sheet('いくら出す？', '「' + placeName(b) + (mallWait(b) ? '」を建てるのに、あと ' : '」を大きくするのに、あと ') + bigYen(left) + '。', [{ label: 'この金額を出す', main: 1, on: () => giveSure(b, Math.min(v, left)) }, { label: 'もどる', on: () => growCard(b) }], cashDial(1, most, Math.min(most, 10), x => { v = x; })); setFree('建物', () => growCard(b));
 }
 function giveTo(b, v) {
   pay(v); S.gave += v; S.fund[b.id] = (S.fund[b.id] || 0) + v; const full = upLeft(b) <= 0; S.log.push(placeName(b) + 'に' + bigYen(v) + '出した');
   if (full) { S.fund[b.id] = 0; S.build[b.id] = S.day + upDays(b); } updateHud(); if (!full) { toast(bigYen(v) + '出した。ありがとう！'); return growCard(b); }
   if (scene === 'town') refreshTown(); addMood(10);
-  sheet('工事がはじまりました！', '「' + placeName(b) + '」は、' + upDays(b) + '日後に' + upName(b, upOf(b) + 1) + 'になります。', [{ label: 'ほかの建物も見る', on: growList }, { label: 'たのしみ！', main: 1, on: closeSheet }], listBox([['町に出したお金', bigYen(S.gave)]].concat(gaveTitle() ? [['町での呼ばれ方', gaveTitle()]] : []))); passBy();
+  sheet('工事がはじまりました！', '「' + placeName(b) + '」は、' + upDays(b) + '日後に' + (mallWait(b) ? '開店します。' : upName(b, upOf(b) + 1) + 'になります。'), [{ label: 'ほかの建物も見る', on: growList }, { label: 'たのしみ！', main: 1, on: closeSheet }], listBox([['町に出したお金', bigYen(S.gave)]].concat(gaveTitle() ? [['町での呼ばれ方', gaveTitle()]] : []))); passBy();
 }
 // 朝：工事が終わった建物を大きくする
 function growMorning() {
   addMood(upDaily()); const done = BUILDINGS.filter(b => S.build[b.id] && S.day >= S.build[b.id]); if (!done.length) return null;
-  const list = done.map(b => { const pts = Math.min(240, UP_COST[b.kind] / 2 * (1 + upOf(b) * 0.5)); delete S.build[b.id]; S.up[b.id] = upOf(b) + 1; S.town += pts; return '「' + placeName(b) + '」が、' + upName(b) + 'になった'; }).concat(settleTown());
+  const list = done.map(b => { const pts = Math.min(240, UP_COST[b.kind] / 2 * (1 + upOf(b) * 0.5)); delete S.build[b.id]; S.town += pts; if (mallWait(b)) { S.mall = 1; shapeMall(); return '4つのお店が合体して、「' + b.name + '」が開店した。南の跡地は広場になった'; } S.up[b.id] = upOf(b) + 1; return '「' + placeName(b) + '」が、' + upName(b) + 'になった'; }).concat(settleTown());
   if (scene === 'town') refreshTown(); S.log.push(...list);
   return { list, show: () => showTownUp(list, null, '工事が終わりました！') };
 }

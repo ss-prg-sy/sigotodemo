@@ -12,7 +12,7 @@ function rebuildSolid() {
   if (scene === 'office') { OFFICE.filter(b => b.id !== 'board').forEach(b => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true; }); return; }
   if (scene === 'town') {
   solid = Array.from({ length: MAP_H }, (_, y) => Array(MAP_W).fill(false).map((_, x) => isWater(x, y) || y >= MAP_H - 1));
-  TREES.concat(POND, memoTrees()).forEach(([x, y]) => { solid[y][x] = true; });
+  townTrees().concat(POND, memoTrees(), S && S.mall ? PLAZA_POND : []).forEach(([x, y]) => { solid[y][x] = true; });
   }
   places().filter(built).forEach(b => {
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true;
@@ -66,7 +66,7 @@ function stepWalker(w, dt) {
 // ---- 住人 ----
 let npcs = [];
 function placeDoor(id) {
-  const b = byId(id);
+  const b = byId(S.mall && MALL_SHOPS.includes(id) ? 'mall' : id);
   return b && built(b) ? doorOf(b) : null;
 }
 function parkSpot() {

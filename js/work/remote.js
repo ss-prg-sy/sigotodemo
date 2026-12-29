@@ -4,9 +4,9 @@ const weekNo = () => Math.floor((S.day - 1) / 7);
 const remoteUsed = () => S.rem && S.rem.w === weekNo() ? S.rem.n : 0;
 const remoteDays = () => STYLE[myCo().style].days || 0;            // 週に何日まで在宅できるか
 const isRemote = () => !!(S.work && S.work.remote);
-const canRemote = () => !hunting() && !isHoliday() && !S.work && !S.worked && !S.duty && remoteUsed() < remoteDays() && S.t < 15 * 60;
+const canRemote = () => !hunting() && !isHoliday() && !S.work && !S.worked && (S.biz ? S.t < 17 * 60 : !S.duty && remoteUsed() < remoteDays() && S.t < 15 * 60);
 // 朝に決まる、出社しないといけない日
-const newDuty = () => !hunting() && !isHoliday() && remoteDays() && Math.random() < 0.14 ? roleJobs().server ? 'server' : 'team' : null;
+const newDuty = () => !S.biz && !hunting() && !isHoliday() && remoteDays() && Math.random() < 0.14 ? roleJobs().server ? 'server' : 'team' : null;
 const DUTY = { team: '今日はチームで集まる出社日', server: '今日はサーバー点検の当番', first: '入社日は、会社であいさつ' };
 
 function startRemote(at) {
@@ -23,7 +23,7 @@ function remoteDesk(at) {
 function remoteOption(at) {
   if (isRemote() && !S.worked) return [{ label: lunchTime() ? '席につく' : '仕事のつづきをする', note: at === 'home' ? '自分の机で' : 'いつもの席で', main: 1, on: () => remoteDesk(at) }];
   if (!canRemote()) return [];
-  return [{ label: at === 'home' ? '在宅で仕事をはじめる' : 'ここで仕事をはじめる', note: 'リモート 今週' + (remoteUsed() + 1) + '/' + remoteDays() + '日', main: 1, on: () => sure('リモートで仕事をはじめる？', '今日は出社せず、' + (at === 'home' ? '家' : '喫茶こもれび') + 'で働きます。\nはじめると、今日は会社へ行く日に変えられません。', 'はじめる', () => startRemote(at)) }];
+  return [{ label: at === 'home' ? '在宅で仕事をはじめる' : 'ここで仕事をはじめる', note: S.biz ? '社長は毎日でもOK' : 'リモート 今週' + (remoteUsed() + 1) + '/' + remoteDays() + '日', main: !S.biz, on: () => sure('リモートで仕事をはじめる？', '今日は出社せず、' + (at === 'home' ? '家' : '喫茶こもれび') + 'で働きます。\nはじめると、今日は会社へ行く日に変えられません。', 'はじめる', () => startRemote(at)) }];
 }
 function remoteBody() {
   if (!isRemote() || S.work.place !== 'home') return null;

@@ -157,11 +157,13 @@ function addLamps(m, list) {
 function makeTownMesh(uv) {
   const m = new Mesh(), f = new Mesh();   // m = 影を落とすもの / f = 地面にはりつくもの（川・線路）
   BUILDINGS.forEach(b => {
-    if (built(b)) { addBuilding(m, b, uv); return addGrown(m, b); }
+    if (built(b)) { addBuilding(m, b, uv); if (b.id === 'mall') mallMesh(m, b); return addGrown(m, b); }
+    if (b.lv >= 1e9) return;
     const x = b.x + b.w / 2, z = b.y + b.h - 0.6; [-0.5, 0.5].forEach(o => m.box(x + o - 0.05, 0, z - 0.05, x + o + 0.05, 0.75, z + 0.05, [0.52, 0.35, 0.23]));
     m.box(x - 0.7, 0.35, z + 0.03, x + 0.7, 0.8, z + 0.1, [1, 0.97, 0.9]); [0.48, 0.6].forEach(y => m.box(x - 0.5, y, z + 0.1, x + 0.5, y + 0.05, z + 0.11, [0.6, 0.5, 0.4]));
   });
-  TREES.forEach(([x, y], i) => addTree(m, x + 0.5, y + 0.5, i));
+  if (S.mall) plazaMesh(m);
+  townTrees().forEach(([x, y], i) => addTree(m, x + 0.5, y + 0.5, i));
   memoTrees().forEach(([x, y], i) => { addTree(m, x + 0.5, y + 0.5, i + 3, true, true); m.box(x + 0.66, 0, y + 0.8, x + 0.72, 0.3, y + 0.85, [0.52, 0.35, 0.23]); m.box(x + 0.5, 0.24, y + 0.85, x + 0.88, 0.44, y + 0.89, [1, 0.97, 0.9]); });   // 歴代の主人公の記念の桜
   addLamps(m, LAMPS);
   // 川：地面より低い水面と土手

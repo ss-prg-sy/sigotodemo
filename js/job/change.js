@@ -23,7 +23,7 @@ const chLast = c => chOf(c).st === 'iv2';
 const chOnline = c => !chLast(c) || c.style === 'remote';
 const chIv = c => !!chOf(c) && /^iv/.test(chOf(c).st);
 const chName = c => IV_NAMES[ivNo(chOf(c))];
-const chTime = () => !isHoliday() && S.worked && S.t >= 9 * 60 && S.t < 20.5 * 60;       // 仕事のあとか、有休の日
+const chTime = () => !isHoliday() && (S.worked || bossFree()) && S.t >= 9 * 60 && S.t < 20.5 * 60;       // 仕事のあとか、有休の日
 const guestNow = () => hunting() || S.visit != null || S.leaving != null;                   // よその会社に来ている
 const chSpot = () => !hunting() && chTime() ? chOpen().find(c => chIv(c) && !chOnline(c)) : null;
 
@@ -155,11 +155,10 @@ function chGoal() {
 }
 // 有休：休んだ日も、きほん給は出る。社長には有休がないので、日数の決まりがないかわりに、その日の給料も出ない
 function restOptions() {
-  const own = !!S.biz, n = own ? 0 : dayPay(rankIdx()), note = own ? '社長は、日数の決まりなし' : 'のこり' + S.leave + '日', name = own ? '会社を休んで' : '有休をとって', off = !own && S.leave < 1;
-  const tell = own ? '今日の社長の給料は出ません。' + (S.biz.n ? '会社は、社員のみんなが動かします。' : '会社の仕事も、今日はお休みです。') : '今日のきほん給 ' + yen(n) + ' は、そのままもらえます。\n有休ののこり ' + S.leave + '日 → ' + (S.leave - 1) + '日';
-  const use = log => { if (!own) { S.leave--; earn(n); } S.log.push(log); };
-  return [{ label: name + '寝る', note, off, on: () => sure(name + '寝る？', '今日は仕事を休んで、このまま明日の朝になります。\n' + tell, '休んで寝る', () => { use((own ? '会社を休んで' : '有休をとって') + '、ゆっくり休んだ'); addMood(12); addSta(15); sleep(false); }) },
-    { label: name + '出かける', note: own ? '遊びや気分てんかんに' : '面接や遊びに', off, on: () => sure(name + '出かける？', '今日は仕事を休みます。\n' + tell, own ? '休む' : '有休をとる', () => { use(own ? '会社を休んだ' : '有休をとった'); S.off = 1; S.worked = true; addMood(8); updateHud(); closeSheet(); toast(own ? '今日はお休み。すきにすごそう' : '有休をとった。のこり' + S.leave + '日'); }) }];
+  const n = dayPay(rankIdx()), note = 'のこり' + S.leave + '日', off = S.leave < 1, tell = '今日のきほん給 ' + yen(n) + ' は、そのままもらえます。\n有休ののこり ' + S.leave + '日 → ' + (S.leave - 1) + '日';
+  const use = log => { S.leave--; earn(n); S.log.push(log); };
+  return [{ label: '有休をとって寝る', note, off, on: () => sure('有休をとって寝る？', '今日は仕事を休んで、このまま明日の朝になります。\n' + tell, '休んで寝る', () => { use('有休をとって、ゆっくり休んだ'); addMood(12); addSta(15); sleep(false); }) },
+    { label: '有休をとって出かける', note: '面接や遊びに', off, on: () => sure('有休をとって出かける？', '今日は仕事を休みます。\n' + tell, '有休をとる', () => { use('有休をとった'); S.off = 1; S.worked = true; addMood(8); updateHud(); closeSheet(); toast('有休をとった。のこり' + S.leave + '日'); }) }];
 }
 
 // ---- 内定と年収交渉 ----

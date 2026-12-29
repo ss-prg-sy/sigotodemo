@@ -58,12 +58,14 @@ function paintOffice(c) {
   p.rooms.forEach(([a, b, k]) => { const x0 = a ? a - 0.5 : 0, x1 = Math.min(p.w, b + (b === p.w - 1 ? 1 : 0.5)); c.save(); c.beginPath(); c.rect(x0, 0, x1 - x0, 4.5); c.clip(); area(Math.floor(x0), 0, Math.ceil(x1 - x0) + 1, 5, ...ZONE[k]); c.restore(); });
   c.fillStyle = 'rgba(255,255,255,.62)'; if (p.tier) { c.fillRect(0, 13, 9, 1); c.fillRect(8, 5, 1, 9); c.fillRect(0, 5, p.w, 1); } if (p.tier > 2) { c.fillRect(8, 15, p.w - 8, 1); c.fillRect(23, 5, 1, p.h - 5); }      // 通路
   c.fillStyle = 'rgba(40,50,70,.13)'; p.isl.forEach(([x, y]) => c.fillRect(x - 0.1, y - 0.9, 3.2, 3.8));
+  if (p.ceo) paintCeo(c);
   if (p.sofa) { rr(c, 19.3, 1.6, 2.6, 1.9, 0.3, '#c9826a'); rr(c, 19.45, 1.75, 2.3, 1.6, 0.25, '#d8957c'); }
   if (p.lounge) { const [x, y, w, h] = p.lounge; rr(c, x - 0.7, y - 0.7, w + 1.4, h + 1.4, 0.7, '#7fae7a'); rr(c, x - 0.5, y - 0.5, w + 1, h + 1, 0.6, '#93c08c'); }
 }
 // 壁に貼る絵：窓の外の景色、ホワイトボード、パソコンの画面など
 function officeCells() {
   return [
+    { key: 'ceo', w: 1.6, h: 0.3, paint(c) { c.fillStyle = '#4a2c1a'; c.fillRect(0, 0, 1.6, 0.3); label(c, '社長室', 0.8, 0.15, 1.3, 0.21, '#f3d489'); } },
     { key: 'sky', w: 24, h: 2.3, paint(c, l, w, h) {
       c.fillStyle = '#eff2f5'; c.fillRect(0, 0, w, h);
       const scene2 = (k, sky, blds, night) => { for (let x = 0.4; x < w - 0.5; x += 2.35) {
@@ -100,7 +102,7 @@ function makeOfficeMesh(uv) {
     desk(x, y, 3, 2); m.box(x, 0.46, y + 0.97, x + 3, 0.72, y + 1.03, [0.72, 0.78, 0.83]);
     for (let i = 0; i < 3; i++) {
       const mine = q === p.mine && i === 1; pc(x + i + 0.5, y + 0.72, 'down', 'code'); pc(x + i + 0.5, y + 1.26, 'up', (i + q) % 3 ? 'code' : 'sheet');
-      chair(x + i + 0.5, y - 0.38, 'down', look.seat); chair(x + i + 0.5, y + 2.62, 'up', mine && !hunting() ? [0.79, 0.36, 0.22] : look.seat);
+      chair(x + i + 0.5, y - 0.38, 'down', look.seat); chair(x + i + 0.5, y + 2.62, 'up', mine && !p.ceo && !hunting() ? [0.79, 0.36, 0.22] : look.seat);
       if (rnd(q, i) > 0.4) m.box(x + i + 0.08, 0.46, y + 1.5, x + i + 0.2, 0.46 + rnd(i, q) * 0.16 + 0.03, y + 1.8, [0.96, 0.96, 0.93]); if (rnd(i, q + 5) > 0.5) m.tube(x + i + 0.86, 0.46, y + 1.66, 0.57, 0.045, 0.045, [0.85, 0.45, 0.35], 7);
     }
   });
@@ -124,6 +126,7 @@ function makeOfficeMesh(uv) {
   if (p.boss) { const [x, z] = p.boss; desk(x, z, 2, 1); pc(x + 0.5, z + 0.4, 'down', 'code'); chair(x + 0.5, z - 0.38, 'down', [0.25, 0.22, 0.24]); m.box(x + 1.3, 0.46, z + 0.3, x + 1.8, 0.6, z + 0.7, [0.96, 0.96, 0.93]); }
   { const [x, z] = p.copy, d = p.tier ? 1.8 : 0.9; m.box(x + 0.1, 0, z + 0.1, x + 0.95, 0.75, z + d, [0.9, 0.91, 0.92]); m.box(x + 0.05, 0.75, z + 0.2, x + 0.95, 0.95, z + d - 0.2, [0.35, 0.38, 0.45]); }
   officeDeco(m, pic, officeCo().type, ...p.deco);
+  if (p.ceo) ceoMesh(m, f, pic, chair, pc);
   // 観葉植物
   p.plants.forEach(([x, y]) => { m.tube(x + 0.5, 0, y + 0.5, 0.32, 0.17, 0.22, [0.92, 0.9, 0.86], 9); [[0, 0.75, 0], [0.16, 0.6, 0.1], [-0.17, 0.62, 0.05], [0.03, 0.58, -0.17]].forEach(([a, h, b]) => m.ball(x + 0.5 + a, h, y + 0.5 + b, 0.17, 0.28, 0.17, [0.38, 0.7, 0.2], 7, 5)); });
   return { m, f };
@@ -155,7 +158,7 @@ function staffGoal(n) {
   return { x: n.seat[0], y: n.seat[1] };
 }
 function syncStaff() {
-  const boss = staffNow()[7].p, all = hereNow().filter(s => S.visit == null || s.k !== 7).concat(extraNow(), [{ p: S.visit != null ? Object.assign({}, boss, { job: '人事・面接官' }) : GUEST, seat: [1, 1, 'right'], k: 99, guest: 1 }]);
+  const boss = staffNow()[7].p, all = hereNow().filter(s => S.visit == null || s.k !== 7).concat(extraNow(), [{ p: S.visit != null ? Object.assign({}, boss, { job: '人事・面接官' }) : GUEST, seat: floor.ceo ? [floor.ceo + 4, 6, 'right'] : [1, 1, 'right'], k: 99, guest: 1 }], floor.ceo && S.biz.n >= 5 ? [{ p: SECRETARY, seat: [floor.ceo + 2, 2, 'down'], k: 98 }] : []);
   npcs = all.map(s => Object.assign(makeWalker(floor.at[0].door.x, floor.at[0].door.y, 1.8 + Math.random() * 0.5), s, { inT: s.guest ? 0 : 480 + s.k * 4 % 50, outT: s.guest ? (S.visit != null ? 1320 : 1080) : 1085 + s.k * 47 % 190, roam: false, wait: 10 + Math.random() * 50, plan: '' }));
   npcs.forEach(n => { n.plan = staffPlan(n); const g2 = staffGoal(n); n.x = g2.x; n.y = g2.y; staffArrive(n); });
 }

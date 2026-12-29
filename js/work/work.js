@@ -135,10 +135,10 @@ const slotEnd = i => i === 2 ? endAt() : SLOTS[i].end;
 function checkIn(remote) {
   if (S.work || S.worked || hunting()) return;
   const late = !S.biz && S.t > startAt() && !(S.delay && S.t < startAt() + 60);
-  S.work = { slot: S.t >= 12 * 60 ? 1 : 0, stars: [], late, task: null, opts: null, last: '', before: rankIdx(), inT: S.t, remote: remote === true };
+  S.work = { slot: S.biz && S.t >= 15.5 * 60 ? 2 : S.t >= 12 * 60 ? 1 : 0, stars: [], late, task: null, opts: null, last: '', before: rankIdx(), inT: S.t, remote: remote === true };
   if (role().proj && !S.proj) S.proj = newProj();
   if (late) { addMood(-8); S.log.push('遅刻してしまった'); }
-  updateHud(); toast(late ? '「遅刻だよ。次は気をつけてね」と部長' : S.delay && S.t > startAt() ? '遅延証明書を出した。おとがめなし' : clockText(S.t) + (isRemote() ? ' リモートで仕事開始' : ' 出社。おはようございます') + (isFlex() ? '（' + clockText(endAt()) + 'まで）' : ''));
+  updateHud(); toast(S.biz ? (isRemote() ? '家から、会社のみんなとつながった' : '「おはようございます、社長」') : late ? '「遅刻だよ。次は気をつけてね」と部長' : S.delay && S.t > startAt() ? '遅延証明書を出した。おとがめなし' : clockText(S.t) + (isRemote() ? ' リモートで仕事開始' : ' 出社。おはようございます') + (isFlex() ? '（' + clockText(endAt()) + 'まで）' : ''));
 }
 const working = () => S.work && !S.worked;
 const lunchTime = () => working() && S.work.slot === 1 && !S.work.task && S.t < 13 * 60;
@@ -156,13 +156,13 @@ function atSpot(id) {
   chooseJob();
 }
 function chooseJob() {
-  const w = S.work, far = isRemote(); if (!far) { me.sit = true; me.dir = 'up'; }
+  const w = S.work, far = isRemote(); if (!far) { me.sit = true; me.dir = byId('desk').face; }
   if (!w.opts) w.opts = Object.keys(roleJobs()).filter(k => k !== w.last && !(far && k === 'server')).map(k => [Math.pow(Math.random(), 1 / roleJobs()[k]), k]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);   // 会社の立ち位置で、回ってくる仕事がかたよる
   if (S.duty === 'server' && !w.checked && !w.opts.includes('server') && w.last !== 'server') w.opts[0] = 'server';
   if (w.opts.includes('server')) w.checked = true;
-  sheet(SLOTS[w.slot].name, (role().proj && S.proj ? '「' + S.proj.n + '」' + projText() + '\n' : '') + (onFire() ? 'メールが鳴りやまない。どれから片づける？' : 'メールを確認。どの仕事からやる？') + (tired() ? '\n（つかれていて、集中が続かない…）' : ''), w.opts.map(k => ({ label: jobName(k), note: far ? { bug: 'この席で', order: '画面を共有して', check: 'この席で', estimate: 'この席で' }[k] || 'オンラインで' : JOBS[k].note, on: () => {
+  sheet(SLOTS[w.slot].name, (role().proj && S.proj ? '「' + S.proj.n + '」' + projText() + '\n' : '') + (S.biz ? '社長、今日の予定です。どれにしますか？' : onFire() ? 'メールが鳴りやまない。どれから片づける？' : 'メールを確認。どの仕事からやる？') + (tired() ? '\n（つかれていて、集中が続かない…）' : ''), w.opts.map(k => ({ label: jobName(k), note: far ? { bug: 'この席で', order: '画面を共有して', check: 'この席で', estimate: 'この席で' }[k] || 'オンラインで' : S.biz ? byId(JOBS[k].at).name + 'で' : JOBS[k].note, on: () => {
     w.task = k; if (far || JOBS[k].at === 'desk') runJob(k); else { closeSheet(); toast(byId(JOBS[k].at).name + 'へ行こう'); }
-  } })).concat({ label: 'おまかせで終わらせる', note: 'この仕事だけ、できばえは「ほどほど」', on: () => autoWork(false) }, { label: 'あとで決める', on: closeSheet }), remoteBody() || deskStage(null, 0));
+  } })).concat({ label: 'おまかせで終わらせる', note: 'この仕事だけ、できばえは「ほどほど」', on: () => autoWork(false) }, ...(S.biz ? [{ label: '今日はここまでにする', note: 'あとは社員にまかせる', on: endWork }] : []), { label: 'あとで決める', on: closeSheet }), remoteBody() || deskStage(null, 0));
 }
 function jobDone(n, text) {
   const w = S.work; w.stars.push(n); S.sk[w.task] = sk(w.task) + n; addSta(-Math.round((onFire() ? 1.3 : 1) * (isRemote() ? 11 * (w.place === 'home' ? (hasBig('desk') ? 0.8 : 1) * (S.home === 'house' ? 0.9 : 1) : 1) : 14) * (0.7 + myCo().busy * 0.1))); addMood(n === 3 ? -3 : -7);
@@ -174,15 +174,15 @@ function winBody(n) { const d = el('div'); d.append(doneStage(n), starsBox(n)); 
 function endWork() {
   const ot = role().ot;
   const { stars, late, before } = S.work, sum = stars.reduce((a, b) => a + b, 0), base = dayPay(before), extra = overtimePay(base), bonus = skillPay(base, sum), cut = late ? 1500 : 0, left = S.work.slot < SLOTS.length, far = isRemote();
-  earn(base + bonus - cut); S.worked = true; S.t = Math.max(S.t, endAt()); const solo = soloCount(), pj = projDay(sum); S.log.push('仕事で星を' + sum + 'こ集めた'); updateHud();
+  earn(base + bonus - cut); S.worked = true; if (!S.biz) S.t = Math.max(S.t, endAt()); const solo = soloCount(), pj = projDay(sum); S.log.push('仕事で星を' + sum + 'こ集めた'); updateHud();
   const rows = [['きほん給', yen(base)], ['できばえ手当', '+' + yen(bonus)]]; rows.push(...pj.rows); if (cut) rows.push(['遅刻', '-' + yen(cut)]);
-  sheet(clockText(S.t) + ' 定時です', (left ? '仕事が残ってしまった…。明日がんばろう。' : far ? 'パソコンを閉じれば、もう自分の時間。' : '今日もおつかれさま。このまま帰る？') + pj.text + solo, [
-    { label: far ? '仕事を終える' : '定時で退社する', note: far ? '通勤なしで、すぐ町へ' : '寄り道の時間たっぷり', main: 1, on: () => leaveWork(before) },
-    { label: '残業する', note: (extra ? '+' + yen(extra) : myCo().wage === 'annual' ? '残業代なし・経験アップ' : 'みなし残業のうち（' + (otCount() + 1) + '/' + FIXED_OT + '回）') + ' / 体力-22\n21:00に退社', off: S.sta < 22 || scene !== 'office' && !far, on: () => playRelease((n, text) => {
+  sheet(S.biz ? 'おつかれさまです、社長' : clockText(S.t) + ' 定時です', (S.biz ? left ? 'あとは、社員のみんながやってくれます。' : '今日の仕事は、これで終わりです。' : left ? '仕事が残ってしまった…。明日がんばろう。' : far ? 'パソコンを閉じれば、もう自分の時間。' : '今日もおつかれさま。このまま帰る？') + pj.text + solo, [
+    { label: far || S.biz ? '仕事を終える' : '定時で退社する', note: far ? '通勤なしで、すぐ町へ' : S.biz ? 'いつ帰っても大丈夫' : '寄り道の時間たっぷり', main: 1, on: () => leaveWork(before) },
+    ...(S.biz ? [] : [{ label: '残業する', note: (extra ? '+' + yen(extra) : myCo().wage === 'annual' ? '残業代なし・経験アップ' : 'みなし残業のうち（' + (otCount() + 1) + '/' + FIXED_OT + '回）') + ' / 体力-22\n21:00に退社', off: S.sta < 22 || scene !== 'office' && !far, on: () => playRelease((n, text) => {
       earn(extra); S.ot = { m: otMonth(), n: otCount() + 1 }; addSta(-22); addMood(-6); const e = addExp(n * 12);
       S.t = Math.max(S.t, 21 * 60); S.log.push('残業して「' + ot.name + '」をした'); syncPeople(true); updateHud();
       sheet(ot.end, text + '\n経験 +' + e + (extra ? '　残業代 +' + yen(extra) : ''), [{ label: far ? '仕事を終える' : '退社する', main: 1, on: () => leaveWork(before) }], winBody(n));
-    }, ot) },
+    }, ot) }]),
   ], listBox(rows));
 }
 function leaveWork(before) {

@@ -85,22 +85,23 @@ function showTownUp(list, then, title) {
   sheet(title || '町がにぎやかになった！', list.map(t => '・' + t).join('\n'), [{ label: '見にいってみよう', main: 1, on: then || closeSheet }], listBox([['町のレベル', String(townLv())], ['人口', people4().toLocaleString('ja-JP') + '人'], ['つぎのレベルまで', 'あと' + townNext()]]));
 }
 
-function enterPlace(b) {
+function enterPlace(b, inner) {
   if (b.face) { me.dir = b.face; me.sit = !!b.sit; }
   if (!canEnter(b)) return toast(b.id === 'school' ? '子どもたちの声が聞こえる' : livesText(b));
   const h = S.t / 60;
   if (b.open && (h < b.open[0] || h >= b.open[1])) return sheet(b.name, 'いまは閉まっています。\n営業時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
-  if (ACTS[b.id]) return ACTS[b.id](b);
+  if (ACTS[b.id] && !inner) return ACTS[b.id](b);
   const shop = SHOPS[b.id];
   const items = scene === 'town' ? menuOf(b) : shop.items, plus = scene === 'town' ? upMood(b) : 0;
-  sheet(b.name, shop.lead + (plus ? '\n' + upName(b) + 'になって、すごすと気分がさらに+' + plus + '。' : ''), (b.id === 'station' ? rideOptions() : b.id === 'cafe' ? remoteOption('cafe') : []).concat((hunting() ? items.concat(HUNT_MENU[b.id] || []) : items).map((it, i) => {
+  sheet(b.name, shop.lead + (plus ? '\n' + (inMall(b) ? 'モール' : upName(b)) + 'になって、すごすと気分がさらに+' + plus + '。' : ''), (b.id === 'station' ? rideOptions() : b.id === 'cafe' ? remoteOption('cafe') : []).concat((hunting() ? items.concat(HUNT_MENU[b.id] || []) : items).map((it, i) => {
     const key = b.id + i, used = it.once && S.visited[key], no = it.off && it.off();
     return { label: it.label, note: used ? '今日はもう満足' : no ? it.offNote : (it.price ? yen(it.price) : '無料') + '\n' + noteOf(it), off: used || no || S.money < it.price, on: () => {
       pay(it.price); S.visited[key] = 1; const said = it.do(); if (scene === 'town') { addMood(plus); S.fav[b.id] = (S.fav[b.id] || 0) + 1; } S.t += it.min || 5; if (it.min > 100) syncPeople(true);
       const up = it.town && scene === 'town' ? growTown(it.town) : null; updateHud();
-      if (up) showTownUp(up); else { toast(said || it.label + '：' + noteOf(it)); enterPlace(b); }
+      if (up) showTownUp(up); else { toast(said || it.label + '：' + noteOf(it)); enterPlace(b, inner); }
     } };
-  })).concat(scene === 'town' && canGive() && upOf(b) < UP_MAX ? { label: 'この建物を大きくする', note: growNote(b).split('\n').pop(), on: () => growCard(b) } : b.land ? { label: 'この建物を大きくする', note: S.field.lots[b.id].t < UP_MAX ? '' : 'いちばん大きい', on: () => lotCard(b) } : [], { label: b.spot ? 'もどる' : '店を出る', on: closeSheet }));
+  })).concat(scene === 'town' && canGive() && built(b) && !inner && upOf(b) < UP_MAX ? { label: 'この建物を大きくする', note: growNote(b).split('\n').pop(), on: () => growCard(b) } : b.land ? { label: 'この建物を大きくする', note: S.field.lots[b.id].t < UP_MAX ? '' : 'いちばん大きい', on: () => lotCard(b) } : [], scene === 'town' && canGive() && !S.mall && MALL_SHOPS.includes(b.id) ? mallOption() : [], { label: b.spot ? 'もどる' : '店を出る', on: closeSheet }));
+  if (scene === 'town' && (inner || inMall(b))) setFree('モール', () => enterMall(byId('mall')));
 }
 function enterFurniture(b) {
   sheet(b.name, '買ったものは、自分の部屋に置かれます。ずっと効果が続きます。', FURNITURE.map(f => ({
@@ -112,19 +113,19 @@ function enterFurniture(b) {
 function enterHome() {
   S.homeDay = S.day;       // 仕事のあとに一度帰ったら、つぎに出かけるときはふだん着
   const room = document.createElement('canvas'); drawRoom(room);
-  const far = isRemote() && !S.worked, must = far || !hunting() && !isHoliday() && !S.worked && S.t < 16 * 60, opts = remoteOption('home');
+  const far = isRemote() && !S.worked, must = far || !S.biz && !hunting() && !isHoliday() && !S.worked && S.t < 16 * 60, opts = remoteOption('home');
   if (hunting()) opts.push({ label: '自己分析をする', note: S.visited.self ? '今日はもうやった' : '自己理解アップ\n60分 / 体力-5', main: S.t < 18 * 60 && !S.visited.self, off: !!S.visited.self || S.sta < 5, on: selfStudy }, { label: 'パソコンで就活をする', note: esTodo().length ? 'やること：ES ' + esTodo().length + '社' : 'エントリー・説明会・面接', on: webHome });
   if (!far) opts.push({ label: '家ですごす', note: '休む・勉強・家事など\nのこり' + homeLeft() + 'つ', on: homeLife });
   if (must) {
     opts.push({ label: far ? '町へ出る' : canRemote() ? '会社へ出かける' : '出かける', main: opts.some(o => o.main) ? 0 : 1, on: closeSheet });
     if (!far) opts.push(...restOptions());
   } else {
-    opts.push({ label: S.food ? '自炊して寝る' : 'カップめんを食べて寝る', note: S.food ? '体力しっかり回復' : '自炊なら回復アップ', main: !hunting() || S.t >= 18 * 60 || S.visited.self, on: () => S.t < 20 * 60 ? sure('もう寝る？', 'まだ' + clockText(S.t) + 'です。寝ると、明日の朝になります。', '寝る', () => sleep(false)) : sleep(false) });
-    opts.push({ label: 'まだ出かける', on: closeSheet });
+    opts.push({ label: S.food ? '自炊して寝る' : 'カップめんを食べて寝る', note: S.food ? '体力しっかり回復' : '自炊なら回復アップ', main: !hunting() && !(bossFree() && S.t < 18 * 60) || S.t >= 18 * 60 || S.visited.self, on: () => S.t < 20 * 60 ? sure('もう寝る？', 'まだ' + clockText(S.t) + 'です。寝ると、明日の朝になります。', '寝る', () => sleep(false)) : sleep(false) });
+    opts.push({ label: bossFree() ? '出かける' : 'まだ出かける', main: bossFree() && !isHoliday() && S.t < 18 * 60, on: closeSheet });
   }
   if (!far && !hunting() && !must) opts.push({ label: 'パソコンで転職サイトを見る', note: S.ch.plan ? '入社まであと' + (S.ch.plan.day - S.day) + '日' : chOpen().some(c => chIv(c) && chOnline(c)) ? 'オンライン面接あり' : S.ch.scouts.length ? 'スカウト' + S.ch.scouts.length + '通' : '職務経歴書・応募', main: chTime() && chOpen().some(c => chIv(c) && chOnline(c)), on: chHome });
   if (!far) { if (S.car) opts.push({ label: '車に乗る', note: S.carAt === 'home' ? CARS[S.car.kind].short : '会社の近くに置いてきた', off: S.carAt !== 'home', on: carMenu }); if (!must) opts.push(...homeFun()); }
-  sheet(S.home === 'house' ? 'わが家（一軒家）' : 'わが家（' + homeNow().name + '）', far ? '在宅勤務中。' + clockText(endAt()) + 'まで。' : must && S.duty ? DUTY[S.duty] + '。会社へ行こう。' : must && canRemote() ? '今日は会社へ行く？ それとも家で働く？' : must ? '仕事の時間が近い。どうする？' : 'ただいま。やっぱり家は落ち着く。', opts, room);
+  sheet(S.home === 'house' ? 'わが家（一軒家）' : 'わが家（' + homeNow().name + '）', far ? '在宅勤務中。' + clockText(endAt()) + 'まで。' : must && S.duty ? DUTY[S.duty] + '。会社へ行こう。' : must && canRemote() ? '今日は会社へ行く？ それとも家で働く？' : must ? '仕事の時間が近い。どうする？' : bossFree() && !isHoliday() && !S.worked && S.t < 12 * 60 ? '社長の朝は、いそがなくて大丈夫。会社へ行っても、家ですごしてもいい。' : 'ただいま。やっぱり家は落ち着く。', opts, room);
 }
 
 function sleep(forced) {
@@ -152,7 +153,7 @@ function payPerks() {
 }
 // 朝になる：日づけを進めて、夜のあいだに届いた知らせを返す（1日ずつ進むときも、まとめてスキップするときも使う）
 function dawn() {
-  if (S.biz && !isHoliday() && S.biz.last !== S.day) bizDay(0);       // 社長が休んだ日も、会社は動く
+  if (S.biz && !isHoliday() && S.biz.last !== S.day) { bizDay(0); if (!S.worked) earn(dayPay(rankIdx())); }       // 社長が休んだ日も、会社は動く
   Object.assign(S, { day: S.day + 1, t: 7 * 60, worked: false, work: null, delay: false, visit: null, leaving: null, off: 0, drank: 0, visited: {}, talked: {}, log: [], earn: 0, spend: 0, rain: Math.random() < 0.22 });
   if (has('plant')) addMood(5);
   if (has('coffee')) addSta(8);
@@ -171,7 +172,7 @@ function nextDay() {
   if (show.length) { const first = show.shift(); waiting = show; return first(); }
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (mails && mails.length) return showMails(mails);
-  toast(isHoliday() ? 'お休みの日。ゆっくり起きた' : S.duty ? DUTY[S.duty] + '。会社へ行こう' : canRemote() ? '出社する？ 家で働く？ 家の中で選べるよ' : S.rain ? '雨の朝。傘を持って出かけよう' : 'おはよう！ いい天気');
+  toast(isHoliday() ? 'お休みの日。ゆっくり起きた' : S.biz ? 'おはようございます、社長。今日も自由にどうぞ' : S.duty ? DUTY[S.duty] + '。会社へ行こう' : canRemote() ? '出社する？ 家で働く？ 家の中で選べるよ' : S.rain ? '雨の朝。傘を持って出かけよう' : 'おはよう！ いい天気');
 }
 
 // 仲良し度の節目でおきること

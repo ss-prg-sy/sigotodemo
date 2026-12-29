@@ -24,7 +24,7 @@ function homeLife() {
   });
   if (canRehearse()) { const no = S.visited.h_talk ? '今日はもうした' : S.sta < 6 ? '体力が足りない' : S.t > 23 * 60 ? 'もうおそい' : ''; opts.unshift({ label: '面接の練習をする', note: no || '質問2つ 体力-6\n40分', off: !!no, on: rehearse }); }
   opts.sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0));
-  const work = !hunting() && !isHoliday() && !S.worked && S.t < 16 * 60;
+  const work = !S.biz && !hunting() && !isHoliday() && !S.worked && S.t < 16 * 60;
   sheet('家ですごす', work ? 'いま ' + clockText(S.t) + '。仕事は' + startText(myCo()).replace('までに', '') + 'からなので、のんびりしすぎに注意。' : 'いま ' + clockText(S.t) + '。何をしよう？', opts.concat({ label: '家の画面にもどる', main: 1, on: enterHome })); setFree('わが家', enterHome);
 }
 // 鏡の前で練習。本番と同じ問題が出るので、答え方の理由をおぼえられる

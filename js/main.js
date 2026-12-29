@@ -9,7 +9,7 @@ function morning() {
   putMe(doorOf(homeB())); syncPeople(true); updateHud(); updateFoot();
 }
 function startGame(st) {
-  S = st; syncBiz(); const grew = settleTown(); playing = true; dressHero(); homeSigns(); setScene('town'); morning(); save();
+  S = st; shapeMall(); syncBiz(); const grew = settleTown(); playing = true; dressHero(); homeSigns(); setScene('town'); morning(); save();
   $('title').hidden = true; $('hud').hidden = false; $('foot').hidden = false;
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (grew.length) return showTownUp(grew, null, '町が、さらに育ちました');
@@ -20,9 +20,9 @@ function startGame(st) {
 }
 
 // 行き先までの、いまの場面での次の目印（家・会社）
-const wayBld = b => scene === 'office' ? byId('elev') : scene === zoneOf(b) ? b : byId(STATION[scene][0]);
+const wayBld = b => scene === 'office' ? liftB() : scene === zoneOf(b) ? b : byId(STATION[scene][0]);
 function wayTo(where) {
-  if (where === 'home') return scene === 'town' ? homeB() : byId(scene === 'office' ? 'elev' : STATION[scene][0]);
+  if (where === 'home') return scene === 'town' ? homeB() : scene === 'office' ? liftB() : byId(STATION[scene][0]);
   return scene === 'office' ? byId(where) : wayBld(myCo().bld);
 }
 function goalInfo() {
@@ -33,6 +33,7 @@ function goalInfo() {
   if (S.worked && isRemote() && scene === 'town') return ['仕事おわり！ 通勤なしで、そのまま寄り道できる。', wayTo('home')];
   if (isRemote() && !S.worked) return [lunchTime() ? 'お昼休み。町のお店で食べて、13:00までに家か喫茶こもれびへ。' : 'リモート勤務中。家か喫茶こもれびで、仕事のつづきをしよう。', wayTo('home')];
   if (S.worked) return [scene === 'office' ? 'おつかれさま。エレベーターで1階へおりよう。' : scene !== 'town' ? '寄り道する？ 帰るなら駅から電車へ。' : '町に帰ってきた。寄り道する？ それとも家へ？', wayTo('home')];
+  if (bossFree()) return scene === 'office' ? ['エレベーターで1階へおりよう。', liftB()] : scene === zoneOf(myCo().bld) ? ['社長室へ行く？ 寄り道しても、帰っても大丈夫。', myCo().bld] : ['社長の出社は自由。会社へ行っても、町や家ですごしてもOK。', null];
   if (!w) {
     if (S.t >= 16 * 60) return ['会社に行きそびれた…。今日は家で休もう。', wayTo('home')];
     if (scene === 'town' && canRemote()) return moveReady() ? ['今日は人事との面談ができる。会社の会議室Aへ行こう。', wayTo('desk')] : ['家か喫茶こもれびで働く？ 駅から会社へ行く？（' + clockText(startAt()) + 'までに）', null];
@@ -41,8 +42,8 @@ function goalInfo() {
   }
   if (w.task) return ['「' + jobName(w.task) + '」をしに、' + byId(JOBS[w.task].at).name + 'へ', wayTo(JOBS[w.task].at)];
   if (moveReady() && scene === 'office') return ['会議室Aで、人事が面談を待っています。', byId('meet')];
-  if (lunchTime()) return ['お昼休み。13:00までに席へもどろう。', wayTo('desk')];
-  return [w.slot === 0 ? 'まず自分の席で、今日の仕事を決めよう。' : '自分の席で、つぎの仕事を決めよう。', wayTo('desk')];
+  if (lunchTime()) return [S.biz ? 'お昼休み。すきなだけ、ゆっくりどうぞ。' : 'お昼休み。13:00までに席へもどろう。', wayTo('desk')];
+  return [S.biz ? '社長のつくえで、つぎの予定を決めよう。いつ帰っても大丈夫。' : w.slot === 0 ? 'まず自分の席で、今日の仕事を決めよう。' : '自分の席で、つぎの仕事を決めよう。', wayTo('desk')];
 }
 const nearDoor = () => { const t = tileOf(me); return places().find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
 function updateFoot() {

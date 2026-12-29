@@ -109,7 +109,7 @@ function carSpot() {
 }
 const canDrive = () => !!S.car && !S.drank && !hunting() && S.carAt === (scene === 'town' ? 'home' : 'city');
 const goWorkOk = () => scene === 'town' && !isHoliday() && !S.worked && !S.work && S.t < 15 * 60;
-const goHomeOk = () => scene !== 'town' && S.visit == null && (S.worked || isHoliday());
+const goHomeOk = () => scene !== 'town' && S.visit == null && (S.worked || isHoliday() || bossFree());
 function driveWork() {
   const c = CARS[S.car.kind], h = S.t / 60, jam = h > 7 && h < 9 && Math.random() < 0.22; pay(c.gas); addMood(c.mood);
   drive('会社へ', jam ? '道が混んでいて15分よぶんにかかった。音楽を大きめに。' : pick(['信号がぜんぶ青。いい日になりそう。', 'すわって通勤できるって、すばらしい。', '好きな曲を流して、会社へ。']), c.min + (jam ? 15 : 0), () => { S.carAt = 'city'; goScene('office', doorOf(byId('elev')), checkIn); });

@@ -53,6 +53,7 @@ function syncOwn() {
 
 // ---- 会社を作る ----
 const bizCond = () => [['SEと同じ等級（経験' + Math.min(S.exp, RANKS[2].exp) + '/' + RANKS[2].exp + '）', rankIdx() >= 2], ['もとになるお金 50万円（いま ' + bigYen(S.money) + '）', S.money >= 500000]];
+const bossFree = () => !!S.biz && !S.work;             // 社長は出社が自由。仕事をはじめていなければ、いつ帰っても休んでもいい
 const bizBusy = () => working() ? '仕事のあとで' : scene === 'office' ? '会社を出てから' : S.ch.plan ? '転職が決まっている' : '';
 function foundHome() {
   const c = bizCond(), ok = c.every(x => x[1]), busy = bizBusy(), body = el('div');
@@ -135,7 +136,7 @@ function found(k, name, capital, r, id) {
 function bizDay(stars) {
   const b = S.biz, k = bizKind(), men = b.n + 1; let text = '', out = bizDayCost(b); b.last = S.day;
   if (!b.cur || b.cur.m !== otMonth()) { b.prev = b.cur; b.cur = { m: otMonth(), i: 0, o: 0 }; }
-  if (stars) out += dayPay(rankIdx()) + skillPay(dayPay(rankIdx()), stars);              // 社長の給料も、会社のお金から
+  out += dayPay(rankIdx()) + skillPay(dayPay(rankIdx()), stars);              // 社長の給料も、会社のお金から。出社しない日も、きほん給は出る
   b.work += bizDemand(b) * (1 - k.wave / 2 + Math.random() * k.wave) * (0.8 + stars * 0.04);
   const cap = (b.n + raiseOf(b, 'w') + (stars ? 1 : 0)) * (0.82 + stars * 0.032) * styleOf(b).work * payOf(b).work, done = Math.min(b.work, cap); b.work -= done; let inn = done * bizUnit(b);
   b.f += stars * 0.1 * k.fame * styleOf(b).fame * payOf(b).fame; const busy = bizLoad(b);

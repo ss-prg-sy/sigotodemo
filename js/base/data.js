@@ -42,6 +42,8 @@ const BUILDINGS = [
   { id: 'gym', name: 'ジム ちからこぶ', x: 24, y: 51, w: 5, h: 4, kind: 'shop', tall: 2.1, roof: '#3f7fb0', open: [6, 23], lv: 11 },
   { id: 'sushi', name: '寿司 いそかぜ', x: 1, y: 52, kind: 'shop', roof: '#2f5f7a', open: [11, 23], lv: 13 },
   { id: 'museum', name: 'みなと美術館', x: 16, y: 51, w: 5, h: 4, kind: 'hall', tall: 3, roof: '#6d8494', open: [9, 19], lv: 16 },
+  // 4つのお店が合体してできる（life/mall.js）。それまでは地図に出ない
+  { id: 'mall', name: 'ショッピングモール みなと', sign: 'みなとモール', x: 16, y: 8, w: 6, h: 5, kind: 'hall', tall: 3.3, roof: '#c9502c', open: [7, 23], verb: 'モールに入る', lv: 1e9 },
 ].map(b => Object.assign({ w: 3, h: 3, kind: 'house', name: '住人の家', wall: '#f6ecda', lv: 1, sign: b.name, tall: b.kind === 'shop' ? 1.8 : 1.45 }, b));
 
 // 町の壁の色：白いコンクリートと、あたたかい木の色のお店でそろえる
