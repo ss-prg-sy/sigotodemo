@@ -69,11 +69,12 @@ function buildingCells(list) {
 }
 // 絵を台紙にすきまなく並べ、どこに置いたかを返す
 function makeAtlas(cells, ppu, H) {
-  const ATLAS_H = H || 4096, uv = {}; let p = ppu;
+  const most = H || 4096, uv = {}; let p = ppu;
   cells.sort((a, b) => b.h - a.h);
   // 先に置き場所だけを決める。入りきらなければ少し小さく（名前の看板だけは、読めるように小さくしない）
   const fit = () => { let x = 0, y = 16, row = 0; cells.forEach(o => { const k = o.sharp ? ppu : p, w = Math.ceil(o.w * k), h = Math.ceil(o.h * k); if (x + w + 6 > ATLAS_W) { x = 0; y += row + 6; row = 0; } row = Math.max(row, h); o.at = [x, y, w, h, k]; x += w + 6; }); return y + row; };
-  while ((uv.bottom = fit()) > ATLAS_H) p *= 0.96;
+  while ((uv.bottom = fit()) > most) p *= 0.96;
+  const ATLAS_H = Math.min(most, Math.ceil(uv.bottom / 64) * 64);       // 台紙は、使うぶんだけの大きさに（スマホのメモリをへらす）
   const [cc, c] = canvasOf(ATLAS_W, ATLAS_H, 1), [lc, l] = canvasOf(ATLAS_W / 2, ATLAS_H / 2, 0.5);
   c.fillStyle = '#fff'; c.fillRect(0, 0, 32, 10); l.fillStyle = '#ffe2a0'; l.fillRect(14, 0, 18, 10);
   cells.forEach(o => {

@@ -63,7 +63,7 @@ float g = 0.0, s = 0.0;       // もくもくした雲を、空の向きごと�
   }
   float h = 1.0 - exp(-max(dist - fog.x, 0.0) / fog.y); o = vec4(mix(c, fogCol, h), 1.0);
 }`;
-let prog, U, town, flatM, ground, train, car, bus, legs, umbrella, myCars = {}, texWall, texWallLit, texGround, texGroundLit, outer, texOut, texOutLit, water, skyQ, smapT, smapF, people = new Map();
+let prog, U, town, flatM, ground, train, car, bus, legs, umbrella, myCars = {}, texWall, texWallLit, texGround, texGroundLit, outer, texOut, texOutLit, outerUv, skyQ, smapT, smapF, people = new Map();
 
 function makeProgram() {
   const add = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(prog, s); };
@@ -79,8 +79,8 @@ function makeProgram() {
 // まわりの景色は、場面ごとに1回だけ作って使いまわす
 function outerNow() {
   if (indoor()) return null; if (outer[scene]) return outer[scene];
-  const at = makeAtlas(outerCells(), 58, 1024); if (!texOut) { texOut = texture(at.color); texOutLit = texture(at.light); }
-  const o = makeOuterMesh(at.uv, scene === 'field' ? 'field' : scene === 'city'); return outer[scene] = { m: upload(o.m, 24), f: upload(o.f), w: o.w.d.length ? upload(o.w) : null };
+  if (!texOut) { const at = makeAtlas(outerCells(), 58, 1024); outerUv = at.uv; texOut = texture(at.color); texOutLit = texture(at.light); }       // 絵はどの場面も同じなので、1回だけ描く
+  const o = makeOuterMesh(outerUv, scene === 'field' ? 'field' : scene === 'city'); return outer[scene] = { m: upload(o.m, 24), f: upload(o.f), w: o.w.d.length ? upload(o.w) : null };
 }
 function upload(m, size) {
   const parts = size ? splitMesh(m, size) : null;
@@ -106,6 +106,7 @@ function texture(img, old) {
   if (old) gl.deleteTexture(old);
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
+  img.width = img.height = 0;       // 写し終わった下絵は、すぐ手ばなす（iPhoneは絵のメモリに上限がある）
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   return t;
