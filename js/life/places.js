@@ -172,7 +172,7 @@ function dawn() {
 function nextDay() {
   const { mails, moved, changed, news, perk, grow, field, req, biz, baton, fete, fest } = dawn();
   save(); morning(); closeSheet();
-  const show = [changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, req && req.show, field && field.show, biz, baton, councilNews(), ...fete, fest].filter(Boolean);
+  const show = [fest, changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, req && req.show, field && field.show, biz, baton, councilNews(), ...fete].filter(Boolean);
   if (show.length) { const first = show.shift(); waiting = show; return first(); }
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (mails && mails.length) return showMails(mails);

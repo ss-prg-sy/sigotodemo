@@ -16,12 +16,15 @@ function rolesFor(c) {
 const upperStars = () => ['order', 'talk', 'assign', 'estimate', 'steer', 'pitch'].reduce((a, k) => a + sk(k), 0);
 const skillFit = c => Math.min(6, (c.phase === 'up' || c.phase === 'high' ? upperStars() : allStars()) / 12);
 const chScore = (c, a, n) => n + clamp((fitOf(c) - 1) * 40, -20, 6) + cvPt() * 2 + skillFit(c) + (a.scout ? 5 : 0) - (a.role === S.role ? 0 : 5) - (tenure() < 28 ? 8 : 0);
-const canCh = c => c !== myCo() && !isNg(c) && fitOf(c) >= 0.72 && rolesFor(c).length > 0;
+// 自分で作って、ゆずった会社。書類も面接もなしで、いつでももどれる
+const myFirm = c => !!c.firm && S.firms[c.id - BASE_CO].gen === S.gen;
+function comeBack(c, k) { S.ch.scouts = S.ch.scouts.filter(s => s.c !== c.id); S.ch.apps[c.id] = { st: 'offer', day: S.day, role: k, sal: 1, room: 0.08 }; chOffer(c); }
+const canCh = c => c !== myCo() && !myFirm(c) && !isNg(c) && fitOf(c) >= 0.72 && rolesFor(c).length > 0;
 const dayPayAt = (c, k, sal) => dayPayOf(c, k, sal, rankIdx());
 const chOf = c => S.ch.apps[c.id], chOpen = () => Object.keys(S.ch.apps).map(i => COMPANIES[i]);
 const chLast = c => chOf(c).st === 'iv2';
 const chOnline = c => !chLast(c) || c.style === 'remote';
-const chIv = c => !!chOf(c) && /^iv/.test(chOf(c).st);
+const chIv = c => !!chOf(c) && !myFirm(c) && /^iv/.test(chOf(c).st);
 const chName = c => IV_NAMES[ivNo(chOf(c))];
 const chTime = () => !isHoliday() && (S.worked || bossFree()) && S.t >= 9 * 60 && S.t < 20.5 * 60;       // 仕事のあとか、有休の日
 const guestNow = () => hunting() || S.visit != null || S.leaving != null;                   // よその会社に来ている
@@ -31,6 +34,7 @@ function chState(c) {
   if (c === myCo()) return '在籍中';
   if (S.ch.plan) return S.ch.plan.c === c.id ? '入社まであと' + (S.ch.plan.day - S.day) + '日' : '—';
   const a = chOf(c);
+  if (myFirm(c) && !(a && a.st === 'offer')) return '自分が作った会社・面接なし';
   if (isNg(c)) return 'お見送り（もう応募できない）';
   if (!a || a.st === 'no' && S.day >= a.day + 14) return !rolesFor(c).length ? '募集がない' : S.ch.scouts.some(s => s.c === c.id) ? 'スカウトあり' : fitOf(c) >= 1 ? '十分ねらえる' : canCh(c) ? '背のびすれば届く' : 'まだ遠い';
   return { doc: '書類の結果待ち', iv1: IV_NAMES[ivNo(a)] + 'へ', iv2: '最終面接へ', wait: '面接の結果待ち', offer: '内定（返事まであと' + (a.day + CH_LIMIT - S.day) + '日）', no: 'お見送り' }[a.st];
@@ -63,6 +67,7 @@ function chHome() {
   const iv = chOpen().filter(c => chIv(c) && chOnline(c)), opts = iv.map(c => ({ label: c.name + 'の' + chName(c), note: chTime() ? S.sta < 8 ? '体力が足りない' : 'オンライン 50分' : '平日の仕事のあと', main: 1, off: !chTime() || S.sta < 8, on: () => chInterview(c, true) }));
   chOpen().filter(c => chOf(c).st === 'offer').forEach(c => opts.push({ label: c.name + 'の内定', note: chState(c), main: 1, on: () => coDetail(c, { web: 'open' }) }));
   opts.push({ label: S.cv ? '職務経歴書を書きなおす' : '職務経歴書を書く', note: S.visited.cv ? '今日はもう書いた' : S.sta < 6 ? '体力が足りない' : '60分 / 体力-6', main: S.cv ? 0 : 1, off: !!S.visited.cv || S.sta < 6, on: writeCV });
+  COMPANIES.filter(c => c !== myCo() && myFirm(c) && !(chOf(c) && chOf(c).st === 'offer')).forEach(c => opts.push({ label: '「' + c.name + '」にもどる', note: '自分が作った会社\n書類も面接もなし', main: 1, on: () => coDetail(c, { web: 'open' }) }));
   if (S.cv) {
     if (S.ch.scouts.length) opts.push({ label: '届いているスカウト', note: S.ch.scouts.length + '通', main: 1, on: () => chList('scout') });
     opts.push(...bulkOption());
@@ -86,6 +91,7 @@ function chOptions(c, b) {
   if (c === myCo() || S.ch.plan) return [];
   const a = chOf(c), sc = S.ch.scouts.find(s => s.c === c.id), opts = [];
   if (a && a.st === 'offer') return [{ label: '内定の返事をする', note: '年収 ' + yearPay(c, a.role, a.sal) + '万円\n' + ROLES[a.role].name.replace(/（.*/, ''), main: 1, on: () => chOffer(c) }];
+  if (myFirm(c)) return rolesFor(c).map(k => ({ label: ROLES[k].name.replace(/（.*/, '') + 'としてもどる', note: '書類も面接もなし\n年収 ' + yearPay(c, k, 1) + '万円', main: k === S.role, on: () => comeBack(c, k) }));
   if (chIv(c)) return [chOnline(c) ? { label: 'オンラインで' + chName(c) + 'を受ける', note: !b.web ? '家のパソコンで' : chTime() ? '50分' : '平日の仕事のあと', main: 1, off: !b.web || !chTime() || S.sta < 8, on: () => chInterview(c, true) } : { label: '受付へ行く（' + chName(c) + '）', note: b.web || b.note ? c.bld.name + ' ' + c.floor + '階で' : chTime() ? c.floor + '階' : '平日の仕事のあと 20:30まで', main: 1, off: !!b.web || !!b.note || !chTime() || S.sta < 8, on: () => visitCompany(c) }];
   if (isNg(c) || a && !(a.st === 'no' && S.day >= a.day + 14)) return [];
   if (!b.web) return [];
@@ -117,6 +123,7 @@ function chMorning() {
   const mails = []; if (hunting() || S.ch.plan) return mails;
   chOpen().forEach(c => {
     const a = chOf(c);
+    if (myFirm(c) && a.st !== 'offer') { delete S.ch.apps[c.id]; return; }        // 前に応募していた分。面接はいらない
     if (a.st === 'offer' && S.day >= a.day + CH_LIMIT) { a.st = 'no'; a.day = S.day; mails.push([c.name, '返事の期限がすぎて、内定はなくなりました']); return; }
     if (isHoliday() || a.st !== 'doc' && a.st !== 'wait') return;
     const met = a.st === 'wait'; a.day = S.day;
@@ -165,7 +172,7 @@ function restOptions() {
 function offerRows(c, a) { return [['職種', ROLES[a.role].name.replace(/（.*/, '')], ['年収', yearPay(myCo(), S.role, S.sal) + '万円 → ' + yearPay(c, a.role, a.sal) + '万円'], ['1日のきほん給', yen(dayPay(rankIdx())) + ' → ' + yen(dayPayAt(c, a.role, a.sal))]].concat(standRows(c), [['いそがしさ', dots(myCo().busy).replace(/○/g, '') + ' → ' + dots(c.busy).replace(/○/g, '')]]); }
 function chOffer(c) {
   const a = chOf(c);
-  sheet(c.name + 'の内定', '「ぜひ、いっしょに働きましょう」', [{ label: 'この条件で入社する', main: 1, on: () => chQuit(c) }, { label: '年収を交渉する', note: a.tried ? 'もう話し合った' : '1社につき1回', off: !!a.tried, on: () => haggle(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }, ...compareOption(), { label: '内定を辞退する', on: () => sure('内定を辞退する？', c.name + 'の内定は、なくなります。', '辞退する', () => { a.st = 'no'; a.day = S.day; S.log.push(c.name + 'の内定を辞退した'); chNote(); }) }, { label: 'もう少し考える', note: 'あと' + (a.day + CH_LIMIT - S.day) + '日', on: closeSheet }], listBox(offerRows(c, a)));
+  sheet(c.name + 'の内定', myFirm(c) ? '「おかえりなさい！ みんな、待っていました」' : '「ぜひ、いっしょに働きましょう」', [{ label: 'この条件で入社する', main: 1, on: () => chQuit(c) }, { label: '年収を交渉する', note: a.tried ? 'もう話し合った' : '1社につき1回', off: !!a.tried, on: () => haggle(c) }, { label: '募集要項を読む', note: '仕事・お金・働き方', on: () => recruit(c) }, ...compareOption(), { label: '内定を辞退する', on: () => sure('内定を辞退する？', c.name + 'の内定は、なくなります。', '辞退する', () => { a.st = 'no'; a.day = S.day; S.log.push(c.name + 'の内定を辞退した'); chNote(); }) }, { label: 'もう少し考える', note: 'あと' + (a.day + CH_LIMIT - S.day) + '日', on: closeSheet }], listBox(offerRows(c, a)));
 }
 // 会社には「ここまでなら出せる」上限 room がある。理由が強いほど、上限に近い額まで通る
 function haggle(c) {

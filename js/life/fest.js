@@ -45,8 +45,8 @@ function festPal() {       // 節目のプレゼントは、会って話した�
   const l = townFolk().filter(p => !p.cat && !p.elder && (p.lv || 1) <= townLv() && ![2, 5, 9].includes(S.friends[fkey(p)] || 0)); if (!l.length) return '町の人'; const p = pick(l); S.friends[fkey(p)] = (S.friends[fkey(p)] || 0) + 1; return p.name;
 }
 function festMorning() {
-  const f = festNow(); if (!f || S.festSaid === festKey(f)) return null; S.festSaid = festKey(f);
-  return () => sheet('今日から「' + f.name + '」', f.say, [{ label: '見にいってみよう', main: 1, on: closeSheet }], listBox([['会場', 'みなと公園'], ['いつまで', townDate(townDay() - townDom(townDay()) + f.d[1])], ['時間', '9:00〜22:00']].concat(f.night ? [['見どころ', '日がくれてから']] : [])));
+  const f = festNow(); if (!f || skipping || S.festSaid === festKey(f)) return null; S.festSaid = festKey(f);
+  return () => sheet((townDom(townDay()) === f.d[0] ? '今日から「' : '今日は「') + f.name + '」', f.say, [{ label: '見にいってみよう', main: 1, on: closeSheet }], listBox([['会場', 'みなと公園'], ['いつまで', townDate(townDay() - townDom(townDay()) + f.d[1])], ['時間', '9:00〜22:00']].concat(f.night ? [['見どころ', '日がくれてから']] : [])));
 }
 // スキップ中：行けるときに1回だけ出かける
 function festAuto(note) {

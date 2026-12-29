@@ -10,7 +10,6 @@ function skipMenu() {
   const go = skipTarget(), wait = skipWaits(), opts = workSkips(), busy = opts.length > 0, left = hunting() ? HUNT_DAYS - S.day : 999;
   if (go && !busy) opts.push({ label: go, note: '場所のスキップ', on: askSkip });
   if (canSkip()) [[1, '明日の朝まで'], [7, '1週間'], [28, '1か月（4週間）'], [84, '3か月（12週間）']].forEach(([n, name]) => { if (n < left || n === 1 && left > 0) opts.push({ label: name, note: dayText(S.day + n) + 'の朝へ', main: n === 7 && !busy, on: () => askDays(n, name) }); });
-  const fe = nextFest(); if (canSkip() && fe && fe.n > 1 && fe.n < left) opts.push({ label: '「' + fe.f.name + '」の日まで', note: 'つぎの季節の行事\n' + spanText(fe.n) + '後の朝へ', on: () => askDays(fe.n, '「' + fe.f.name + '」の日まで') });
   if (canSkip() && left > 1 && left < 999) opts.push({ label: '卒業の日の前まで', note: dayText(HUNT_DAYS) + 'の朝へ', on: () => askDays(left, '卒業の日の前まで') });
   sheet('スキップ', canSkip() ? 'どこまで進める？' + (wait.length ? '\n\nまだやることがあります：' + wait.join('、') : '') : '面接が終わってから、スキップできます。', opts.concat({ label: 'もどる', on: closeSheet }));
 }
@@ -55,7 +54,7 @@ function autoDay(sum, note, used, rate) {
 }
 function skipDays(n) {
   S.stay = null;
-  const sum = { from: S.day, money: S.money, exp: S.exp, self: hunting() ? power() : 0, biz: S.biz && [S.biz.cash, S.biz.n + 1], work: 0, stars: 0, got: 0, used: 0 }, news = [], used = new Set(), rate = n < 3 ? 0.85 : n < 10 ? 0.6 : 0.35, note = (t, big) => news.push({ d: S.day, t, big }); let stop = null, why = '', fest = null;
+  const sum = { from: S.day, money: S.money, exp: S.exp, self: hunting() ? power() : 0, biz: S.biz && [S.biz.cash, S.biz.n + 1], work: 0, stars: 0, got: 0, used: 0 }, news = [], used = new Set(), rate = n < 3 ? 0.85 : n < 10 ? 0.6 : 0.35, note = (t, big) => news.push({ d: S.day, t, big }); let stop = null, why = '';
   for (let i = 0; i < n && !stop; i++) {
     skipping = true; const e0 = S.earn, s0 = S.spend; autoDay(sum, note, used, rate); sum.got += S.earn - e0; sum.used += S.spend - s0;
     const d = dawn(), mails = d.mails || []; sum.got += S.earn + (mails.some(m => m[0] === '実家') ? 10000 : 0); sum.used += S.spend; const ok = m => /通過|内定/.test(m[1]);
@@ -69,7 +68,7 @@ function skipDays(n) {
     if (d.news.some(ok)) { why = '応募した会社から、知らせが来ました'; queue.push(() => chMails(d.news)); }
     if (d.changed) why = '新しい会社での、最初の日です';
     if (d.biz) { note(d.biz.t, 1); if (d.biz.stop) { why = '会社から、大事な知らせです'; queue.push(d.biz); } }
-    fest = d.fest; d.fete.forEach(x => { note(x.t, 1); if (x.stop) { why = why || '会社の記念日です'; queue.push(x); } });
+    d.fete.forEach(x => { note(x.t, 1); if (x.stop) { why = why || '会社の記念日です'; queue.push(x); } });
     if (d.grow) d.grow.list.forEach(t => note(t, 1));
     if (d.req) d.req.list.forEach(t => note(t, 1));
     if (d.field) d.field.list.forEach(t => note(t, 1));
@@ -78,13 +77,14 @@ function skipDays(n) {
     if (!hunting() && !why && chOpen().some(c => chOf(c).st === 'offer' && S.day >= chOf(c).day + CH_LIMIT - 1)) { why = '内定の返事は、今日までです'; queue.push(() => chNote()); }
     if (why) stop = queue;
   }
-  skipping = false; save(); morning(); closeSheet(); waiting = (stop || []).concat(fest || []);
+  skipping = false; save(); morning(); closeSheet(); waiting = stop || []; const fest = festMorning();       // 着いた日が行事なら、結果より先に知らせる
   const days = S.day - sum.from, rows = [['いま', dayText(S.day) + 'の朝'], ['すぎた時間', spanText(days)]];
   if (hunting()) rows.push(['実力', sum.self + ' → ' + power()], ['卒業まで', 'あと' + (HUNT_DAYS - S.day) + '日']);
   else rows.push(['働いた日', sum.work + '日'], ['できばえ', sum.work ? '1日に星 ' + (sum.stars / sum.work).toFixed(1) + 'こ' : '—'], ['経験', '+' + (S.exp - sum.exp)]); if (!hunting() && !S.biz) rows.push(['有休', 'のこり' + S.leave + '日']);
   if (sum.biz && S.biz) rows.push(['社員', sum.biz[1].toLocaleString('ja-JP') + '人 → ' + (S.biz.n + 1).toLocaleString('ja-JP') + '人'], ['会社のお金', bigYen(sum.biz[0]) + ' → ' + bigYen(S.biz.cash)]);
   rows.push(['入ったお金', '+' + yen(sum.got)], ['出たお金', '-' + yen(sum.used)], ['所持金', yen(sum.money) + ' → ' + yen(S.money)]);
   const body = el('div'); body.append(listBox(rows)); body.append(diaryBody(news, sum.from, days));
-  sheet(days >= 28 ? Math.floor(days / 28) + 'か月がすぎた' : days >= 7 ? Math.floor(days / 7) + '週間がすぎた' : days + '日がすぎた', why ? why + '。ここで止まりました。' : '', [{ label: waiting.length ? 'つぎへ' : 'おはよう', main: 1, on: closeSheet }], body);
+  const more = waiting.length > 0, show = () => sheet(days >= 28 ? Math.floor(days / 28) + 'か月がすぎた' : days >= 7 ? Math.floor(days / 7) + '週間がすぎた' : days + '日がすぎた', why ? why + '。ここで止まりました。' : '', [{ label: more ? 'つぎへ' : 'おはよう', main: 1, on: closeSheet }], body);
+  if (fest) { waiting.unshift(show); fest(); } else show();
 }
 $('btnTime').onclick = skipMenu;
