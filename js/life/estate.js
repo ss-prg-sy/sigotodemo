@@ -26,9 +26,9 @@ function enterOwn(b) {
   opts.sort((x, y) => (x.off ? 1 : 0) - (y.off ? 1 : 0));
   opts.unshift({ label: villa ? '別荘に泊まる' : '最上階の部屋に泊まる', note: '体力・気分がよく回復\n朝は' + FIELD_NAME + 'から', main: S.t >= 18 * 60 || !!tired, on: () => stayAt(b) });
   opts.push({ label: '建物を大きくする', note: l.t < UP_MAX ? 'つぎは「' + (villa ? VILLA_UP[l.t + 1] : TAWA_ROOMS[l.t + 1] + '部屋') + '」' : 'いちばん大きい', on: () => lotCard(b) }, { label: '名前をつける', on: () => nameOwn(b) }, { label: '外に出る', on: closeSheet });
-  sheet(ownName(b), villa ? '自分で建てた別荘。窓の外は、ぜんぶ緑。' : '自分で建てたタワーマンション。最上階は、自分の部屋です。', opts, listBox(ownRows2(l)));
+  sheet(ownName(b), (l.o ? '前の主人公が建てた' : '自分で建てた') + (villa ? '別荘。窓の外は、ぜんぶ緑。' : 'タワーマンション。最上階は、自分の部屋です。') + (l.o ? '\n「自由に使っていいよ」と言われている。' : ''), opts, listBox(ownRows2(l)));
 }
-const ownRows2 = l => l.k === 'villa' ? [['大きさ', l.t + 1 + ' / ' + (UP_MAX + 1)], ['あるもの', VILLA_UP.slice(0, l.t + 1).join('・')]] : [['部屋', TAWA_ROOMS[l.t] + '部屋'], ['住んでいる', tawaLet(l) + '部屋（' + Math.round((l.fill || 0) * 100) + '%）'], ['家賃（4週ごと）', yen(TAWA_RENT[l.r == null ? 1 : l.r][1])], ['毎週入るお金', bigYen(Math.round(lotRent(l)))]];
+const ownRows2 = l => l.k === 'villa' ? [['大きさ', l.t + 1 + ' / ' + (UP_MAX + 1)], ['あるもの', VILLA_UP.slice(0, l.t + 1).join('・')]] : [['部屋', TAWA_ROOMS[l.t] + '部屋'], ['住んでいる', tawaLet(l) + '部屋（' + Math.round((l.fill || 0) * 100) + '%）'], ['家賃（4週ごと）', yen(TAWA_RENT[l.r == null ? 1 : l.r][1])], ['毎週入るお金', bigYen(Math.round(myRent(l))) + (l.o ? '\n持ち分 ' + Math.floor(lotMine(l) * 100) + '%' : '')]];
 function stayAt(b) {
   const go = () => { S.stay = b.id; sleep(false); }, work = !S.biz && !hunting() && (S.day % 7) < 5;       // S.day % 7 は、あしたの曜日
   const text = (S.t < 20 * 60 ? 'まだ' + clockText(S.t) + 'です。寝ると、明日の朝になります。' : 'ゆっくり休みましょう。') + (work ? '\n明日は仕事の日です。会社へは、駅から電車で行きます。' : '');

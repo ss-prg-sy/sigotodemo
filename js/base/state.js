@@ -28,6 +28,7 @@ function load() {
     if (d.cal0 == null) s.cal0 = weeks(s.elders) - (s.hunt && !s.elders.length ? 28 : 0);
     if (s.biz && s.biz.born == null) s.biz.born = s.cal0 + s.biz.day;
     s.firms.forEach(b => { if (b.born == null) b.born = weeks(s.elders.slice(0, (b.gen || 1) - 1)) + 1; });
+    oldLots(s);
     return s;
   } catch (e) { return null; }
 }
