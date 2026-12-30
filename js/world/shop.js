@@ -29,7 +29,7 @@ const ROOMS = {
   school: { w: 11, h: 9, rug: WOOD, wall: '#f2efe2', verb: '授業を受ける', say: ['大人になってからの勉強って、楽しいですね。', 'となりの席、空いてますよ。'], n: 5, till: [4, 2, 3], at: [5, 3], clerk: [5, 1, 'down'], put: [1, 3, 7, 9].flatMap(x => [4, 6].map(y => ['desk', x, y])), pic: [['black', 2.5, 0.7, 6, 1.3]] },
   works: { w: 11, h: 9, rug: DARKWOOD, wall: '#dcc9ac', verb: '作ってみる', say: ['木は、1本ずつ性格がちがうんです。', 'けずりたての、このかおり。'], n: 3, till: [4, 2, 3], at: [5, 3], clerk: [5, 1, 'down'], put: [['back', 0, 0, 3, 'bread'], ['back', 8, 0, 3, 'bread'], ['bench', 1, 4, 2], ['bench', 8, 4, 2], ['bench', 1, 6, 2], ['bench', 8, 6, 2], ['plant', 0, 8]], walk: [[1, 5], [2, 5], [8, 5], [9, 5]] },
 };
-const ROOM_OF = { ccafe: 'cafe', izakaya: 'bar', yakitori: 'bar', soba: 'noodle', ramen: 'noodle', cbook: 'book', fsuper: 'conv' }, LAND_ROOM = { cafe: 'cafe', farm: 'farm', market: 'super', onsen: 'sento', school: 'school', works: 'works', tower: 'lounge' };
+const ROOM_OF = { ccafe: 'cafe', izakaya: 'bar', yakitori: 'bar', soba: 'noodle', ramen: 'noodle', cbook: 'book', fsuper: 'conv' }, LAND_ROOM = { cafe: 'cafe', farm: 'farm', market: 'super', onsen: 'sento', school: 'school', works: 'works', tower: 'lounge', bread: 'cafe', diner: 'noodle', sweet: 'cafe' };
 const roomKind = b => { const l = b.land && S.field.lots[b.id]; return l ? LAND_ROOM[l.k] : b.id === 'mall' ? 'mall' : ROOM_OF[b.id] || (ROOMS[b.id] ? b.id : undefined); };
 const hasRoom = b => !b.spot && (b.id === 'mall' || !!ROOMS[roomKind(b)]);
 

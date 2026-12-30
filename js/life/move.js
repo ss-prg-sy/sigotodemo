@@ -27,7 +27,7 @@ function spotsFor(b) {
   return l;
 }
 // 引っこし代：家や小さなお店 / 中くらいの建物 / 役場やモールのような大きな建物
-const carryCost = b => CARRY[houseOn(b) || b.w * b.h <= 9 ? 0 : b.kind === 'hall' || b.kind === 'tower' ? 2 : 1];
+const carryCost = b => CARRY[houseOn(b) || b.w * b.h <= 9 ? 0 : b.kind === 'hall' || b.kind === 'tower' ? 2 : 1] * venCut('haul', 0.5);
 const solids = L => Object.keys(L).map(byId).filter(standing);
 const plazaOn = L => !!(S && S.mall) && !PLAZA_ID.some(id => planNow().yard[id]) && !solids(L || (L = layout())).some(b => over(boxOf(b, L[b.id]), PLAZA));
 // 建物がのっていない、空いた跡地

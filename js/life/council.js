@@ -63,7 +63,7 @@ function councilHome() {
   const p = S.plan, w = p.work, off = planOff(), l = Object.keys(p.into).length;
   const rows = PLAN_ZONES.map(z => [z[1], CAPS[p.cap[z[0]] == null ? CAP_FREE : p.cap[z[0]]][0]]).concat([['このまま残す建物', p.keep.length + 'けん'], ['合体したお店', l + 'けん'], ['空き地や跡地', plotList().length + 'か所']], w ? [['工事中', workText(w) + '（あと' + Math.max(1, w.d - S.day) + '日）']] : []);
   sheet('まちづくり会議', w ? 'いまの工事が終わったら、つぎの案を出せます。' : meetWait() ? 'つぎの会議は、' + meetWait() + '日後です。' : '今日は、どんな案を出しますか？ 委員9人のうち、5人が賛成すると決まります。', [
-    { label: '建物を引っこしする', note: '地図で、どの建物でも好きな場所へ。いっぺんに何けんでも\n1けん ' + bigYen(CARRY[0]) + 'から', main: 1, on: moveStart, off },
+    { label: '建物を引っこしする', note: '地図で、どの建物でも好きな場所へ。いっぺんに何けんでも\n1けん ' + bigYen(CARRY[0] * venCut('haul', 0.5)) + 'から' + (venCut('haul', 0.5) < 1 ? '（半額）' : ''), main: 1, on: moveStart, off },
     { label: '建物の高さをそろえる', note: '地区をえらんで、高さの決まりを作る', on: capZones, off },
     { label: 'お店を合体する', note: 'A店がB店の中に入る。空いた場所は、空き地や家に\n' + bigYen(MERGE_COST), on: mergeList, off },
     { label: '残す建物を決める', note: 'えらんだ建物は、このままの大きさ', on: keepList, off }].concat(plotList().length ? { label: '空き地の使い道を決める', note: '合体して空いた場所に、家を建てるなど\n' + bigYen(PLOT_COST), on: plotHome, off } : [], l ? { label: '合体をもとにもどす', note: 'お店が、建物の外へもどる\n' + bigYen(PLOT_COST), on: splitList, off } : [], { label: 'もどる', on: enterHall }), mapAnd(w ? planMap(w) : l ? townMap({ mark: merged().map(hostB), note: 'いまの町。むらさきは、お店が合体した建物です。' }) : null, listBox(rows))); setFree('役場', enterHall);

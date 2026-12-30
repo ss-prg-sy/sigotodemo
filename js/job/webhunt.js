@@ -8,7 +8,7 @@ function webHome() {
   const iv = COMPANIES.filter(onlineOk), opts = iv.map(c => ({ label: c.name + 'の' + ivName(c), note: officeHours() ? S.sta < 10 ? '体力が足りない' : 'オンライン 50分' : '平日9〜18時', main: 1, off: !officeHours() || S.sta < 10, on: () => interview(c) }));
   opts.push(...esOption(iv.length ? 0 : 1), ...bulkOption());
   opts.push({ label: 'いま応募できる会社', note: openCount() + '社', on: () => webList('open') });
-  Object.keys(CO_TYPES).forEach(k => opts.push({ label: CO_TYPES[k].name, note: '応募できる ' + COMPANIES.filter(c => c.type === k && canApply(c)).length + '/' + COMPANIES.filter(c => c.type === k).length + '社', on: () => webList(k) }));
+  coTypes().forEach(k => opts.push({ label: CO_TYPES[k].name, note: '応募できる ' + COMPANIES.filter(c => c.type === k && canApply(c)).length + '/' + COMPANIES.filter(c => c.type === k).length + '社', on: () => webList(k) }));
   sheet('就活サイト', '家のパソコンで会社をさがせます。ES、説明会、最終より前の面接はオンラインでOK。最終面接は会社へ行きます。\n一度落ちた会社には、もう応募できません。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() })); setFree('わが家', enterHome);
 }
 function webList(k) {

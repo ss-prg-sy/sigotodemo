@@ -338,3 +338,25 @@ input.name:focus{outline:3px solid #a9cdf0;border-color:var(--go)}
 .words span{flex:none;width:66px;font-weight:bold;color:var(--deep)}
 #sheet .words b{font-weight:normal;text-align:left;line-height:1.5}
 #sheet:has(.goals) .ask span{font-size:14px}
+
+/* グループの組織図 */
+.tree{margin:12px 0}
+.tree ul{list-style:none;margin:0 0 0 12px;padding:0}
+.tree li{position:relative;padding:8px 0 0 16px;border-left:2px solid #b9cce4}
+.tree li:last-child{border-left-color:transparent}
+.tree li::before{content:'';position:absolute;left:-2px;top:0;width:16px;height:36px;border-left:2px solid #b9cce4;border-bottom:2px solid #b9cce4;border-radius:0 0 0 9px}
+.tbox{display:block;width:100%;text-align:left;padding:8px 11px 9px;border-radius:13px;background:#fff;border:1.5px solid var(--edge)}
+.tbox>i{float:right;font-style:normal;font-size:11px;padding:1px 8px;border-radius:9px;background:var(--soft);color:var(--deep)}
+.tbox>b{display:block;font-size:15px;line-height:1.35}
+.tbox small{font-size:11.5px;color:var(--sub);line-height:1.35}
+.tbox .nums{display:flex;gap:6px;margin-top:5px}
+.tbox .nums>span{flex:1;min-width:0;white-space:nowrap}
+.tbox .nums small{display:block}
+.tbox .nums b{font-size:13.5px;font-variant-numeric:tabular-nums}
+.tbox .down{color:#c0392b}
+.tbox.hq{background:var(--deep);border-color:var(--deep);color:#fff}
+.tbox.hq small{color:#cfe0f5}
+.tbox.hq .down{color:#ffb9ab}
+.tbox.ven{border-color:#e2a11d;background:#fffaf0}
+.tbox.ven>i{background:#ffe9b8;color:#6b4a00}
+.dial+.hint,.chips+.hint{margin:8px 0 0}

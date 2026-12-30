@@ -14,7 +14,7 @@ const SALE_PLAN = { cost: ['小さく始める案', '使う所だけを作って
 const SALE_PRICE = [['ひかえめ', 0.8, 0.15], ['ふつう', 1, 0], ['強気', 1.3, -0.2]];
 const SALE_YEAR = 336, SALE_TEAM = 6;
 const cusOf = b => b.cus || (b.cus = []), cusIn = b => (b.cus || []).reduce((a, c) => a + c.day, 0), cusMax = b => 5 + Math.min(5, Math.floor(b.n / SALE_TEAM)), saleTop = b => { let i = 0; SALE_SIZE.forEach((s, k) => { if (b.n >= s.n) i = k; }); return i; };
-function newProspect(b, size, no) { const used = cusOf(b).map(c => c.name).concat(no || []), l = SALE_CO[size].filter(n => !used.includes(n)); return l.length ? { name: pick(l), need: pick(SALE_NEED), size, care: pick(Object.keys(SALE_CARE)), seen: 0, off: 0 } : null; }
+function newProspect(b, size, no) { const used = cusOf(b).map(c => c.name).concat(no || []), l = SALE_CO[size].filter(n => !used.includes(n)); return l.length ? { name: pick(l), need: pick(saleSet(b) ? saleSet(b).need : SALE_NEED), size, care: pick(Object.keys(SALE_CARE)), seen: 0, off: 0 } : null; }
 function prospects(b) {
   if (b.pros && b.pros.w === weekNo()) return b.pros.l; const top = saleTop(b), l = [];
   [top, top, Math.max(0, top - 1), Math.max(0, top - 1)].forEach(s => { const p = newProspect(b, s, l.map(x => x.name)); if (p && l.length < 3) l.push(p); });
@@ -35,8 +35,8 @@ const saleFace = p => ({ name: p.name, c: LOOK_C[(p.name.length * 3 + p.size) % 
 // 1. 話を聞く → 2. 合う案をえらぶ → 3. 値段を決める
 function saleTalk(p) {
   const b = S.biz; S.visited.sales = (S.visited.sales || 0) + 1; S.t += 90; addSta(-10); b.f += 0.2; updateHud();
-  const face = () => facePicture(saleFace(p), S.hero), said = shuffle(SALE_CARE[p.care]), first = said[0];
-  const plan = more => stepCard('どの案を出す？', '「' + first + '」' + (more ? '\n「' + more + '」' : '') + '\n\n相手がいちばん気にしているのは、なんだろう。', shuffle(Object.keys(SALE_PLAN).map(k => ({ label: SALE_PLAN[k][0], note: SALE_PLAN[k][1], on: () => price(k === p.care, !!more) }))));
+  const face = () => facePicture(saleFace(p), S.hero), said = shuffle((saleSet(b) ? saleSet(b).care : SALE_CARE)[p.care]), first = said[0];
+  const plan = more => stepCard('どの案を出す？', '「' + first + '」' + (more ? '\n「' + more + '」' : '') + '\n\n相手がいちばん気にしているのは、なんだろう。', shuffle(Object.keys(SALE_PLAN).map(k => ({ label: SALE_PLAN[k][0], note: saleSet(b) ? saleSet(b).plan[k] : SALE_PLAN[k][1], on: () => price(k === p.care, !!more) }))));
   const price = (fit, deep) => stepCard('値段は、どうする？', (fit ? '相手が、メモを取りはじめた。手ごたえがある。' : '相手は、うなずきながら聞いている。') + '\n\n強気なほど売上は多く、ひかえめなほど決まりやすくなります。', SALE_PRICE.map(([t, k, q]) => ({ label: t, note: 'はじめに ' + bigYen(SALE_SIZE[p.size].up * k) + '\n1日 +' + yen(Math.round(SALE_SIZE[p.size].day * k)), on: () => end(clamp(0.3 + (fit ? 0.35 : 0) + (deep ? 0.05 : 0) + (p.seen ? 0.15 : 0) + Math.min(0.15, b.f / 200) + q, 0.05, 0.95), k, fit) })));
   const end = (odds, k, fit) => {
     const ok = Math.random() < odds, got = addExp(12); let t, x, rows = [['経験', '+' + got], ['評判', '+0.2']];

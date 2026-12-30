@@ -72,7 +72,7 @@ function chHome() {
     if (S.ch.scouts.length) opts.push({ label: '届いているスカウト', note: S.ch.scouts.length + '通', main: 1, on: () => chList('scout') });
     opts.push(...bulkOption());
     opts.push({ label: 'いま応募できる会社', note: COMPANIES.filter(canCh).length + '社', on: () => chList('open') });
-    Object.keys(CO_TYPES).forEach(k => opts.push({ label: CO_TYPES[k].name, note: COMPANIES.filter(c => c.type === k && canCh(c)).length + '/' + COMPANIES.filter(c => c.type === k).length + '社', on: () => chList(k) }));
+    coTypes().forEach(k => opts.push({ label: CO_TYPES[k].name, note: COMPANIES.filter(c => c.type === k && canCh(c)).length + '/' + COMPANIES.filter(c => c.type === k).length + '社', on: () => chList(k) }));
   }
   sheet('転職サイト', S.cv ? (tenure() < 28 ? '入社して4週間たたないうちは、「すぐ辞めるかも」と心配されて、少し不利です。' : '最終より前の面接はオンライン。最終面接は、仕事のあとか有休の日に会社へ行きます。') + '\n一度落ちた会社には、もう応募できません。' : 'まずは職務経歴書から。これまでの仕事を、書き出してみよう。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() }), S.cv ? cvBody() : null); setFree('わが家', enterHome);
 }

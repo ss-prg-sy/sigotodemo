@@ -31,6 +31,7 @@ const GRP_DAY = 1800, grpTag = c => c.firm ? S.firms[c.id - BASE_CO].grp : S.bou
 // グループの会社。買った会社がまたグループを持っていれば、それもふくめる
 const grpList = gid => !gid ? [] : COMPANIES.filter(c => grpTag(c) === gid).flatMap(c => [c].concat(c.firm ? grpList(S.firms[c.id - BASE_CO].gid) : []));
 const grpMen = gid => grpList(gid).reduce((a, c) => a + c.people, 0), grpIn = b => grpList(b.gid).reduce((a, c) => a + coDay(c), 0);
+const newGid = b => b.gid = b.gid || 'g' + townDay() + '-' + Math.floor(Math.random() * 1e6);
 const grpName = c => { const t = grpTag(c), p = t && (S.biz ? [S.biz] : []).concat(S.firms).find(b => b.gid === t); return p ? '「' + p.name + '」グループ' : ''; };
 const grpFree = gid => { if (!gid) return; S.firms.forEach(f => { if (f.grp === gid) f.grp = ''; }); Object.keys(S.bought).forEach(k => { if (S.bought[k] === gid) delete S.bought[k]; }); };
 // 作ってきた会社は話が早く、ほかの会社は高い。ほかの会社は、自分たちのほうが大きくないと話を聞いてもらえない
@@ -39,7 +40,7 @@ const buyNo = c => { const b = S.biz, all = b.n + 1 + grpMen(b.gid); return !c.f
 function groupHome() {
   const b = S.biz; if (!b) return closeSheet();
   const mine = grpList(b.gid), rest = COMPANIES.filter(c => !mine.includes(c) && !grpName(c)).sort((x, y) => buyCost(x) - buyCost(y)), row = c => ({ label: c.name, note: menText(c.people) + '・' + bigYen(buyCost(c)) + (buyNo(c) ? '\n' + buyNo(c) : ''), on: () => groupCard(c) }), opts = [], add = (t, l) => { if (l.length) opts.push({ head: t }, ...l); };
-  add('グループの会社', mine.map(c => ({ label: c.name, note: toneWord(coMonth(c).tone) + '\n今月の利益 ' + bigYen(coMonth(c).gain), on: () => groupCard(c) })));
+  opts.push({ label: '組織図を見る', note: '事業・子会社・売上と利益', main: 1, on: treeHome }, subOpt(b)); add('グループの会社', mine.map(c => ({ label: c.name, note: toneWord(coMonth(c).tone) + '\n今月の利益 ' + bigYen(coMonth(c).gain), on: () => groupCard(c) })));
   add('自分たちが作ってきた会社', rest.filter(c => c.firm).map(row)); add('ほかの会社', rest.filter(c => !c.firm).map(row));
   const body = el('div'); body.append(listBox([['グループの会社', mine.length + '社'], ['グループ全体の社員', menText(b.n + 1 + grpMen(b.gid))]].concat(mine.length ? [['今月の利益の合計（見こみ）', bigYen(grpGain(b.gid)) + '\n' + vsText(grpGain(b.gid), grpGain(b.gid, 1))]] : [], [['グループから（1日）', '+' + bigYen(grpIn(b))], ['会社のお金', bigYen(b.cash)]])));
   if (mine.length) body.append(el('h3', 'part', '6か月の利益の合計（円）'), gainBars(k => grpGain(b.gid, k)));
@@ -77,7 +78,7 @@ function groupRename(c) {
 }
 function groupBuy(c, name) {
   const b = S.biz, cost = buyCost(c); if (buyNo(c)) return groupHome();
-  b.gid = b.gid || 'g' + townDay() + '-' + Math.floor(Math.random() * 1e6); b.cash -= cost; b.cur.o += cost; b.f += 3; if (c.firm) S.firms[c.id - BASE_CO].grp = b.gid; else S.bought[c.id] = b.gid;
+  newGid(b); b.cash -= cost; b.cur.o += cost; b.f += 3; if (c.firm) S.firms[c.id - BASE_CO].grp = b.gid; else S.bought[c.id] = b.gid;
   addMood(20); S.log.push('「' + c.name + '」をグループにむかえた'); remember('「' + c.name + '」が、「' + b.name + '」グループに入った', 'work'); if (name) { setCoName(c, name); c = COMPANIES[c.id]; } updateHud();
   sheet('「' + c.name + '」が、なかまになった！', '「これから、よろしくお願いします」\n両方の社員が、名刺をこうかんしている。', [{ label: 'グループを見る', main: 1, on: groupHome }, { label: 'とじる', on: closeSheet }], listBox([['グループの会社', grpList(b.gid).length + '社'], ['グループから（1日）', '+' + bigYen(grpIn(b))], ['評判', '+3']])); setFree();
 }

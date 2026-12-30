@@ -8,6 +8,7 @@ const CO_TYPES = {
   consul: { name: 'ITコンサル', c: '#5d5a94', about: 'お客さまの課題をほどいて提案する。給料は高め、体力勝負。' },
   game: { name: 'ゲーム会社', c: '#a0528f', about: '作品を作って世に出す。発売前はとにかく忙しい。' },
 };
+const coTypes = () => Object.keys(CO_TYPES).filter(k => COMPANIES.some(c => c.type === k));       // いま会社がある種類だけ
 // 名前, タイプ, 人数, 平均年収(万円), 忙しさ, 成長, 安定（1〜5）, 必要な経験, ひとこと
 const COMPANIES = [
   ['オオクジラ総合システム', 'big', 12000, 680, 3, 3, 5, 700, '町の水道から銀行まで、名前の出ない大仕事。'],
