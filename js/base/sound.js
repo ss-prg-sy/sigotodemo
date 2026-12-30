@@ -31,12 +31,14 @@ function tone(out, f, g, t, len, vol, type) {
 // ---- 押したときの音 ----
 const SE = {
   tap: () => tone(seVol, 620, 460, 0, 0.07, 0.22, 'triangle'), main: () => { tone(seVol, 520, 520, 0, 0.08, 0.2, 'triangle'); tone(seVol, 780, 780, 0.05, 0.12, 0.18, 'triangle'); }, back: () => tone(seVol, 420, 300, 0, 0.08, 0.2, 'triangle'),
+  coin: () => [1760, 2349].forEach((f, i) => tone(seVol, f, f, i * 0.06, 0.12, 0.09)), stop: () => tone(seVol, 240, 150, 0, 0.09, 0.3, 'triangle'), ball: () => tone(seVol, 2600 + Math.random() * 1200, 2400, 0, 0.03, 0.03), lose: () => tone(seVol, 300, 220, 0, 0.22, 0.13, 'triangle'),
+  reach: () => [523, 659, 523, 659, 784].forEach((f, i) => tone(seVol, f, f, i * 0.11, 0.13, 0.15, 'triangle')), jack: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(seVol, f, f, i * 0.1, 0.3, 0.17, 'triangle')),
   good: () => [659, 880, 1319].forEach((f, i) => tone(seVol, f, f, i * 0.08, 0.28, 0.2)), soso: () => [587, 587].forEach((f, i) => tone(seVol, f, f, i * 0.12, 0.16, 0.18)), bad: () => [330, 262].forEach((f, i) => tone(seVol, f, f, i * 0.13, 0.22, 0.2, 'triangle')),
 };
 function playSe(k) { if (ac && opt.vol && opt.se && ac.state === 'running') SE[k](); }
 addEventListener('pointerup', wakeSound, true); addEventListener('touchend', wakeSound, true); addEventListener('keydown', wakeSound, true);
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return; wakeSound(); if (b.closest('.qa')) return;       // 答えのボタンは、合っていたかの音だけ
+  const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return; wakeSound(); if (b.closest('.qa,.bet .opts')) return;       // 答えのボタンは、合っていたかの音だけ
   playSe(b.matches('.exit,.bk,.low') ? 'back' : b.classList.contains('main') ? 'main' : 'tap');
 }, true);
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else wakeSound(); });

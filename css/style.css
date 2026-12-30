@@ -288,3 +288,27 @@ input.name:focus{outline:3px solid #a9cdf0;border-color:var(--go)}
 .tmap canvas { display: block; width: 100%; max-width: 420px; margin: 0 auto; border-radius: 12px; border: 2px solid #c9d6e6; }
 .tmap canvas.tap { cursor: pointer; }
 .mnote { margin: 0 0 8px; font-size: 13px; line-height: 1.6; }
+/* お金をかけて遊ぶコーナー */
+.bet canvas{cursor:pointer;touch-action:manipulation}
+#sheet:has(.bet) .top [hidden]{display:block;visibility:hidden}
+.bmsg{min-height:46px;margin-top:8px;display:grid;place-items:center;text-align:center;font-size:14.5px;line-height:1.5;white-space:pre-line}
+.bmsg.big{font-size:17px;font-weight:bold;color:#c0283f}
+.bnum{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
+.bnum button{flex:none;width:46px;min-height:44px;border-radius:13px;background:var(--soft);font-size:20px;font-weight:bold;color:var(--deep)}
+.bnum .name{flex:0 1 158px;min-width:0;margin:0;padding-inline:8px;text-align:center;font-size:18px}
+.bnum :disabled{opacity:.45}
+.binfo{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:var(--sub)}
+.binfo .down{color:#c0283f}
+.bet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.bet .opts button{flex-direction:column;justify-content:center;gap:1px;text-align:center;min-height:66px;line-height:1.3;padding:5px 8px}
+.bet .opts button small{text-align:center}
+.bet .opts button:only-child{grid-column:1/-1}
+@media(orientation:landscape) and (max-height:500px){
+#sheet:has(.bet){width:min(100%,680px)}
+#sheet:has(.bet) h2{font-size:18px}
+.bet{display:grid;grid-template-columns:52% 1fr;column-gap:14px;align-content:start}
+.bet>*{grid-column:2;min-width:0}
+#sheet .bet canvas{grid-column:1;grid-row:1/span 4;margin-top:4px;align-self:start}
+.bet .bmsg{margin-top:0}
+.bet .opts button{min-height:62px;font-size:14px}
+}

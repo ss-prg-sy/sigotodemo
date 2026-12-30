@@ -95,7 +95,7 @@ function enterPlace(b, inner) {
   if (ACTS[b.id] && !(inner && b.id === 'mall')) return ACTS[b.id](b);
   const shop = SHOPS[b.id];
   const items = scene === 'town' ? menuOf(b) : shop.items, plus = scene === 'town' ? upMood(b) : 0, fx = scene === 'town' ? reqEff(b) : {}, cost = it => fx.cut ? Math.round(it.price * (1 - fx.cut) / 10) * 10 : it.price;
-  sheet(b.name, shop.lead + (plus ? '\n' + (into ? '入っている建物が' + upName(into) : upName(b)) + 'になって、すごすと気分がさらに+' + plus + '。' : '') + (scene === 'town' ? reqLead(b) : ''), reqHear(b).concat(b.id === 'station' ? rideOptions() : b.id === 'cafe' ? remoteOption('cafe') : []).concat((hunting() ? items.concat(HUNT_MENU[b.id] || []) : items).map((it, i) => {
+  sheet(b.name, shop.lead + (plus ? '\n' + (into ? '入っている建物が' + upName(into) : upName(b)) + 'になって、すごすと気分がさらに+' + plus + '。' : '') + (scene === 'town' ? reqLead(b) : ''), reqHear(b).concat(b.id === 'station' ? rideOptions() : b.id === 'cafe' ? remoteOption('cafe') : b.id === 'game' ? { label: 'お金をかけて遊ぶ', note: 'パチンコ・スロット\nだいたい減る', on: () => betHome() } : []).concat((hunting() ? items.concat(HUNT_MENU[b.id] || []) : items).map((it, i) => {
     const key = b.id + i, used = it.once && S.visited[key], no = it.off && it.off();
     return { label: it.label, note: used ? '今日はもう満足' : no ? it.offNote : (it.price ? yen(cost(it)) : '無料') + '\n' + noteOf(it), off: used || no || S.money < cost(it), on: () => {
       pay(cost(it)); S.visited[key] = 1; const said = it.do(); if (scene === 'town') { addMood(plus + (fx.mood || 0)); addSta(fx.sta || 0); if (fx.exp) addExp(fx.exp); S.fav[b.id] = (S.fav[b.id] || 0) + 1; } S.t += it.min || 5; if (it.min > 100) syncPeople(true);
@@ -163,7 +163,7 @@ function dawn() {
   if (has('coffee')) addSta(8);
   if (isHoliday()) { S.t = 9 * 60; addMood(8); if (hasBig('tv')) addMood(8); }
   let mails = null;
-  if (hunting()) { S.t = 7 * 60; mails = huntMorning(); if (weekIdx() === 0) { S.money += 10000; mails.push(['実家', '仕送りを送ったよ。ちゃんと食べてね（+10,000円）']); } }
+  if (hunting()) { S.t = 7 * 60; mails = huntMorning(); if (weekIdx() === 0) { S.money += 10000; mails.push(['実家', (S.bet.put - S.bet.got >= 5000 ? '仕送りを送ったよ。…まさか、遊びでなくしてないよね？' : '仕送りを送ったよ。ちゃんと食べてね') + '（+10,000円）']); } }
   const moved = hunting() ? null : applyMove(), changed = hunting() ? null : applyChange(), news = chMorning();
   const boss = bossMorning();
   S.duty = changed && remoteDays() ? 'first' : newDuty();
