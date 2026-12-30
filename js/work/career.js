@@ -164,7 +164,7 @@ function careerNow(body, got, asks) {
   if (asks.length) todo.push({ label: '異動の希望を出せる', note: asks.map(k => ROLES[k].name.replace(/（.*/, '')).join('・'), on: () => careerNote('role') });
   if (!S.biz && bizCond().every(x => x[1])) todo.push({ label: '起業できる', note: '自分の会社を作る', on: () => foundHome() });
   if (batonOk()) todo.push({ label: 'バトンをわたせる', note: 'つぎの主人公へ', on: () => batonHome() });
-  return (todo.length ? [{ head: 'いまできること' }, ...todo] : []).concat({ head: 'ふりかえる' }, { label: '思い出年表', note: S.tl.length + '件', on: () => timeline() });
+  return (todo.length ? [{ head: 'いまできること' }, ...todo] : []).concat({ head: 'もっと見る' }, { label: 'できることの一覧（目標）', note: '発展すると、できること', on: () => howHome('goal') }, { label: '思い出年表', note: S.tl.length + '件', on: () => timeline() });
 }
 // 職種ごとの年収を、等級を切りかえてくらべる
 function careerPay(body) {

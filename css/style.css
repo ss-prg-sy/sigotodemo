@@ -312,3 +312,25 @@ input.name:focus{outline:3px solid #a9cdf0;border-color:var(--go)}
 .bet .bmsg{margin-top:0}
 .bet .opts button{min-height:62px;font-size:14px}
 }
+/* あそびかた */
+.tabs:has(:nth-child(5)) button{padding:0;font-size:13.5px;white-space:nowrap}
+#btnHow{background:rgba(255,255,255,.18);color:#fff;border:1.5px solid rgba(255,255,255,.75)}
+#title #btnHow{min-height:46px;font-size:16px}
+.how{display:flex;align-items:center;gap:13px;margin-top:10px;padding:9px 12px;border-radius:14px;background:var(--soft)}
+.how svg{flex:none}
+.how b,.goals b,.flow b{display:block;font-size:15.5px;line-height:1.4}
+.how span,.goals span,.flow span{display:block;font-size:13.5px;line-height:1.5;color:#44516a}
+.flow{list-style:none;counter-reset:n;margin:12px 0 0;padding:0}
+.flow li{position:relative;counter-increment:n;padding:0 0 13px 44px}
+.flow li:before{content:counter(n);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--go);color:#fff;font-weight:bold;font-size:15px;line-height:30px;text-align:center}
+.flow li:not(:last-child):after{content:"";position:absolute;left:14px;top:33px;bottom:3px;width:2px;background:var(--edge)}
+.goals>div{display:grid;grid-template-columns:1fr auto;gap:1px 10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.goals i{white-space:pre-line;font-style:normal;font-size:12.5px;line-height:1.5;color:var(--deep);text-align:right;max-width:150px}
+.goals span,.goals .clock{grid-column:1/-1}
+.goals .clock{height:7px;margin:5px 0 1px}
+.goals .ok,.goals .can{align-self:start;padding:1px 10px;border-radius:10px;background:#dff1e1;color:#2f7a45;font-weight:bold}
+.goals .can{background:#ffe9a8;color:#7a5200}
+.words div{justify-content:flex-start}
+.words span{flex:none;width:66px;font-weight:bold;color:var(--deep)}
+#sheet .words b{font-weight:normal;text-align:left;line-height:1.5}
+#sheet:has(.goals) .ask span{font-size:14px}
