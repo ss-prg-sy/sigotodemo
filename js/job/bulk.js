@@ -53,5 +53,5 @@ function bulkDocs(cs) {
   const roleOf = c => rolesFor(c)[0];
   cs.forEach(c => { const x = { st: 'doc', day: S.day, role: roleOf(c) }; x.ok = chScore(c, x, cvPt() * 5) >= 10; S.ch.apps[c.id] = x; });
   S.t += bulkMin(cs.length); addSta(-bulkSta(cs.length)); S.log.push(cs.length + '社にまとめて応募した'); updateHud();
-  sheet(cs.length + '社に応募した！', '結果は、つぎの平日の朝にまとめて届きます。', [{ label: '転職サイトにもどる', main: 1, on: chHome }], listBox(cs.map(c => [c.name, ROLES[roleOf(c)].name.replace(/（.*/, '')]))); passBy();
+  sheet(cs.length + '社に応募した！', '結果は、つぎの平日の朝にまとめて届きます。', [{ label: '転職サイトにもどる', main: 1, on: chHome }], listBox(cs.map(c => [c.name, roleIn(roleOf(c), c).name.replace(/（.*/, '')]))); passBy();
 }

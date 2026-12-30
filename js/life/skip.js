@@ -44,7 +44,7 @@ function autoDay(sum, note, used, rate) {
   } else if (!isHoliday() && !S.worked) {
     const base = dayPay(before), jobs = Object.keys(roleJobs()); let stars = S.work ? S.work.stars.reduce((a, b) => a + b, 0) : 0;       // 仕事の途中からなら、つづきから
     for (let i = S.work ? S.work.slot : 0; i < SLOTS.length; i++) stars += autoSlot(jobs, 14);
-    earn(base + skillPay(base, stars)); S.worked = true; trustUp(stars); S.solo = 0; const pj = projDay(stars).text.trim(); if (S.biz ? pj : /炎上|リリース/.test(pj)) note(pj, 1); if (S.biz) { aplAuto(note); bizAuto(note); } sum.work++; sum.stars += stars; grew(growTown(2, lv));
+    earn(base + skillPay(base, stars)); S.worked = true; trustUp(stars); S.solo = 0; const pd = projDay(stars), pj = pd.text.trim(); if (S.biz ? pj : pd.hot) note(pj, 1); if (S.biz) { aplAuto(note); bizAuto(note); } sum.work++; sum.stars += stars; grew(growTown(2, lv));
     if (rankIdx() > before && !S.biz) { addMood(15); remember(titleNow() + 'に昇進した', 'work'); note(titleNow() + 'に昇進した！', 1); }
   } else if (isHoliday()) { const n = Math.min(1500, Math.max(0, S.money)); pay(n); addMood(6); addSta(10); grew(growTown(6, lv)); }
   festAuto(note); const ev = dayEvent(used, rate); if (ev) note(ev);

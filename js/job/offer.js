@@ -24,10 +24,10 @@ function recruit(c) {
   if (c.wage === 'annual') warn.push('残業代は出ません。かわりに、できばえの手当が大きめです。'); if (c.wage === 'fixed') warn.push('残業代は、4週ごとに' + FIXED_OT + '回をこえたぶんから出ます。'); if (!c.bonus) warn.push('ボーナスはありません。');
   const part = (h, rows) => body.append(el('h3', 'part', h), Array.isArray(rows) ? listBox(rows) : el('p', 'say', rows));
   part('仕事の中身', T[0] + '\n' + T[1]);
-  part('まかされる仕事の割合（開発の場合）', Object.keys(c.mix).sort((a, b) => c.mix[b] - c.mix[a]).map(k => [JOBS[k].name, Math.round(c.mix[k] / sum * 100) + '%']));
+  part('まかされる仕事の割合（' + roleTag('dev', c) + 'の場合）', Object.keys(c.mix).sort((a, b) => c.mix[b] - c.mix[a]).map(k => [jobOf(k, c).name, Math.round(c.mix[k] / sum * 100) + '%']));
   part('お金', [[hunting() ? '1年目の年収' : 'あなたの年収', t.year + '万円'], ['1日のきほん給', yen(t.day)], ['4週ごとのめやす', yen(t.month)], ['住宅手当（4週ごと）', c.home ? yen(c.home) : 'なし'], ['ボーナス（8週ごと）', t.bonus ? yen(t.bonus) : 'なし'], ['残業代', WAGE[c.wage]], ['社員の平均年収', c.pay + '万円']]);
   part('働き方', [['勤務地', c.bld.name + ' ' + c.floor + '階'], ['時間', t.hours], ['リモート', t.remote >= 5 ? 'ほぼ毎日できる' : t.remote ? '週' + t.remote + '日まで' : 'なし'], ['休み', '土曜・日曜'], ['有休', '入社した日に' + restFirst(c) + '日\n1年でさらに' + restYear(c, 0) + '日'], ['いそがしさ', dots(c.busy)]]);
-  part('会社のこと', [['社員', c.people.toLocaleString('ja-JP') + '人'], ['立場（商流）', FLOW[c.flow]], ['担当する工程', PHASE[c.phase]], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)]]);
+  part('会社のこと', [['社員', c.people.toLocaleString('ja-JP') + '人'], ['立場（商流）', FLOW[c.flow]], ['担当する工程', phaseText(c)], ['成長できる', dots(c.grow)], ['安定', dots(c.stable)]]);
   part('大切にしていること', VALUE[c.type]);
   if (warn.length) part('入る前に知っておきたいこと', warn.map(w => '・' + w).join('\n'));
   sheet(c.name + '　募集要項', CO_TYPES[c.type].name + (c === myCo() && !hunting() ? '（いまの会社）' : '') + '\n「' + c.catchy + '」', (offerPool().length + (hunting() ? 0 : 1) > 1 ? [{ label: 'ほかの会社とくらべる', main: 1, on: () => compareOffers(c) }] : []).concat(offerPool().includes(c) ? { label: hunting() ? 'この会社に入る' : '内定の返事をする', on: () => takeOffer(c) } : []).concat(hunting() && offerPool().includes(c) ? declineOption(c) : []), body);
@@ -41,7 +41,7 @@ function compareOffers(first) {
   const rows = [
     num(hunting() ? '1年目の年収' : 'あなたの年収', c => termsOf(c).year, v => v + '万円'), num('平均年収', c => c.pay, v => v + '万円'), num('4週ごとのめやす', c => termsOf(c).month, yen), num('住宅手当', c => c.home, v => v ? yen(v) : 'なし'),
     num('ボーナス（8週ごと）', c => termsOf(c).bonus, v => v ? yen(v) : 'なし'), txt('残業代', c => WAGE[c.wage]), num('リモート', c => termsOf(c).remote, v => v >= 5 ? 'ほぼ毎日' : v ? '週' + v + '日' : 'なし'), txt('時間', c => termsOf(c).hours), num('有休（入社した日）', restFirst, v => v + '日'),
-    num('いそがしさ', c => c.busy, dots, 1), num('成長できる', c => c.grow, dots), num('安定', c => c.stable, dots), txt('工程', c => PHASE[c.phase]), txt('立場', c => FLOW[c.flow]), txt('多い仕事', c => JOBS[Object.keys(c.mix).sort((a, b) => c.mix[b] - c.mix[a])[0]].name), txt('勤務地', c => c.bld.name), txt('社員', c => c.people.toLocaleString('ja-JP') + '人'),
+    num('いそがしさ', c => c.busy, dots, 1), num('成長できる', c => c.grow, dots), num('安定', c => c.stable, dots), txt('工程', phaseText), txt('立場', c => FLOW[c.flow]), txt('多い仕事', c => jobOf(Object.keys(c.mix).sort((a, b) => c.mix[b] - c.mix[a])[0], c).name), txt('勤務地', c => c.bld.name), txt('社員', c => c.people.toLocaleString('ja-JP') + '人'),
   ];
   const draw = () => {
     chips.replaceChildren(...pool.map(c => { const b = el('button', on.includes(c) ? 'on' : '', c.name + (c === myCo() && !hunting() ? '（いま）' : '')); b.setAttribute('aria-pressed', on.includes(c)); b.onclick = () => { if (!on.includes(c)) { on = [on[1], c]; draw(); } }; return b; }));

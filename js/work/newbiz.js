@@ -28,10 +28,12 @@ const venCut = (t, k) => S.biz && (S.biz.ven || []).some(v => v.st === 'on' && v
 const venOpt = b => ({ label: '新しい事業', note: venOf(b).length ? venOf(b).length + 'つ' + (venIn(b) ? '・1日 ' + plusYen(venIn(b)) : '') : 'アプリ・お店・まちづくり', on: () => venHome() });
 const venLeft = v => 'あと' + Math.max(1, v.end - townDay()) + '日';
 
+// あといくつ始められるか。本業のある会社は、ほかの会社より2つ多い（ふえたぶんは本業だけ）
+const venRoom = (b, c) => { const l = venOf(b), all = venSlots(b) + (MAIN_VEN[b.kind] ? 2 : 0) - l.length, n = isMain(b, c) ? all : Math.min(all, venSlots(b) - l.filter(v => !isMain(b, v.c)).length); return 'あと' + (c === 'food' ? n + 'けん出せる' : n + 'つ始められる'); };
 function venHome() {
   const b = S.biz; if (!b) return careerNote(); const l = venOf(b), opts = firstOpt(b);
   if (l.length) opts.push({ head: 'いまの事業' }, ...l.map(v => ({ label: v.name, note: v.st === 'dev' ? VEN_ITEM[v.t][1] + '\n準備中 ' + venLeft(v) : VEN_RES[v.res] + '\n1日 ' + plusYen(venDay(v)), on: () => venCard(v) })));
-  opts.push({ head: '新しく始める' }, ...Object.keys(VEN).map(c => { const k = VEN[c], no = l.length >= venSlots(b) + (MAIN_VEN[b.kind] ? 2 : 0) || !isMain(b, c) && l.filter(v => !isMain(b, v.c)).length >= venSlots(b) ? (venSlots(b) < 5 ? '社員が' + venSlots(b) * 10 + '人になったら' : 'これ以上は手がまわらない') : c === 'food' && !freeLots().length ? FIELD_NAME + 'に空き地がない' : b.cash < venMin(b, c) * 1e4 ? '会社のお金が ' + bigYen(venMin(b, c) * 1e4) + 'から' : ''; return { label: k.name, note: no || (isMain(b, c) ? '本業。当たりやすく、2つ多く持てる' : k.about), off: !!no, on: () => venPick(c) }; }), { label: '経営にもどる', on: () => bizHome() });
+  opts.push({ head: '新しく始める' }, ...Object.keys(VEN).map(c => { const k = VEN[c], no = l.length >= venSlots(b) + (MAIN_VEN[b.kind] ? 2 : 0) || !isMain(b, c) && l.filter(v => !isMain(b, v.c)).length >= venSlots(b) ? (venSlots(b) < 5 ? '社員が' + venSlots(b) * 10 + '人になったら' : 'これ以上は手がまわらない') : c === 'food' && !freeLots().length ? FIELD_NAME + 'に空き地がない' : b.cash < venMin(b, c) * 1e4 ? '会社のお金が ' + bigYen(venMin(b, c) * 1e4) + 'から' : ''; return { label: k.name, note: no || (isMain(b, c) ? '本業で、当たりやすい' : k.about) + '\n' + venRoom(b, c), off: !!no, on: () => venPick(c) }; }), { label: '経営にもどる', on: () => bizHome() });
   sheet('新しい事業', '会社のお金で、別の仕事を始めます。町の声をよく聞くほど、当たりやすくなります。\n会社のお金：' + bigYen(b.cash), opts); setFree('経営', () => bizHome());
 }
 function venPick(c) {

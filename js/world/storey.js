@@ -48,7 +48,7 @@ const coFloors = c => { const b = coOwn(c); return b ? ownFloors(b) : 0; }, floo
 function coStops(c) {
   const n = coFloors(c), l = [], food = n >= 5 ? 1 : 0, park = n >= 9 ? 1 : 0, a = 2 + food, m = n - a - park, k = Math.min(FLOOR_DEPT.length, m);
   if (food) l.push({ name: '社員食堂', hall: 'food', from: 2, to: 2 });
-  for (let i = 0; i < k; i++) l.push({ name: FLOOR_DEPT[i][0], type: FLOOR_DEPT[i][1], from: a + Math.floor(i * m / k), to: a + Math.floor((i + 1) * m / k) - 1 });
+  for (let i = 0; i < k; i++) l.push({ name: craftOf(c) ? craftOf(c).dept[i] : FLOOR_DEPT[i][0], type: craftOf(c) ? null : FLOOR_DEPT[i][1], from: a + Math.floor(i * m / k), to: a + Math.floor((i + 1) * m / k) - 1 });
   if (park) l.push({ name: '空中庭園', hall: 'park', from: n - 1, to: n - 1 });
   return l.concat({ name: c.id === -1 ? '社長室のある階' : '本部', top: 1, from: n, to: n });
 }

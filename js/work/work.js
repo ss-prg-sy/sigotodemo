@@ -8,7 +8,7 @@ const JOBS = {
 let jobTimer = 0;
 // 仕事をはじめる。1問目に答えるまでは、やめて選びなおせる
 function runJob(k) {
-  JOBS[k].run(jobDone); const here = isRemote() || JOBS[k].at === 'desk';
+  (S.work.req ? JOBS[k] : jobOf(k)).run(jobDone); const here = isRemote() || JOBS[k].at === 'desk';
   setExit(here ? () => { S.work.task = null; chooseJob(); } : closeSheet, 'やめる');
 }
 // 体力が少ないと、制限時間が短くなる
@@ -82,7 +82,7 @@ function playTalk(done) {
         playSe(ok ? 'good' : 'bad'); setTimeout(next, 1100);
       };
     });
-    sheet((reqSet('talk') ? reqWho() + 'と打合せ（' : inHouse() ? '社員の相談（' : (isRemote() ? 'オンライン' : 'お客さまとの') + '打合せ（') + i + '/3）', (reqSet('talk') ? reqWho() : inHouse() ? '社員さん' : 'お客さま') + 'がこう言っています。どうする？', null, body);
+    sheet((reqSet('talk') ? reqWho() + 'と打合せ（' : inHouse() ? '社員の相談（' : craftOf() ? craftOf().talkT + '（' : (isRemote() ? 'オンライン' : 'お客さまとの') + '打合せ（') + i + '/3）', (reqSet('talk') ? reqWho() : inHouse() ? '社員さん' : craftOf() ? craftOf().who : 'お客さま') + 'がこう言っています。どうする？', null, body);
   };
   next();
 }
@@ -145,7 +145,7 @@ function atSpot(id) {
   const w = S.work, back = [{ label: 'もどる', main: 1, on: closeSheet }], b = byId(id);
   if (tour != null) return tourCard();
   if (guestNow()) return S.visit != null && id === 'meet' ? (hunting() ? interview() : chInterview(COMPANIES[S.visit]), setExit(closeSheet, 'もどる')) : sheet(b.name, S.visit != null ? '社員さんの場所みたい。会議室Aへ行こう。' : '面接は終わった。そっと帰ろう。', back);
-  if (id === 'meet' && moveReady() && !(working() && w.task && JOBS[w.task].at === 'meet')) return sheet('会議室A', '人事が待っている。「' + ROLES[S.move.role].name + '」への面談を受ける？', [{ label: '面談を受ける', note: '30分 / 体力-5', main: 1, on: moveInterview }, { label: 'またあとで', on: closeSheet }]);
+  if (id === 'meet' && moveReady() && !(working() && w.task && JOBS[w.task].at === 'meet')) return sheet('会議室A', '人事が待っている。「' + roleIn(S.move.role).name + '」への面談を受ける？', [{ label: '面談を受ける', note: '30分 / 体力-5', main: 1, on: moveInterview }, { label: 'またあとで', on: closeSheet }]);
   if (!working()) return sheet(b.name, S.worked ? '今日の仕事はもう終わり。帰ろう。' : 'いまは用事がない。', back);
   if (w.task) {
     if (JOBS[w.task].at === id) return runJob(w.task);
@@ -161,7 +161,7 @@ function chooseJob() {
   if (S.duty === 'server' && !w.checked && !w.opts.includes('server') && w.last !== 'server') w.opts[0] = 'server';
   if (w.opts.includes('server')) w.checked = true;
   w.req = null; const go = (k, req) => { w.task = k; w.req = req || null; if (far || JOBS[k].at === 'desk') runJob(k); else { closeSheet(); toast(byId(JOBS[k].at).name + 'へ行こう'); } };
-  sheet(SLOTS[w.slot].name, (role().proj && S.proj ? '「' + S.proj.n + '」' + projText() + '\n' : '') + (S.biz ? '社長、今日の予定です。どれにしますか？' : onFire() ? 'メールが鳴りやまない。どれから片づける？' : 'メールを確認。どの仕事からやる？') + (tired() ? '\n（つかれていて、集中が続かない…）' : ''), reqOpts(go).concat(w.opts.map(k => ({ label: jobName(k), note: far ? { bug: 'この席で', order: '画面を共有して', check: 'この席で', estimate: 'この席で' }[k] || 'オンラインで' : S.biz ? byId(JOBS[k].at).name + 'で' : JOBS[k].note, on: () => go(k) }))).concat({ label: 'おまかせで終わらせる', note: 'この仕事だけ、できばえは「ほどほど」', on: () => autoWork(false) }, ...(S.biz ? [{ label: '今日はここまでにする', note: 'あとは社員にまかせる', on: endWork }] : []), { label: 'あとで決める', on: closeSheet }), remoteBody() || deskStage(null, 0));
+  sheet(SLOTS[w.slot].name, (role().proj && S.proj ? '「' + S.proj.n + '」' + projText() + '\n' : '') + (S.biz ? '社長、今日の予定です。どれにしますか？' : wordOf()[onFire() ? 'busy' : 'call']) + (tired() ? '\n（つかれていて、集中が続かない…）' : ''), reqOpts(go).concat(w.opts.map(k => ({ label: jobName(k), note: far ? { bug: 'この席で', order: '画面を共有して', check: 'この席で', estimate: 'この席で' }[k] || 'オンラインで' : S.biz ? byId(JOBS[k].at).name + 'で' : jobOf(k).note, on: () => go(k) }))).concat({ label: 'おまかせで終わらせる', note: 'この仕事だけ、できばえは「ほどほど」', on: () => autoWork(false) }, ...(S.biz ? [{ label: '今日はここまでにする', note: 'あとは社員にまかせる', on: endWork }] : []), { label: 'あとで決める', on: closeSheet }), remoteBody() || deskStage(null, 0));
 }
 function jobDone(n, text) {
   const w = S.work; w.stars.push(n); S.sk[w.task] = sk(w.task) + n; addSta(-Math.round((onFire() ? 1.3 : 1) * (isRemote() ? 11 * (w.place === 'home' ? (hasBig('desk') ? 0.8 : 1) * (S.home === 'house' ? 0.9 : 1) : 1) : 14) * (0.7 + myCo().busy * 0.1))); addMood(n === 3 ? -3 : -7);

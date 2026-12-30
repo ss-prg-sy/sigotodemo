@@ -36,8 +36,8 @@ const officeCo = () => S.visit != null ? COMPANIES[S.visit] : S.leaving != null 
 const JOIN = [13, 0, 2, 4, 9, 11, 7, 1, 8, 10, 5, 12, 6, 3];
 function teamOf(c) {
   const p = FLOORS[floorTier(c)], n = c.id === -1 ? c.people - 1 : p.max, on = JOIN.filter(k => p.seats[k]).slice(0, n);
-  const key = c.id + '|' + S.gone.join() + '|' + p.tier + '|' + on.length; if (teams[key]) return teams[key];
-  const make = (s, i, n) => { const nm = NAME_POOL[(c.id * 7 + i * 3 + n + 40) % NAME_POOL.length] + (i === 3 ? '部長' : i === 4 ? 'PL' : 'さん'); return { name: nm, key: c.id + ':' + nm + (n ? ':' + n : ''), job: s.p.job, lines: s.p.lines, c: LOOK_C[(i * 5 + c.id + n * 3 + 14) % 14], hair: LOOK_H[(i * 3 + c.id + n + 8) % 8] }; };
+  const key = c.id + '|' + c.type + '|' + S.gone.join() + '|' + p.tier + '|' + on.length; if (teams[key]) return teams[key];
+  const make = (s, i, n) => { const nm = NAME_POOL[(c.id * 7 + i * 3 + n + 40) % NAME_POOL.length] + (i === 3 ? '部長' : i === 4 ? 'PL' : 'さん'); return { name: i === 4 && craftOf(c) ? nm.replace('PL', roleTag('pl', c)) : nm, key: c.id + ':' + nm + (n ? ':' + n : ''), ...craftStaff(c, i) || { job: s.p.job, lines: s.p.lines }, c: LOOK_C[(i * 5 + c.id + n * 3 + 14) % 14], hair: LOOK_H[(i * 3 + c.id + n + 8) % 8] }; };
   return teams[key] = STAFF.map((s, i) => { let q = c.id === MY_FIRST ? s.p : make(s, i, 0), n = 0; while (S.gone.includes(fkey(q))) q = make(s, i, ++n); return { k: i, seat: p.seats[i], here: on.includes(i), p: q }; });
 }
 const hereNow = () => staffNow().filter(s => s.here);
@@ -45,7 +45,7 @@ const hereNow = () => staffNow().filter(s => s.here);
 const EXTRA_JOBS = ['開発の人', 'となりのチームの人', '営業の人', 'デザインの人', '運用の人', '企画の人', '派遣で来ている人', '別のプロジェクトの人', '研究の人'];
 const EXTRA_LINES = [['あ、おつかれさまです。', 'いま、すごく集中してたところ。'], ['そちらの案件、順調ですか？', 'うちのチーム、明日リリースなんです。'], ['これから外まわりです。', '名刺、切らしちゃった。'], ['この青とこの青、どっちがいいと思います？', '余白は、休けい所みたいなものです。'], ['夜のうちに直しておきました。', '静かな日が、いちばんです。'], ['会議のための会議が、さっき終わりました。', 'アイデア、募集中です。'], ['来月から、別の現場なんです。', 'ここの席、窓が見えて好きです。'], ['このフロア、広くて迷いますよね。', '席がえのたびに、筋肉痛です。'], ['10年後の役に立つ予定です。', '失敗の記録が、いちばんの宝物です。']];
 const EXTRA_LOOKS = CROWD_LOOKS.map((l, i) => Object.assign({}, l, { name: '社員さん', job: EXTRA_JOBS[i], lines: EXTRA_LINES[i] }));
-const extraNow = () => floor.dept ? floor.extra.map((seat, i) => ({ k: 20 + i, seat, p: EXTRA_LOOKS[(i * 5 + offF) % 9] })) : floor.extra.slice(0, S.biz && officeCo().id === -1 ? Math.ceil(Math.max(0, S.biz.n - floor.max) && Math.min(floor.fill, S.biz.n - floor.max) * styleOf(S.biz).seat) : 99).map((seat, i) => ({ k: 20 + i, seat, p: EXTRA_LOOKS[(i * 5 + officeCo().id + 9) % 9] }));
+const extraNow = () => floor.dept ? floor.extra.map((seat, i) => ({ k: 20 + i, seat, p: craftExtra(officeCo())[(i * 5 + offF) % 9] })) : floor.extra.slice(0, S.biz && officeCo().id === -1 ? Math.ceil(Math.max(0, S.biz.n - floor.max) && Math.min(floor.fill, S.biz.n - floor.max) * styleOf(S.biz).seat) : 99).map((seat, i) => ({ k: 20 + i, seat, p: craftExtra(officeCo())[(i * 5 + officeCo().id + 9) % 9] }));
 const staffNow = () => withKids(teamOf(officeCo()), officeCo().id);
 const fkey = p => p.key || p.name;        // 仲良し度の名札
 
@@ -112,7 +112,8 @@ function makeOfficeMesh(uv) {
   [[2, 1, 3, 2]].concat(p.table ? [[...p.table, 2, 2]] : [], p.more || []).forEach(([x, y, w, h]) => { m.box(x + 0.05, 0.4, y + 0.1, x + w - 0.05, 0.47, y + h - 0.1, wood); m.box(x + w / 2 - 0.3, 0, y + h / 2 - 0.3, x + w / 2 + 0.3, 0.4, y + h / 2 + 0.3, leg); [[x + w + 0.4, y + 0.6], [x + w + 0.4, y + 1.5], [x - 0.4, y + 0.6], [x - 0.4, y + 1.5]].forEach(([a, b]) => { m.box(a - 0.2, 0.2, b - 0.2, a + 0.2, 0.27, b + 0.2, [0.3, 0.45, 0.5]); m.tube(a, 0, b, 0.2, 0.05, 0.05, leg, 5); }); });
   m.box(2.4, 0.85, 0.02, 4.6, 2.05, 0.08, dark); pic('sheet', 2.5, 0.92, 0.09, 2, 1.06); (p.more || []).forEach(([x, , w]) => { m.box(x + w / 2 - 1.05, 0.85, 0.02, x + w / 2 + 1.05, 1.95, 0.08, dark); pic('sheet', x + w / 2 - 0.97, 0.92, 0.09, 1.94, 0.96); }); m.box(p.board - 0.05, 0.72, 0.01, p.board + 3.05, 1.9, 0.05, leg); pic('board', p.board, 0.76, 0.06, 3, 1.1);
   // サーバー室
-  for (let i = 0; i < p.server[1]; i++) { const x = p.server[0]; m.box(x + 0.05 + i, 0, 0.1, x + 0.95 + i, 1.62, 0.9, dark); pic('rack', x + 0.05 + i, 0.01, 0.91, 0.9, 1.6); }
+  if (craftOf(officeCo())) craftRoom(m, officeCo().type, ...p.server);
+  else for (let i = 0; i < p.server[1]; i++) { const x = p.server[0]; m.box(x + 0.05 + i, 0, 0.1, x + 0.95 + i, 1.62, 0.9, dark); pic('rack', x + 0.05 + i, 0.01, 0.91, 0.9, 1.6); }
   // 休憩室
   if (p.vend != null) { m.box(p.vend + 0.05, 0, 0.1, p.vend + 0.95, 1.56, 0.85, [0.7, 0.22, 0.17]); pic('vend', p.vend + 0.05, 0, 0.86, 0.9, 1.55); }
   { const x = p.coffee; m.box(x + 0.05, 0, 0.1, x + 1.95, 0.8, 0.8, [0.93, 0.9, 0.84]); m.box(x + 0.02, 0.8, 0.06, x + 1.98, 0.86, 0.86, wood); m.box(x + 0.9, 0.86, 0.2, x + 1.3, 1.3, 0.6, dark); [0.3, 0.45, 0.6].forEach(a => m.tube(x + a, 0.86, 0.5, 0.98, 0.05, 0.05, ONE, 7)); }

@@ -112,12 +112,13 @@ function serverStage(press) {
 function releaseStage(kind, hits, how) {
   if (kind === 'price') return isRemote() ? callView(myCo(), guest(3), 'お客さま') : meetStage([{ p: guest(3), name: 'お客さま' }], how);
   if (kind === 'desk') return deskStage(null, how);
+  if (kind === 'kitchen') return kitchenStage(null, how, false, hits); if (kind === 'site') return siteStage([0, 0, 0].slice(0, hits), how);
   return stage(720, 330, [{ o: rackMesh('hits', hits) }].concat(bodyParts(ME, 1.75, 0, 1.5, how ? 0 : 2.6, 1.5), how ? [{ o: (() => { const m = new Mesh(); feel(m, 2.28, 1.6, 1.6, how); return m; })() }] : []), { x: 0, y: 1.3, z: 0.6, yaw: 0, pitch: 0.12, dist: 8.2, tan: 0.17 }, RACK_OPT);
 }
 // 話を聞く相手。リモートの日は、画面ごしになる
 let talkNo = 0;
 function talkStage(how, fresh) {
-  if (fresh) talkNo = Math.floor(Math.random() * 14); const home = inHouse(), name = home ? '社員さん' : 'お客さま', p = guest(talkNo);
+  if (fresh) talkNo = Math.floor(Math.random() * 14); const home = inHouse(), name = home ? '社員さん' : craftOf() ? craftOf().who : 'お客さま', p = guest(talkNo);
   return isRemote() ? callView(myCo(), p, name) : meetStage([{ p, name }], how);
 }
 const pickStage = (q, order, how) => { const at = NAME_POOL; return meetStage(order.map(t => { const n = t.split('さん')[0]; return { p: guest(Math.max(0, at.indexOf(n)) % 14), name: n + 'さん' }; }), 0); };

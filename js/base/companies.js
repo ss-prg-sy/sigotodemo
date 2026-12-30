@@ -89,7 +89,7 @@ const restPlus = c => c.stable >= 5 ? 5 : c.stable >= 4 ? 3 : 0, restFirst = c =
 function restGain(c, days) { const k = Math.max(0, Math.floor(days / 28)), n = restYear(c, Math.floor(k / 13)), i = k % 13; return Math.ceil(n * (i + 1) / 13) - Math.ceil(n * i / 13); }
 const perkText = c => (c.home ? '住宅手当' + c.home / 10000 + '万円' : '住宅手当なし') + '・' + (c.bonus ? 'ボーナス' + (c.bonus >= 8 ? '多め' : c.bonus >= 4 ? 'あり' : '少し') : 'ボーナスなし') + '・有休' + restFirst(c) + '日';
 COMPANIES.forEach(c => { c.style = STYLE_BY_NAME[c.name] || STYLE_OF[c.type]; [c.home, c.bonus] = PERK_BY_NAME[c.name] || PERK_OF[c.type]; });
-const standRows = c => [['立場（商流）', FLOW[c.flow]], ['担当する工程', PHASE[c.phase]], ['給与のタイプ', WAGE[c.wage]], ['働き方', STYLE[c.style].name], ['待遇', perkText(c)]];
+const standRows = c => [['立場（商流）', FLOW[c.flow]], ['担当する工程', phaseText(c)], ['給与のタイプ', WAGE[c.wage]], ['働き方', STYLE[c.style].name], ['待遇', perkText(c)]];
 const WORDS = [
   ['商流', '仕事が届くまでの順番。お客さまから直接受けるのが「元請け」、そこから分けてもらうのが「2次請け」「3次請け」。元に近いほど、給料は高くなりやすい。'],
   ['平均年収', 'その会社で働く人みんなの平均。1年目はこれより低く、経験をつむと近づいて、上の役職になるとこえる。'],
