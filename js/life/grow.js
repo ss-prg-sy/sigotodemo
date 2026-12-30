@@ -86,7 +86,7 @@ function giveTo(b, v) {
 // 朝：工事が終わった建物を大きくする
 function growMorning() {
   addMood(upDaily()); const made = planMorning(), done = BUILDINGS.filter(b => S.build[b.id] && S.day >= S.build[b.id]); if (!done.length && !made.length) return null;
-  const list = made.concat(done.map(b => { const pts = Math.min(240, UP_COST[b.kind] / 2 * (1 + upOf(b) * 0.5)); delete S.build[b.id]; S.town += pts; if (mallWait(b)) { clearForMall(); return '4つのお店が合体して、「' + b.name + '」が開店した。' + (plazaOn() ? '南の跡地は広場になった' : ''); } S.up[b.id] = upOf(b) + 1; return '「' + placeName(b) + '」が、' + upName(b) + 'になった'; }), settleTown());
+  const list = made.concat(done.map(b => { const pts = Math.min(240, UP_COST[b.kind] / 2 * (1 + upOf(b) * 0.5)); delete S.build[b.id]; S.town += pts; if (mallWait(b)) { const at = S.home; clearForMall(); return '4つのお店が合体して、「' + b.name + '」が開店した。' + (plazaOn() ? '南の跡地は広場になった' : '') + (S.home !== at ? '。わが家の場所だったので、ひだまり荘へ移った（買った家のお金は、もどってきた）' : ''); } S.up[b.id] = upOf(b) + 1; return '「' + placeName(b) + '」が、' + upName(b) + 'になった'; }), settleTown());
   made.concat(list.filter(t => t.startsWith('4つの'))).forEach(t => remember(t, 'town')); done.filter(b => upOf(b) >= UP_MAX).forEach(b => remember('「' + placeName(b) + '」が、いちばん大きくなった', 'town'));
   if (scene === 'town') refreshTown(); S.log.push(...list);
   return { list, show: () => showTownUp(list, null, '工事が終わりました！') };

@@ -2,18 +2,28 @@
 // S.home=住まい / S.loan={left, per} / S.car={kind, col} / S.carAt='home'|'city' / S.owe=払えなかった回数 / S.drank=今日お酒を飲んだ
 const HOMES = {
   apart: { b: 'home', name: 'ひだまり荘', type: 'アパート', first: 0, rent: 45000, park: 8000, slots: 1, sta: 0, about: '最初から住んでいる、日当たりのいい一部屋。', good: 'とにかく安い' },
-  mansion: { b: 'home2', name: 'メゾンかわせみ', type: 'マンション', first: 300000, rent: 90000, park: 12000, slots: 1, sta: 6, big: 1, about: '川ぞいに近い、広めの部屋。大きな家具も置ける。', good: 'ほどよい広さと値段' },
-  house: { b: 'home3', name: '川むこうの一軒家', type: '庭つき一軒家', first: 2400000, rent: 30000, park: 0, slots: 2, sta: 10, big: 1, buy: 1, about: '静かな住宅地の、自分だけの家。駅からは遠いけれど、駐車場つき。', good: 'よく休める・庭しごと・在宅の仕事が楽' },
-  tower: { b: 'home4', name: 'タワーかもめ', type: 'タワーマンション', first: 1200000, rent: 260000, park: 35000, slots: 2, sta: 8, big: 1, about: '駅から歩いてすぐ、32階の部屋。毎月のお金は、町でいちばん高い。', good: '窓から町をひとりじめ・駅が近い・住人用ジム' },
+  mansion: { b: 'home2', name: 'メゾンかわせみ', type: 'マンション', first: 300000, rent: 90000, park: 12000, slots: 1, sta: 6, big: 1, about: '広めの部屋。大きな家具も置ける。', good: 'ほどよい広さと値段' },
+  house: { b: 'home3', name: '川むこうの一軒家', type: '庭つき一軒家', first: 2400000, rent: 30000, park: 0, slots: 2, sta: 10, big: 1, buy: 1, about: '静かで落ちつける、自分だけの家。駐車場つき。', good: 'よく休める・庭しごと・在宅の仕事が楽' },
+  tower: { b: 'home4', name: 'タワーかもめ', type: 'タワーマンション', first: 1200000, rent: 260000, park: 35000, slots: 2, sta: 8, big: 1, about: '見晴らしのいい、32階の部屋。毎月のお金も、とびきり高い。', good: '窓から町をひとりじめ・住人用ジム' },
+  gran: { b: 'mansion', name: 'グランみなと', type: '新しいマンション', first: 600000, rent: 150000, park: 20000, slots: 1, sta: 7, big: 1, fun: 'lounge', like: 'mansion', about: '住人どうしの行き来が多い、にぎやかなマンション。', good: '広い部屋・住人用ラウンジ' },
 };
-const LOAN = { first: 400000, per: 110000, n: 20, need: 420 };       // 一軒家のローン：頭金と、4週ごとの返済、必要な年収（万円）
+const LOAN = { first: 400000, per: 110000, n: 20, need: 420 }, loanOf = k => { const h = HOMES[k], l = h.loan || LOAN, n = h.near || 1; return { first: Math.round(l.first * n / 1e4) * 1e4, per: Math.round(l.per * n / 1e3) * 1e3, n: l.n, need: Math.round(l.need * n) }; };       // 買う家のローン：頭金と、4週ごとの返済、必要な年収（万円）
+// 駅に近いほど高く、遠いほど安い。near = 標準の何倍か。もとからある家は、はじめの場所がちょうど1倍
+const staWay = (b, x, y) => { const a = doorOf(byId('station')); return Math.abs(a.x - x - Math.floor(b.w / 2)) + Math.abs(a.y - y - b.h); };
+function priceHomes() {
+  Object.values(HOMES).forEach(h => {
+    const b = byId(h.b), d = staWay(b, b.x, b.y); if (!h.rent0) Object.assign(h, { rent0: h.rent, first0: h.first, way0: b.plotOf ? 35 : staWay(b, b.x0, b.y0) });
+    h.near = clamp(1 + (h.way0 - d) * 0.014, 0.6, 1.6); h.way = Math.max(1, Math.round(d / 4.6 * MIN_PER_SEC)); h.rent = Math.round(h.rent0 * h.near / 1e3) * 1e3; h.first = Math.round(h.first0 * h.near / 1e4) * 1e4;
+  });
+}
+const homeKeys = () => Object.keys(HOMES).filter(k => built(byId(HOMES[k].b)));       // いま町に建っていて、住める家（空き地に建てた家は life/move.js で足す）
 // 入居の審査：家賃の36か月ぶんの年収がいる（万円）。まとめて払って買う家と、最初の部屋には審査なし
 const needPay = k => HOMES[k].buy || k === 'apart' ? 0 : Math.ceil(HOMES[k].rent * 36 / 1e4);
 const payNow = () => yearPay(myCo(), S.role, S.sal), canRent = k => payNow() >= needPay(k);
 // 年収が上がって、新しく手がとどいた家
 function newHomes(was) {
-  const now = payNow(), o = Object.keys(HOMES).filter(k => k !== S.home && was < (needPay(k) || (HOMES[k].buy ? LOAN.need : 0)) && now >= (needPay(k) || LOAN.need)).map(k => HOMES[k].name + (HOMES[k].buy ? '（ローン）' : ''));
-  return o.length ? '\n\n年収が上がって、「' + o.join('」「') + '」の審査に通るようになりました。引っこしは、なぎさねこ不動産へ。' : '';
+  const now = payNow(), o = homeKeys().filter(k => k !== S.home && was < (needPay(k) || (HOMES[k].buy ? loanOf(k).need : 0)) && now >= (needPay(k) || loanOf(k).need)).map(k => HOMES[k].name + (HOMES[k].buy ? '（ローン）' : ''));
+  return o.length ? '\n\n年収が上がって、「' + o.slice(0, 3).join('」「') + '」' + (o.length > 3 ? 'など' + o.length + 'けん' : '') + 'の審査に通るようになりました。引っこしは、なぎさねこ不動産へ。' : '';
 }
 const homeNow = () => HOMES[S.home] || HOMES.apart, homeB = () => byId(homeNow().b);
 const hasBig = id => has(id) && !!homeNow().big;           // 広い部屋でだけ使える家具
@@ -52,18 +62,19 @@ function payMonth() {
 const sellBack = () => homeNow().buy ? Math.max(0, Math.round(homeNow().first * 0.7) - (S.loan ? S.loan.left * S.loan.per : 0)) : 0;
 function homeSigns() { Object.keys(HOMES).forEach(k => { const b = byId(HOMES[k].b); b.sign = k === 'house' ? S.home === 'house' ? 'わが家' : '売り家' : HOMES[k].name; b.verb = S.home === k ? '家に入る' : '見てみる'; }); }
 function setHome(k) { if (homeNow().buy) S.loan = null; S.home = k; homeSigns(); if (scene === 'town') refreshTown(); }
-const homeRows = k => { const h = HOMES[k]; return [['タイプ', h.type], [h.buy ? '買う値段' : k === 'apart' ? '引っこし代' : 'はじめのお金', h.first ? man(h.first) : 'なし'], [h.buy ? '税金と手入れ（4週ごと）' : '家賃（4週ごと）', man(h.rent)], ['駐車場（1台・4週ごと）', (h.park ? man(h.park) : '無料') + '\n' + h.slots + '台まで'], [h.buy ? 'ローンに必要な年収' : '審査に必要な年収', (h.buy ? LOAN.need : needPay(k)) ? (h.buy ? LOAN.need : needPay(k)) + '万円〜' : 'なし'], ['寝たときの体力', h.sta ? '+' + h.sta : 'ふつう'], ['いいところ', h.good]]; };
+const homeRows = k => { const h = HOMES[k]; return [['タイプ', h.type], ['駅から', '歩いて約' + h.way + '分' + (h.near > 1.04 ? '\n近いぶん、高め' : h.near < 0.96 ? '\n遠いぶん、安め' : '')], [h.buy ? '買う値段' : k === 'apart' ? '引っこし代' : 'はじめのお金', h.first ? man(h.first) : 'なし'], [h.buy ? '税金と手入れ（4週ごと）' : '家賃（4週ごと）', man(h.rent)], ['駐車場（1台・4週ごと）', (h.park ? man(h.park) : '無料') + '\n' + h.slots + '台まで'], [h.buy ? 'ローンに必要な年収' : '審査に必要な年収', (h.buy ? loanOf(k).need : needPay(k)) ? (h.buy ? loanOf(k).need : needPay(k)) + '万円〜' : 'なし'], ['寝たときの体力', h.sta ? '+' + h.sta : 'ふつう'], ['いいところ', h.good]]; };
 function enterEstate() {
   if (hunting()) return sheet('なぎさねこ不動産', '「社会人になったら、またおいで。いい部屋、さがしておくよ」', [Object.assign(outRow(), { main: 1 })]);
-  sheet('なぎさねこ不動産', '「どんな暮らしが、してみたいですか？」\nいまの4週ごとの支払いは ' + yen(monthlySum()) + '。\nあなたの年収は ' + payNow() + '万円。', Object.keys(HOMES).map(k => ({ label: HOMES[k].type + '\n' + HOMES[k].name, note: S.home === k ? 'いまの家' : 'はじめ ' + (HOMES[k].first ? man(HOMES[k].first) : 'なし') + '\n4週ごと ' + man(HOMES[k].rent) + (canRent(k) ? '' : '\n年収' + needPay(k) + '万円から'), off: S.home === k, on: () => homeDetail(k) })).concat({ label: '店を出る', on: closeSheet }));
+  const row = k => ({ label: HOMES[k].type + '\n' + HOMES[k].name, note: S.home === k ? 'いまの家' : 'はじめ ' + (HOMES[k].first ? man(HOMES[k].first) : 'なし') + '\n4週ごと ' + man(HOMES[k].rent) + '\n駅から約' + HOMES[k].way + '分' + (canRent(k) ? '' : '\n年収' + needPay(k) + '万円から'), off: S.home === k, on: () => homeDetail(k) }), l = homeKeys(), by = (a, b) => HOMES[a].first - HOMES[b].first;
+  sheet('なぎさねこ不動産', '「どんな暮らしが、してみたいですか？」\nいまの4週ごとの支払いは ' + yen(monthlySum()) + '。\nあなたの年収は ' + payNow() + '万円。', [{ head: '借りる' }, ...l.filter(k => !HOMES[k].buy).sort(by).map(row), { head: '買う' }, ...l.filter(k => HOMES[k].buy).sort(by).map(row)].concat({ label: '店を出る', on: closeSheet }));
 }
 function homeDetail(k) {
-  const h = HOMES[k], back = sellBack(), opts = [], out = homeNow().buy ? '\n\nいまの家は売ることになります（' + (back ? '+' + man(back) : 'ローンと相殺で0円') + '）。' : '';
+  const h = HOMES[k], LOAN = loanOf(k), back = sellBack(), opts = [], out = homeNow().buy ? '\n\nいまの家は売ることになります（' + (back ? '+' + man(back) : 'ローンと相殺で0円') + '）。' : '', move = k.startsWith('y-') && S.home !== k ? '\nいまの住人は、ひだまり荘に移ってくれます。' : '';
   if (S.home !== k) {
     opts.push({ label: h.buy ? 'まとめて払って買う' : 'ここに引っこす', note: !canRent(k) ? '年収' + needPay(k) + '万円から\n（いま' + payNow() + '万円）' : S.money + back < h.first ? 'お金がたりない' : h.first ? man(h.first) : '無料', main: 1, off: !canRent(k) || S.money + back < h.first, on: () => sure(h.name + 'に' + (h.buy ? '決める？' : '引っこす？'), 'はじめに払うお金：' + (h.first ? man(h.first) : 'なし') + '\n4週ごとの家賃など：' + man(h.rent) + out, h.buy ? '買う' : '引っこす', () => moveHome(k, h.first, null)) });
     if (h.buy) opts.push({ label: 'ローンで買う', note: payNow() < LOAN.need ? '年収' + LOAN.need + '万円から\n（いま' + payNow() + '万円）' : S.money < LOAN.first ? '頭金がたりない' : '頭金' + man(LOAN.first) + '\n4週ごと' + man(LOAN.per) + '×' + LOAN.n + '回', off: payNow() < LOAN.need || S.money < LOAN.first, on: () => sure('ローンで買う？', '頭金 ' + man(LOAN.first) + 'を払い、4週ごとに' + man(LOAN.per) + 'を' + LOAN.n + '回返します。' + out, 'ローンで買う', () => moveHome(k, LOAN.first, { left: LOAN.n, per: LOAN.per })) });
   }
-  sheet(h.name, h.about + out, opts.concat({ label: 'ほかの家を見る', on: enterEstate }), listBox(homeRows(k)));
+  sheet(h.name, h.about + move + out, opts.concat({ label: 'ほかの家を見る', on: enterEstate }), listBox(homeRows(k)));
 }
 function moveHome(k, cost, loan) {
   const back = sellBack(); if (back) earn(back); pay(cost); setHome(k); fitCars(); S.loan = loan; S.t += 120; addSta(-10); addMood(20); S.log.push(HOMES[k].name + 'に引っこした'); remember('「' + HOMES[k].name + '」に引っこした', 'life'); const up = growTown(20); updateHud();
@@ -74,10 +85,15 @@ function visitHome(k) {
   const h = HOMES[k];
   sheet(h.name, k === 'apart' ? '前に住んでいた部屋。なつかしい。' : h.about + '\n\n住みたくなったら「なぎさねこ不動産」へ。', [{ label: 'もどる', main: 1, on: closeSheet }], k === 'apart' ? null : listBox(homeRows(k)));
 }
-// 家ごとの楽しみ
+// 家ごとの楽しみ：[題, 説明, 分, 気分, 体力, 日記]
+const HOME_FUN = {
+  lounge: ['住人用ラウンジで本を読む', '気分+8 体力+3\n40分', 40, 8, 3, 'ラウンジで本を読んだ'], nap: ['ハンモックでひるねする', '気分+6 体力+10\n45分', 45, 6, 10, 'ハンモックでひるねした'],
+  tea: ['縁側でお茶を飲む', '気分+10 体力+4\n30分', 30, 10, 4, '縁側でお茶を飲んだ'], art: ['アトリエで絵をかく', '気分+15 体力-5\n90分', 90, 15, -5, 'アトリエで絵をかいた'],
+};
 function homeFun() {
   const o = [], once = (key, label, note, min, mood, sta, log) => o.push({ label, note: S.visited[key] ? '今日はもうした' : note, off: !!S.visited[key], on: () => { S.visited[key] = 1; S.t += min; addMood(mood); addSta(sta); S.log.push(log); updateHud(); toast(label + '：' + note.split('\n')[0]); enterHome(); } });
-  if (S.home === 'house' && !S.rain && skyTint(S.t).dark < 0.5) once('garden', '庭しごとをする', '気分+12\n60分', 60, 12, -4, '庭に花を植えた');
+  const fun = homeNow().fun; if (HOME_FUN[fun]) once(fun, ...HOME_FUN[fun]);
+  if ((S.home === 'house' || fun === 'garden') && !S.rain && skyTint(S.t).dark < 0.5) once('garden', '庭しごとをする', '気分+12\n60分', 60, 12, -4, '庭に花を植えた');
   if (S.home === 'tower') { o.push({ label: '窓から町をながめる', note: skyTint(S.t).dark > 0.4 ? '夜景' : '32階から', on: lookOut }); once('gym', '住人用ジムで体を動かす', '気分+8 体力-6\n40分', 40, 8, -6, 'ジムでひと汗かいた'); }
   return o;
 }
@@ -137,7 +153,7 @@ function garageHome() {
 // とめてある場所（いまの場面に見えるときだけ）
 function carSpot() {
   if (!S.car || shopIn) return null;
-  if (scene === 'town' && S.carAt === 'home') { const b = homeB(); if (S.home === 'house' && b.x === b.x0 && b.y === b.y0) return [29, 45.2, -Math.PI / 2]; const z = b.y + b.h + 0.62, busy = x => [x - 0.8, x + 0.8].some(v => buildingAt(Math.floor(v), Math.floor(z))), x = [b.x + 0.9, b.x + b.w - 0.9].find(v => !busy(v)); return [x || b.x + 0.9, z, 0]; }       // 家の前。建物が引っこしても、ついていく
+  if (scene === 'town' && S.carAt === 'home') { const b = homeB(); if (S.home === 'house' && b.x === b.x0 && b.y === b.y0) return [29, 45.2, -Math.PI / 2]; const z = b.y + b.h + (b.w < 4 && !buildingAt(b.x, b.y + b.h + 1) ? 1.4 : 0.62), busy = x => [x - 0.8, x + 0.8].some(v => buildingAt(Math.floor(v), Math.floor(z))), x = [b.x + 0.9, b.x + b.w - 0.9].find(v => !busy(v)); return [x || b.x + 0.9, z, 0]; }       // 家の前。建物が引っこしても、ついていく
   if (S.carAt === 'city' && scene === zoneOf(myCo().bld)) { const b = myCo().bld; return [b.x + 1.5, b.y + b.h + 0.5, 0]; }
   return null;
 }
@@ -174,4 +190,4 @@ function drive(title, text, min, then, trip) {
   travel(title, text, min >= 120 ? min / 60 + '時間' : min + '分', 3.8, carShot(trip), () => { S.t = Math.min(S.t + min, 24 * 60 - 2); updateHud(); then(); });
 }
 Object.assign(ACTS, { home: () => S.home === 'apart' ? enterHome() : visitHome('apart'), estate: enterEstate, carshop: enterCarShop });
-['mansion', 'house', 'tower'].forEach(k => { ACTS[HOMES[k].b] = () => S.home === k ? enterHome() : visitHome(k); });
+['mansion', 'house', 'tower', 'gran'].forEach(k => { ACTS[HOMES[k].b] = () => S.home === k ? enterHome() : visitHome(k); });

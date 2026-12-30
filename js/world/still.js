@@ -27,7 +27,7 @@ function bodyParts(p, x, y, z, yaw, k) { const o = [{ o: lookMesh(p), M: place(x
 
 // ---- 自分の部屋：買った家具がふえていく ----
 function drawRoom(cvs) {
-  const home = S.home, big = homeNow().big, night = skyTint(S.t).dark > 0.4, W = big ? 7 : 5, D = big ? 4.8 : 4, H = 2.5, m = new Mesh(), B = (x, y, z, w, h, d, c, g2) => m.box(x, y, z, x + w, y + h, z + d, c, g2);
+  const home = homeNow().like || S.home, big = homeNow().big, night = skyTint(S.t).dark > 0.4, W = big ? 7 : 5, D = big ? 4.8 : 4, H = 2.5, m = new Mesh(), B = (x, y, z, w, h, d, c, g2) => m.box(x, y, z, x + w, y + h, z + d, c, g2);
   const wall = { apart: [0.96, 0.94, 0.89], mansion: [0.94, 0.95, 0.97], house: [0.97, 0.95, 0.9], tower: [0.92, 0.94, 0.97] }[home] || [0.96, 0.94, 0.89], wood = { apart: [0.84, 0.68, 0.48], mansion: [0.82, 0.71, 0.56], house: [0.78, 0.6, 0.41], tower: [0.7, 0.66, 0.62] }[home] || [0.84, 0.68, 0.48], white = [0.97, 0.98, 0.99], navy = [0.2, 0.33, 0.56], oak = [0.72, 0.54, 0.36], ink = [0.15, 0.18, 0.26];
   B(-0.15, -0.25, -0.15, W + 0.15, 0.2, D + 0.15, [0.8, 0.83, 0.87]); for (let i = 0, n = Math.round(D / 0.4); i < n; i++) { const v = 0.95 + rnd(i, 3) * 0.09; B(0, -0.05, i * D / n, W, 0.05, D / n - 0.015, wood.map(a => a * v)); }
   B(-0.15, 0, -0.15, W + 0.15, H, 0.15, wall); B(-0.15, 0, 0, 0.15, H, D, wall); B(0, 0, 0, W, 0.12, 0.03, white); B(0, 0, 0, 0.03, 0.12, D, white);
