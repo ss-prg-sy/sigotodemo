@@ -4,9 +4,7 @@ const MALL_SHOPS = ['cafe', 'furn', 'estate', 'carshop'], MALL_COST = 5e7, MALL_
 const inMall = b => !!S.mall && MALL_SHOPS.includes(b.id), mallWait = b => b.id === 'mall' && !S.mall;
 const shopLv = b => { const h = hostB(b); return h ? Math.max(upOf(b), upOf(h)) : upOf(b); };       // 入っている建物が大きくなると、中のお店もよくなる
 function shapeMall() { const on = S && S.mall; MALL_SHOPS.forEach(id => { byId(id).lv = on ? 1e9 : 1; }); byId('mall').lv = on ? 1 : 1e9; shapePlan(); }
-// モールと広場になった所の木は、どかす
 const inBox = (o, x, y) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h;
-const townTrees = () => S && S.mall ? TREES.filter(([x, y]) => !inBox(byId('mall'), x, y) && !inBox(PLAZA, x, y)).concat([[8, 42], [13, 42], [8, 46], [13, 46]]) : TREES;
 const item = (up, town, ...a) => Object.assign(li(...a), { town }, up ? { up } : {});
 SHOPS.mall = { lead: '吹きぬけのホールに、買い物をする人の声がひびく。', items: [
   item(0, 14, 'フードコートで食べる', 1300, 35, 12, 18, 'モールのフードコートで食べた'), item(0, 24, '新しい服を買う', 15000, 40, 24, 0, 'モールで新しい服を買った'),
@@ -21,7 +19,7 @@ const mallNote = () => S.build.mall ? '工事中\nあと' + Math.max(1, S.build.
 const mallOption = () => ({ label: 'お店を合体してモールにする', note: mallNote(), on: mallCard });
 function mallCard() {
   const b = byId('mall'), left = upLeft(b), got = S.fund.mall || 0, body = el('div'), opts = [], bar = el('div', 'clock'), em = el('em'); em.style.width = Math.min(100, got / MALL_COST * 100) + '%'; bar.append(em);
-  body.append(listBox(MALL_SHOPS.map(id => [byId(id).name, 'モールの中へ']).concat([['かかるお金', bigYen(MALL_COST)], ['集まったお金', S.build.mall ? 'ぜんぶ' : bigYen(got)], ['工事', S.build.mall ? 'あと' + Math.max(1, S.build.mall - S.day) + '日で完成' : MALL_DAYS + '日'], ['お店が移ったあと', '南の跡地は、噴水のある広場に']]))); if (!S.build.mall) body.append(bar);
+  body.append(listBox(MALL_SHOPS.map(id => [byId(id).name, 'モールの中へ']).concat([['かかるお金', bigYen(MALL_COST)], ['集まったお金', S.build.mall ? 'ぜんぶ' : bigYen(got)], ['工事', S.build.mall ? 'あと' + Math.max(1, S.build.mall - S.day) + '日で完成' : MALL_DAYS + '日'], ['お店が移ったあと', '南の跡地は広場に（あとで空き地にもできる）']]))); if (!S.build.mall) body.append(bar);
   if (!S.build.mall) {
     if (S.money >= left) opts.push({ label: 'のこりを全部出す', note: bigYen(left) + '\n工事がはじまる', main: 1, on: () => giveSure(b, left) });
     opts.push({ label: '金額を決めて出す', note: S.money < 1e4 ? 'お金がたりない' : '1万円から', main: S.money < left, off: S.money < 1e4, on: () => giveFree(b) });

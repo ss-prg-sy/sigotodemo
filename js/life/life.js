@@ -137,7 +137,7 @@ function garageHome() {
 // とめてある場所（いまの場面に見えるときだけ）
 function carSpot() {
   if (!S.car || shopIn) return null;
-  if (scene === 'town' && S.carAt === 'home') return { apart: [0.9, 28.62, 0], mansion: [20, 46.62, 0], house: [29, 45.2, -Math.PI / 2], tower: [0.9, 5.5, 0] }[S.home];
+  if (scene === 'town' && S.carAt === 'home') { const b = homeB(); if (S.home === 'house' && b.x === b.x0 && b.y === b.y0) return [29, 45.2, -Math.PI / 2]; const z = b.y + b.h + 0.62, busy = x => [x - 0.8, x + 0.8].some(v => buildingAt(Math.floor(v), Math.floor(z))), x = [b.x + 0.9, b.x + b.w - 0.9].find(v => !busy(v)); return [x || b.x + 0.9, z, 0]; }       // 家の前。建物が引っこしても、ついていく
   if (S.carAt === 'city' && scene === zoneOf(myCo().bld)) { const b = myCo().bld; return [b.x + 1.5, b.y + b.h + 0.5, 0]; }
   return null;
 }

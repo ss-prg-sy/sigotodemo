@@ -164,11 +164,11 @@ function makeTownMesh(uv) {
     const x = b.x + b.w / 2, z = b.y + b.h - 0.6; [-0.5, 0.5].forEach(o => m.box(x + o - 0.05, 0, z - 0.05, x + o + 0.05, 0.75, z + 0.05, [0.52, 0.35, 0.23]));
     m.box(x - 0.7, 0.35, z + 0.03, x + 0.7, 0.8, z + 0.1, [1, 0.97, 0.9]); [0.48, 0.6].forEach(y => m.box(x - 0.5, y, z + 0.1, x + 0.5, y + 0.05, z + 0.11, [0.6, 0.5, 0.4]));
   });
-  if (S.mall) plazaMesh(m);
+  if (plazaOn()) plazaMesh(m);
   yards().forEach(b => yardMesh(m, b));
   townTrees().forEach(([x, y], i) => addTree(m, x + 0.5, y + 0.5, i, false, festTree())); festMesh(m); festDrawn = festKey(festNow());
   memoTrees().forEach(([x, y], i) => { addTree(m, x + 0.5, y + 0.5, i + 3, true, true); m.box(x + 0.66, 0, y + 0.8, x + 0.72, 0.3, y + 0.85, [0.52, 0.35, 0.23]); m.box(x + 0.5, 0.24, y + 0.85, x + 0.88, 0.44, y + 0.89, [1, 0.97, 0.9]); });   // 歴代の主人公の記念の桜
-  addLamps(m, LAMPS);
+  addLamps(m, townLamps());
   // 川：地面より低い水面と土手
   const [r0, r1] = RIVER, W0 = 0, W1 = MAP_W, wy = -1.2, bank = [0.8, 0.81, 0.8];
   f.quad([W0, wy, r0], [W1, wy, r0], [W1, 0, r0], [W0, 0, r0], [0, 0, 1], bank); f.quad([W0, wy, r1], [W1, wy, r1], [W1, 0, r1], [W0, 0, r1], [0, 0, -1], bank);

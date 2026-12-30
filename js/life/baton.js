@@ -2,7 +2,7 @@
 // S.elders = 歴代の主人公 / S.gone = 主人公になった人の名札（同僚や住人からはいなくなる） / S.lore = 先輩のノートの期限
 const BATON_DAYS = 56, LORE_DAYS = 28;
 const MEMO = [[10, 29], [19, 29], [27, 29], [11, 33], [19, 33], [27, 33], [2, 33], [25, 29]];     // 記念の桜を植える場所
-const memoTrees = () => MEMO.slice(0, S && S.elders ? S.elders.length : 0);
+const memoTrees = () => S && S.elders && S.elders.length ? MEMO.filter(clearOf(layout())).slice(0, S.elders.length) : [];
 const heroName = () => S.hero.name === 'あなた' ? '初代さん' : S.hero.name;
 const batonCond = () => [['はじめの日から8週間（' + Math.min(S.day, BATON_DAYS) + '/' + BATON_DAYS + '日）', S.day >= BATON_DAYS], ['上級の等級（経験' + Math.min(S.exp, RANKS[3].exp) + '/' + RANKS[3].exp + '）', rankIdx() >= 3]];
 const batonOk = () => !hunting() && !S.ch.plan && batonCond().every(c => c[1]);
@@ -19,7 +19,7 @@ function elderPerson(e) {
     lines: ['「' + co + '」では、ほんとうにいろいろあったなあ。', ROLE_WORD[e.role] || ROLE_WORD.dev, '毎日、町がちがって見える。いい時間だよ。', e.clean ? '炎上なしのリリースが' + e.clean + '回。ちょっとした自慢さ。' : '失敗の話なら、いくらでもできるよ。', '川ぞいの桜、見てくれた？'] };
 }
 const elderCache = {};
-const townFolk = () => PEOPLE.filter(p => !S.gone.includes(fkey(p))).concat(S.elders.slice(-6).map(e => { const k = e.gen + e.name + e.co + e.role; return elderCache[k] || (elderCache[k] = elderPerson(e)); }));
+const townFolk = () => PEOPLE.filter(p => !S.gone.includes(fkey(p))).concat(S.elders.slice(-6).map(e => { const k = e.gen + e.name + e.co + e.role; return elderCache[k] || (elderCache[k] = elderPerson(e)); }), plotFolk());
 // 先輩と話すと、1日1回ヒントがもらえる
 function elderTip() { if (hunting()) { addExp(12); return '仕事の話を聞かせてもらった。基礎力アップ'; } return '「こういうときはね…」と、コツを教わった。経験+' + addExp(15); }
 

@@ -95,9 +95,9 @@ function paintGround(c, l) {
   rr(c, PARK.x + 0.05, PARK.y + 0.05, 5.9, 5.9, 0.5, '#a5d95c');
   c.strokeStyle = '#e8d9b0'; c.lineWidth = 0.7; c.beginPath(); c.roundRect(9.35, 9.35, 3.3, 3.3, 1.2); c.stroke();
   rr(c, 9.93, 9.93, 2.14, 2.14, 0.95, '#cdbf98'); rr(c, 10.08, 10.08, 1.84, 1.84, 0.85, '#6fb3cf'); rr(c, 10.25, 10.2, 1.5, 0.8, 0.4, '#86c4dc');
-  if (S.mall) paintPlaza(c);
+  if (plazaOn()) paintPlaza(c);
   yards().forEach(b => paintYard(c, b));
-  paintFest(c); paintFeet(c, l, BUILDINGS.filter(b => b.lv < 1e9), LAMPS);
+  paintFest(c); paintFeet(c, l, BUILDINGS.filter(b => b.lv < 1e9), townLamps());
 }
 // 道：歩道・車道・白線・横断歩道
 function paintRoads(c, xs, ys, W, H) {
