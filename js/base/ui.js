@@ -39,7 +39,7 @@ function goBack() {
 }
 // いつ開き直しても損も得もしない画面。TOP は道のはじまり（ここより上はない）
 const TOP = ['enterHome', 'enterBuilding', 'huntNote', 'careerNote', 'placeList', 'bizHome'];
-const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'swapList', 'splitList', 'enterOwn', 'rentPick', 'reqHome', 'timeline', 'feteHome', 'bossHome', 'groupHome', 'groupCard', 'groupAsk', 'groupRename'];
+const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'carDetail', 'sellList', 'parkHome', 'garageHome', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'swapList', 'splitList', 'enterOwn', 'rentPick', 'reqHome', 'timeline', 'feteHome', 'bossHome', 'groupHome', 'groupCard', 'groupAsk', 'groupRename'];
 function setMenus() {
   MENU.forEach(n => { const f = window[n]; window[n] = (...a) => {
     if (TOP.includes(n)) from = null;
@@ -90,6 +90,14 @@ function closeSheet() { $('back').hidden = true; sheetOpen = false; card = from 
 function tabBar(list, now, go) {
   const d = el('div', 'tabs'); list.forEach(([k, name, mark]) => { const b = el('button', (k === now ? 'on' : '') + (mark ? ' mark' : ''), name); b.setAttribute('aria-pressed', k === now); b.onclick = () => go(k); d.append(b); }); return d;
 }
+// 質問と答え。絵のある面接や打合せは、ふきだしと白いボタン。書類（絵なし）は、青い質問の箱と A〜D の目印つきの答え
+function askBox(text, talk, memo) {
+  const p = el('div', talk ? 'say talk' : 'ask'); if (!talk) p.append(el('small', '', '質問')); p.append(el(talk ? 'span' : 'b', '', text)); if (memo) p.append(el('span', 'memo', memo)); return p;
+}
+function answerButton(box, text) {
+  const abc = box.classList.contains('ans'), b = el('button', '', abc ? null : text); if (abc) b.append(el('i', '', 'ABCDEF'[box.children.length]), el('span', '', text.replace(/^「([^「」]*)」$/, '$1'))); box.append(b); return b;
+}
+function markAnswer(b, word) { if (b.parentNode.classList.contains('ans')) b.lastChild.prepend(el('small', '', word)); }       // 答えたあとの札
 // 数字を大きく見せる4つの箱
 function statBox(rows) { const d = el('div', 'stats'); rows.forEach(([a, b, c]) => { const r = el('div'); r.append(el('span', '', a), el('b', '', b)); if (c) r.append(el('small', '', c)); d.append(r); }); return d; }
 function listBox(rows) {

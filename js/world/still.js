@@ -60,7 +60,14 @@ function drawRoom(cvs) {
 // ---- 車のカタログ写真 ----
 function carPicture(k, col) {
   const f = new Mesh(); f.box(-8, -0.1, -6, 8, 0, 6, [0.86, 0.88, 0.9]); f.box(-8, 0, -2.4, 8, 1.7, -2.2, [0.95, 0.96, 0.98]); f.box(-8, 1.2, -2.2, 8, 1.35, -2.18, [0.12, 0.4, 0.76]); if (!myCars[k]) myCars[k] = upload(makeCarMesh(k));
-  return drawStill(document.createElement('canvas'), 720, 300, [{ o: f }, { o: myCars[k], mul: rgb(col), M: place(0, 0, 0, -0.45, 1.5) }], { x: 0, y: 0.42, z: 0, yaw: 0.12, pitch: 0.24, dist: 4, tan: 0.25 }, { R: 5 });
+  return drawStill(document.createElement('canvas'), 720, 300, [{ o: f }, { o: myCars[k], mul: rgb(col), M: place(0, 0, 0, -0.45, 1.5) }], { x: 0, y: k === 'camper' ? 0.72 : 0.42, z: 0, yaw: 0.12, pitch: 0.24, dist: k === 'camper' ? 6 : 4, tan: 0.25 }, { R: 5 });
+}
+// ガレージ：持っている車を、4台ずつならべる
+function garagePicture(list) {
+  const f = new Mesh(), rows = Math.ceil(list.length / 4), wide = Math.min(4, list.length), d = rows * 2.1; f.box(-9, -0.1, -9, 9, 0, 8, [0.8, 0.83, 0.87]); f.box(-9, 0, -1.6, 9, 2.4, -1.4, [0.93, 0.95, 0.97]); f.box(-9, 1.7, -1.4, 9, 1.85, -1.38, [0.12, 0.4, 0.76]);
+  for (let r = 0; r < rows; r++) for (let i = 0; i <= wide; i++) { const x = (i - wide / 2) * 1.15; f.box(x - 0.025, 0, r * 2.1 - 1.2, x + 0.025, 0.006, r * 2.1 + 0.75, [1, 1, 1]); }
+  const parts = list.map((c, i) => { if (!myCars[c.kind]) myCars[c.kind] = upload(makeCarMesh(c.kind)); return { o: myCars[c.kind], mul: rgb(c.col), M: place((i % 4 - wide / 2 + 0.5) * 1.15, 0, Math.floor(i / 4) * 2.1 - 0.2, -Math.PI / 2, 1.2) }; });
+  return drawStill(document.createElement('canvas'), 720, 380, [{ o: f }].concat(parts), { x: 0, y: 0.2, z: d / 2 - 1.2, yaw: 0.35, pitch: 0.5, dist: 4.4 + rows * 1.5 + wide * 0.3, tan: 0.25 }, { R: 7 });
 }
 // ---- 人の絵：桜の下で、ひとり or ふたり ----
 function facePicture(p, q) {

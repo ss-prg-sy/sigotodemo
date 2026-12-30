@@ -151,6 +151,7 @@ function tapAt(px, py) {
   if (!playing || sheetOpen) return;
   const n = npcs.filter(o => !o.inside).map(o => { const p = project(o.x + 0.5, 0.5, o.y + 0.6); return { o, d: Math.hypot(p.x - px, p.y - py) }; }).filter(o => o.d < (overview ? 20 : 34)).sort((a, b) => a.d - b.d)[0];
   const b = pickBuilding(px, py), tag = overview && !lookout && (tagAt(px, py) || !n && b && canEnter(b) && b);
+  if (tag || n || b) playSe('tap');
   if (tag) return placeCard(tag);
   if (overview) { if (n) watchPerson(n.o); else if (b) toast(b.kind === 'house' ? livesText(b) : b.name); return; }
   wantPlace = null;
@@ -197,4 +198,5 @@ S = newState(); S.t = 10.5 * 60; S.town = 720; resize();
 if (!gl) { $('title').querySelector('p').textContent = 'このブラウザでは3Dの町を表示できません。ChromeやSafariの新しい版で開いてください。'; $('btnNew').hidden = true; throw new Error('WebGL2 が使えない'); }
 homeSigns(); setScene('town'); syncPeople(true);
 $('btnCont').hidden = !load();
+try { if (sessionStorage.getItem('mg-go')) { sessionStorage.removeItem('mg-go'); if (load()) { startGame(load()); toast('新しい版になりました'); } } } catch (e) { /* 題名の画面から */ }       // 更新したあとは、つづきから
 requestAnimationFrame(loop);

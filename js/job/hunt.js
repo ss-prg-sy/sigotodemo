@@ -35,11 +35,13 @@ function playQuiz(title, lead, qs, sec, done, view) {
   let i = 0, pts = 0;
   const next = () => {
     if (i === qs.length) return done(pts);
-    const q = qs[i++], body = el('div'), box = el('div', 'steps'); let clock = null, over = false;
+    if (i) from = null;       // 答えた質問へは、もどれない
+    const q = qs[i++], body = el('div'), box = el('div', 'steps qa' + (view ? '' : ' ans')); let clock = null, over = false;
     const finish = (b, k) => {
       if (!over && pic) { const p = view(q, order, k === 0 ? 1 : k === 1 && !q.strict ? 0 : -1); pic.replaceWith(p); pic = p; }
       if (over) return; over = true; lockCard(); if (clock) clock.stop(); pts += k === 0 ? 1 : k === 1 && !q.strict ? 0.5 : 0;
-      box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.ok) x.className = 'ok'; }); if (b && k > 0) b.className = k === 1 && !q.strict ? 'soso' : 'ng';
+      box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.ok) x.className = 'ok'; }); if (b && k > 0) { b.className = k === 1 && !q.strict ? 'soso' : 'ng'; markAnswer(b, 'あなたの答え'); }
+      markAnswer(box.querySelector('.ok'), b && k === 0 ? 'あなたの答え・いちばん良い' : 'いちばん良い答え'); playSe(k === 0 ? 'good' : k === 1 && !q.strict ? 'soso' : 'bad');
       if (!q.why) return setTimeout(next, 1200);
       const bar = body.querySelector('.clock'); if (bar) bar.hidden = true;
       box.querySelectorAll('button').forEach(x => { x.hidden = x !== b && !x.dataset.ok; });
@@ -47,8 +49,8 @@ function playQuiz(title, lead, qs, sec, done, view) {
       body.append(el('p', 'gift', (k === 0 ? 'いちばん伝わる答え！\n' : k === 1 && !q.strict ? 'おしい！\n' : b ? '伝わりにくい答えでした。\n' : '時間切れ…。\n') + q.why), opts); $('sheet').scrollTop = 0;
     };
     const order = shuffle(q.a); let pic = view && view(q, order, 0, true); if (pic) body.append(pic);
-    body.append(el('p', 'say' + (pic ? ' talk' : ''), q.q)); if (sec) { const [bar, em] = timeBar(); body.append(bar); clock = countdown(sec, em, () => finish(null, 2)); } body.append(box);
-    order.forEach(t => { const k = q.a.indexOf(t), b = el('button', '', t); if (k === 0) b.dataset.ok = 1; b.onclick = () => finish(b, k); box.append(b); });
+    body.append(askBox(q.q, !!pic, q.memo)); if (sec) { const [bar, em] = timeBar(); body.append(bar); clock = countdown(sec, em, () => finish(null, 2)); } body.append(box);
+    order.forEach(t => { const k = q.a.indexOf(t), b = answerButton(box, t); if (k === 0) b.dataset.ok = 1; b.onclick = () => finish(b, k); });
     sheet(title + '（' + i + '/' + qs.length + '）', lead, null, body);
   };
   next();
@@ -79,7 +81,7 @@ function huntOptions(c, b) {
   return opts;
 }
 function writeES(c, b, back) {
-  playQuiz('ES：' + c.name, 'いちばん伝わる書き方を選ぼう。\n' + fitMemo(c, S.hunt.know[c.id]), shuffle(ES_QS).slice(0, 2).concat(motiveQ(c)), 0, pts => {
+  playQuiz('ES：' + c.name, 'いちばん伝わる書き方を選ぼう。', shuffle(ES_QS).slice(0, 2).concat(motiveQ(c)), 0, pts => {
     S.t += 60; addSta(-6); S.hunt.apps[c.id] = { st: 'es', day: S.day, ok: huntScore(c, pts) >= 21 }; S.log.push(c.name + 'にESを出した');
     const g2 = gain('self', 3); updateHud();
     sheet('ESを出した！', '結果は、明日の朝に届きます。\n' + g2, [{ label: 'よし、次！', note: esTodo().length ? 'ESのこり' + esTodo().length + '社' : '', main: 1, on: back || (() => coDetail(c, b)) }], starsBox(Math.floor(pts))); passBy();
@@ -90,7 +92,7 @@ function interview(online) {
   const c = online || COMPANIES[S.visit], a = S.hunt.apps[c.id], ttl = (online ? 'オンライン' : '') + ivName(c), edge = online || isLast(c) ? 0 : 4,     // 一次面接に会社まで行くと、熱意が伝わって少し有利
     last = a.st === 'iv2', n = a.n || 1, sec = Math.round(28 + S.hunt.talk / 6);
   if (!online) me.sit = true;
-  playQuiz(ttl, fitMemo(c, S.hunt.know[c.id]), (n === 1 ? shuffle(IV_QS).slice(0, 2) : last ? shuffle(DEEP_QS).slice(0, 2) : shuffle(IV_QS).slice(0, 1).concat(shuffle(DEEP_QS).slice(0, 1))).concat(fitSet(c, last ? 2 : 1)), sec, pts => {
+  playQuiz(ttl, '', (n === 1 ? shuffle(IV_QS).slice(0, 2) : last ? shuffle(DEEP_QS).slice(0, 2) : shuffle(IV_QS).slice(0, 1).concat(shuffle(DEEP_QS).slice(0, 1))).concat(fitSet(c, last ? 2 : 1)), sec, pts => {
     const full = last ? 4 : 3, p3 = pts / full * 3;
     S.t += 50; addSta(-10); addMood(-3); S.hunt.apps[c.id] = { st: 'wait', day: S.day, n, last, ok: huntScore(c, p3) + edge >= (last ? twoStage(c) ? 33 : 31 : n > 1 ? 30 : 27) };
     S.log.push(c.name + 'の' + ttl + 'を受けた'); const g2 = gain('talk', 6); if (!online) { S.visit = null; S.leaving = c.id; } updateHud();

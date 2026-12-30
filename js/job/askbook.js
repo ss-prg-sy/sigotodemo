@@ -49,11 +49,11 @@ const MOTIVE = {
   game: '「人の心に残る作品を、仲間とこだわって作り上げたいです」',
 };
 // タイプ別の問題を、その会社むけの4択にする。似たタイプの答えが、まぎらわしい相手になる
-function fitQ(c, f) { const n = NEAR[c.type]; return { q: f.q, a: [c.type].concat(n).map(k => f.by[k]), why: 'どれも良い答え。でも' + c.name + 'が大切にしているのは「' + VALUE[c.type] + '」。' }; }
+function fitQ(c, f) { const n = NEAR[c.type]; return { q: f.q, a: [c.type].concat(n).map(k => f.by[k]), memo: S.phase === 'hunt' ? fitMemo(c, S.hunt.know[c.id]) : S.ch.apps[c.id] && S.ch.apps[c.id].scout ? fitMemo(c, 1) : '', why: 'どれも良い答え。でも' + c.name + 'が大切にしているのは「' + VALUE[c.type] + '」。' }; }
 const motiveQ = (c, talk) => fitQ(c, { q: talk ? '「なぜ、' + c.name + 'なんですか」' : c.name + 'を志望する理由', by: MOTIVE });
 // 会社に合わせる問題を n 問（志望理由をふくむことも）
 const fitSet = (c, n) => shuffle(FIT_QS.map(f => fitQ(c, f)).concat(motiveQ(c, true))).slice(0, n);
-const fitMemo = (c, know) => know ? 'メモ：大切なのは「' + VALUE[c.type] + '」' : c.name + 'は、何を大切にしている会社だろう？';
+const fitMemo = (c, know) => know ? 'メモ：大切なのは「' + VALUE[c.type] + '」' : 'メモなし。説明会に出ると、大切にしていることがわかる';
 
 // ---- 転職 ----
 const CH_QS = [

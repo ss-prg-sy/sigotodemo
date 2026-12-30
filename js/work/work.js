@@ -69,19 +69,18 @@ function playTalk(done) {
   const qs = shuffle(talkSet()).slice(0, 3); let i = 0, good = 0;
   const next = () => {
     if (i === 3) { done(Math.max(1, good), '3つ中 ' + good + 'つ、良い返事ができた'); return; }
-    const q = qs[i++], body = el('div'), box = el('div', 'steps');
-    let pic = talkStage(0, true); body.append(pic, el('p', 'say talk', q.q), box);
+    const q = qs[i++], body = el('div'), box = el('div', 'steps qa');
+    let pic = talkStage(0, true); body.append(pic, askBox(q.q, true), box);
     shuffle(q.a).forEach(t => {
-      const ok = t === q.a[0], b = el('button', '', t);
+      const ok = t === q.a[0], b = answerButton(box, t);
       if (ok) b.dataset.ok = 1;
       b.onclick = () => {
         lockCard(); if (ok) good++;
         const p = talkStage(ok ? 1 : -1); pic.replaceWith(p); pic = p;
         box.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.dataset.ok) x.className = 'ok'; });
         if (!ok) b.className = 'ng';
-        setTimeout(next, 1100);
+        playSe(ok ? 'good' : 'bad'); setTimeout(next, 1100);
       };
-      box.append(b);
     });
     sheet((reqSet('talk') ? reqWho() + 'と打合せ（' : inHouse() ? '社員の相談（' : (isRemote() ? 'オンライン' : 'お客さまとの') + '打合せ（') + i + '/3）', (reqSet('talk') ? reqWho() : inHouse() ? '社員さん' : 'お客さま') + 'がこう言っています。どうする？', null, body);
   };

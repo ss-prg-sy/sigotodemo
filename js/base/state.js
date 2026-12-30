@@ -8,7 +8,7 @@ function newState() {
     worked: false, food: 0, items: [], visited: {}, talked: {}, friends: {}, log: [], earn: 0, spend: 0,
     company: MY_FIRST, work: null, delay: false, rides: 0, likes: [], phase: 'job', hunt: null, ng: [], homeDay: 0, visit: null, leaving: null, ot: null, rem: null, duty: null, solo: 0, weeks: 0,
     biz: null, apl: null, did: [], role: 'dev', roleDay: 1, sk: {}, move: null, proj: null,
-    home: 'apart', loan: null, car: null, carAt: 'home', owe: 0, drank: 0,
+    home: 'apart', loan: null, car: null, cars: [], parks: 0, garage: 0, carAt: 'home', owe: 0, drank: 0,
     cv: null, sal: 1, coDay: 1, hist: [], rec: { rel: 0, clean: 0, saved: 0 }, ch: { apps: {}, scouts: [], plan: null }, kept: 0, off: 0, elders: [], gone: [], lore: 0, gift: null, batonSaid: 0,
     up: {}, fund: {}, build: {}, fav: {}, grown: TOWN_LEVELS.length, gave: 0,
     mall: 0, plan: newPlan(), stay: null, req: newReq(), cal0: 0, tl: null, tlv: 0, fest: '', festSaid: '', firms: [], trust: 0, bought: {}, coName: {}, field: { pop: 48, lots: {}, build: {}, said: 0 },

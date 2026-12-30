@@ -56,7 +56,7 @@ function giftList(h) {
   sheet('ひとつだけ、ゆずろう', h.p.name + 'の新しい毎日に、何をわたす？\nのこりのお金と、' + FIELD_NAME + 'の建物の家賃は、町でのんびり暮らすあなたのものです。', [
     row('仕事のノート', h.hunt ? '実力がはじめから高い' : LORE_DAYS + '日間 経験1.3倍', false, 'note'),
     row('家と家具', inHome ? homeNow().name + '\n4週ごと ' + yen(homeNow().rent + (S.loan ? S.loan.per : 0)) : 'ゆずるものがない', !inHome, 'home'),
-    row('車', S.car ? CARS[S.car.kind].short + '\n保険と駐車場がかかる' : '車がない', !S.car, 'car'),
+    row('車', S.car ? carName(S.car) + (S.cars.length ? '（いま乗る1台）' : '') + '\n保険と駐車場がかかる' : '車がない', !S.car, 'car'),
     row('おうえん資金', giftMoney() ? yen(giftMoney()) : 'お金がたりない', !giftMoney(), 'money'),
     { label: 'えらびなおす', on: () => heirDetail(h) }]);
 }

@@ -111,7 +111,7 @@ function chInterview(c, online) {
   const a = chOf(c), last = a.st === 'iv2', ttl = (online ? 'オンライン' : '') + chName(c), final = chLast(c);
   const n = a.n || 1, qs = (n === 1 ? shuffle(CH_QS).slice(0, 2) : shuffle(CH_QS).slice(0, 1).concat(shuffle(DEEP_QS).slice(0, last ? 2 : 1))).concat(tenure() < 28 ? SHORT_Q : [], fitQ(c, { q: '「なぜ、うちなんですか」', by: CH_MOTIVE }));
   if (!online) { me.sit = true; }
-  playQuiz(ttl, c.name + '（' + ROLES[a.role].name.replace(/（.*/, '') + 'の募集）' + (a.scout ? '\n' + fitMemo(c, 1) : ''), qs, 34, p => {
+  playQuiz(ttl, c.name + '（' + ROLES[a.role].name.replace(/（.*/, '') + 'の募集）', qs, 34, p => {
     const p3 = p / qs.length * 3; Object.assign(a, { st: 'wait', day: S.day, last: final, ok: chScore(c, a, p3 * 10) >= (last ? 31 : n > 1 ? 29 : 27), p: p3 }); S.t += 50; addSta(-8); addMood(-2); S.log.push(c.name + 'の' + ttl + 'を受けた');
     if (!online) { S.visit = null; S.leaving = c.id; } updateHud();
     sheet('面接おつかれさま', '「結果は、つぎの平日の朝にご連絡します」', [{ label: 'ありがとうございました', main: 1, on: online ? chHome : closeSheet }], starsBox(Math.max(0, Math.floor(p3))));
