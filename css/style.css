@@ -18,7 +18,7 @@ button:active{transform:translateY(1px)}
 
 /* ===== 2. 上の表示と、下のボタン ===== */
 #hud,#foot{position:fixed;left:50%;transform:translateX(-50%);width:min(100% - 16px,460px);background:var(--paper);border-radius:18px;padding:9px 13px;box-shadow:0 6px 20px rgba(16,44,86,.22)}
-#hud{top:calc(8px + env(safe-area-inset-top));pointer-events:none}
+#hud{top:calc(8px + env(safe-area-inset-top));padding-right:56px;pointer-events:none}
 #foot{bottom:calc(8px + env(safe-area-inset-bottom))}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 /* 肩書きが長くても、時間とお金は必ず見えるように */
@@ -53,9 +53,13 @@ body:has(#back:not([hidden])) #toast{top:calc(8px + env(safe-area-inset-top))}
 #title .fic{margin:0;font-size:12px;line-height:1.5;opacity:.9}
 
 /* 設定のボタンと、「新しい版があります」 */
-#btnSet{position:fixed;right:max(8px,calc(50% - 230px));top:calc(94px + env(safe-area-inset-top));width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.92);color:var(--deep);box-shadow:0 3px 10px rgba(16,44,86,.22);z-index:3}
+/* 設定：遊んでいるあいだは上の表示の右はし、題名の画面では右上 */
+.set{position:absolute;display:grid;place-items:center;align-content:center;gap:1px;font-size:10.5px;line-height:1.2;background:none;color:var(--deep)}
+#btnSet{right:0;top:0;bottom:0;width:46px;border-radius:0 18px 18px 0;border-left:1px solid #dde5ee;pointer-events:auto}
+#btnSet:active{background:var(--soft)}
+#title #btnSet0{right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));width:52px;min-height:48px;font-size:11px;color:#fff}
 #news{position:fixed;left:50%;transform:translateX(-50%);top:calc(96px + env(safe-area-inset-top));min-height:40px;padding:4px 16px;border-radius:20px;background:#ffd65c;color:var(--ink);font-size:14px;font-weight:bold;white-space:nowrap;box-shadow:0 3px 10px rgba(16,44,86,.25);z-index:3}
-#title:not([hidden])~#btnSet,#title:not([hidden])~#news{top:calc(12px + env(safe-area-inset-top))}
+#title:not([hidden])~#news{top:calc(12px + env(safe-area-inset-top))}
 
 /* ===== 4. 下から出るカード ===== */
 #back{position:fixed;inset:0;background:rgba(16,38,72,.45);display:flex;align-items:flex-end;justify-content:center;z-index:5}

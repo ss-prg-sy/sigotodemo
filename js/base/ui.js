@@ -39,7 +39,7 @@ function goBack() {
 }
 // いつ開き直しても損も得もしない画面。TOP は道のはじまり（ここより上はない）
 const TOP = ['enterHome', 'enterBuilding', 'huntNote', 'careerNote', 'placeList', 'bizHome'];
-const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'enterEstate', 'enterCarShop', 'carDetail', 'sellList', 'parkHome', 'garageHome', 'betHome', 'betTable', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'moveMap', 'plotHome', 'splitList', 'enterOwn', 'rentPick', 'reqHome', 'timeline', 'feteHome', 'bossHome', 'groupHome', 'groupCard', 'groupAsk', 'groupRename'];
+const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'schoolHome', 'kidList', 'kidCard', 'enterEstate', 'enterCarShop', 'carDetail', 'sellList', 'parkHome', 'garageHome', 'betHome', 'betTable', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'moveMap', 'plotHome', 'splitList', 'enterOwn', 'rentPick', 'reqHome', 'timeline', 'feteHome', 'bossHome', 'salesHome', 'groupHome', 'groupCard', 'groupAsk', 'groupRename'];
 function setMenus() {
   MENU.forEach(n => { const f = window[n]; window[n] = (...a) => {
     if (TOP.includes(n)) from = null;
@@ -52,6 +52,8 @@ function setExit(fn, name) { if (card) { card.out = () => { clearInterval(jobTim
 function lockCard() { if (card) { card.lock = true; showExit(); } }
 // 取り消せないことの前に、ひとこと確かめる
 function sure(title, text, yes, fn) { sheet(title, text, [{ label: yes, main: 1, on: fn }, { label: 'やめておく', on: () => goBack() }]); }
+// 答えたあとで選びなおせない場面のカード
+function stepCard(...a) { sheet(...a); lockCard(); }
 let downOut = false;
 $('back').addEventListener('pointerdown', e => { downOut = e.target === $('back'); });
 $('back').addEventListener('click', e => {

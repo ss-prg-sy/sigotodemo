@@ -71,6 +71,7 @@ function skipDays(n) {
     if (d.boss) { why = '社員のみんなから、相談があります'; note('「' + myCo().name + '」の社長にもどってほしいと言われた', 1); queue.push(d.boss); }
     d.fete.forEach(x => { note(x.t, 1); if (x.stop) { why = why || '会社の記念日です'; queue.push(x); } });
     if (d.grow) d.grow.list.forEach(t => note(t, 1));
+    if (d.kid) d.kid.list.forEach(t => note(t, 1));
     if (d.req) d.req.list.forEach(t => note(t, 1));
     if (d.field) d.field.list.forEach(t => note(t, 1));
     if (d.baton) { why = why || '後輩たちが育ってきました'; queue.push(d.baton); }

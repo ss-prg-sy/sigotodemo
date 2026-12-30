@@ -87,10 +87,10 @@ function showTownUp(list, then, title) {
 
 function enterPlace(b, inner) {
   if (b.face) { me.dir = b.face; me.sit = !!b.sit; }
-  if (!canEnter(b)) return toast(b.id === 'school' ? '子どもたちの声が聞こえる' : livesText(b));
+  if (!canEnter(b)) return toast(livesText(b));
   const into = scene === 'town' && hostB(b);
   if (scene === 'town' && !shopIn && !inner && !['mall', 'station'].includes(b.id) && tenants(b).length && !hasRoom(b)) return enterShared(b);
-  if (!shopIn ? isShut(b) : (shopIn !== b || b.id === 'mall' || tenants(b).length) && selfShut(b)) return sheet(b.name, 'いまは閉まっています。\n営業時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
+  if (!shopIn ? isShut(b) : (shopIn !== b || b.id === 'mall' || tenants(b).length) && selfShut(b)) return sheet(b.name, 'いまは閉まっています。\n開いている時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
   if (!shopIn && hasRoom(b)) return goShop(b);
   if (ACTS[b.id] && !(inner && b.id === 'mall')) return ACTS[b.id](b);
   const shop = SHOPS[b.id];
@@ -168,13 +168,13 @@ function dawn() {
   const boss = bossMorning();
   S.duty = changed && remoteDays() ? 'first' : newDuty();
   rememberTown(); if (festNow()) S.rain = false;
-  const perk = !hunting() && weekIdx() === 5 ? payPerks() : null, grow = growMorning(), field = fieldMorning(), req = hunting() ? null : reqMorning();
-  return { boss, mails, moved, changed, news, perk, grow, field, req, biz: bizMorning(), baton: batonNews(), fete: feteMorning(), fest: festMorning() };
+  const perk = !hunting() && weekIdx() === 5 ? payPerks() : null, grow = growMorning(), kid = kidMorning(), field = fieldMorning(), req = hunting() ? null : reqMorning();
+  return { boss, mails, moved, changed, news, perk, grow, kid, field, req, biz: bizMorning(), baton: batonNews(), fete: feteMorning(), fest: festMorning() };
 }
 function nextDay() {
-  const { boss, mails, moved, changed, news, perk, grow, field, req, biz, baton, fete, fest } = dawn();
+  const { boss, mails, moved, changed, news, perk, grow, kid, field, req, biz, baton, fete, fest } = dawn();
   save(); morning(); closeSheet();
-  const show = [fest, changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, req && req.show, field && field.show, biz, boss, baton, councilNews(), ...fete].filter(Boolean);
+  const show = [fest, changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, kid && kid.show, req && req.show, field && field.show, biz, boss, baton, councilNews(), ...fete].filter(Boolean);
   if (show.length) { const first = show.shift(); waiting = show; return first(); }
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (mails && mails.length) return showMails(mails);

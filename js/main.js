@@ -54,7 +54,7 @@ function goalInfo() {
 }
 const nearDoor = () => { const t = tileOf(me); return places().find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
 function updateFoot() {
-  if (shopIn) { const t = nearDoor(); setText($('goal'), shopGoal()[0]); $('btnEnter').hidden = false; setText($('btnEnter'), t && t.id === 'till' ? t.verb : mainTill().verb); setText($('btnView'), shopIn.id === 'mall' ? 'モールを出る' : '店を出る'); ['btnGo', 'btnFast', 'btnNote'].forEach(id => { $(id).hidden = true; }); $('btnTime').hidden = !shopMap.many; setText($('btnTime'), '階をうつる'); return; }
+  if (shopIn) { const t = nearDoor(); setText($('goal'), shopGoal()[0]); $('btnEnter').hidden = false; setText($('btnEnter'), t && t.id === 'till' ? t.verb : mainTill().verb); setText($('btnView'), shopIn.id === 'mall' ? 'モールを出る' : shopMap.out || '店を出る'); ['btnGo', 'btnFast', 'btnNote'].forEach(id => { $(id).hidden = true; }); $('btnTime').hidden = !shopMap.many; setText($('btnTime'), '階をうつる'); return; }
   setText($('btnTime'), 'スキップ');
   const n = !overview && !me.path.length && !me.moving && nearDoor();
   setText($('goal'), lookout ? '32階の窓から。横になぞると向きが変わります。' : overview ? '名札や建物をタップすると、そこへ行けます。横になぞると回ります。' + (scene === 'town' ? '（町レベル' + townLv() + '・住人' + npcs.filter(n => !n.fix).length + '人）' : scene === 'field' ? '（' + FIELD_RANK[fieldLv() - 1] + '・人口' + Math.floor(S.field.pop).toLocaleString('ja-JP') + '人）' : '') : goalInfo()[0]);
