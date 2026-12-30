@@ -20,10 +20,7 @@ const mallOption = () => ({ label: 'お店を合体してモールにする', no
 function mallCard() {
   const b = byId('mall'), left = upLeft(b), got = S.fund.mall || 0, body = el('div'), opts = [], bar = el('div', 'clock'), em = el('em'); em.style.width = Math.min(100, got / MALL_COST * 100) + '%'; bar.append(em);
   body.append(listBox(MALL_SHOPS.map(id => [byId(id).name, 'モールの中へ']).concat([['かかるお金', bigYen(MALL_COST)], ['集まったお金', S.build.mall ? 'ぜんぶ' : bigYen(got)], ['工事', S.build.mall ? 'あと' + Math.max(1, S.build.mall - S.day) + '日で完成' : MALL_DAYS + '日'], ['お店が移ったあと', '南の跡地は広場に（あとで空き地にもできる）']]))); if (!S.build.mall) body.append(bar);
-  if (!S.build.mall) {
-    if (S.money >= left) opts.push({ label: 'のこりを全部出す', note: bigYen(left) + '\n工事がはじまる', main: 1, on: () => giveSure(b, left) });
-    opts.push({ label: '金額を決めて出す', note: S.money < 1e4 ? 'お金がたりない' : '1万円から', main: S.money < left, off: S.money < 1e4, on: () => giveFree(b) });
-  }
+  if (!S.build.mall) opts.push(...giveRows(b, left));
   sheet('ショッピングモール計画', S.build.mall ? 'いま工事をしています。工事のあいだも、お店は開いています。' : 'カフェ・家具屋・不動産・車屋を、1つの大きなモールにまとめます。何回かに分けて出してもだいじょうぶ。', opts.concat({ label: 'とじる', main: !opts.length, on: closeSheet }), body);
 }
 

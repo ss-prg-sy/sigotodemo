@@ -18,7 +18,7 @@ const skillFit = c => Math.min(6, (c.phase === 'up' || c.phase === 'high' ? uppe
 const chScore = (c, a, n) => n + clamp((fitOf(c) - 1) * 40, -20, 6) + cvPt() * 2 + skillFit(c) + (a.scout ? 5 : 0) - (a.role === S.role ? 0 : 5) - (tenure() < 28 ? 8 : 0);
 // 自分で作って、ゆずった会社。書類も面接もなしで、いつでももどれる
 const myFirm = c => !!c.firm && S.firms[c.id - BASE_CO].gen === S.gen;
-function comeBack(c, k) { S.ch.scouts = S.ch.scouts.filter(s => s.c !== c.id); S.ch.apps[c.id] = { st: 'offer', day: S.day, role: k, sal: 1, room: 0.08 }; chOffer(c); }
+function rejoin(c, k) { S.ch.scouts = S.ch.scouts.filter(s => s.c !== c.id); S.ch.apps[c.id] = { st: 'offer', day: S.day, role: k, sal: 1, room: 0.08 }; chOffer(c); }
 const canCh = c => c !== myCo() && !myFirm(c) && !isNg(c) && fitOf(c) >= 0.72 && rolesFor(c).length > 0;
 const dayPayAt = (c, k, sal) => dayPayOf(c, k, sal, rankIdx());
 const chOf = c => S.ch.apps[c.id], chOpen = () => Object.keys(S.ch.apps).map(i => COMPANIES[i]);
@@ -91,7 +91,7 @@ function chOptions(c, b) {
   if (c === myCo() || S.ch.plan) return [];
   const a = chOf(c), sc = S.ch.scouts.find(s => s.c === c.id), opts = [];
   if (a && a.st === 'offer') return [{ label: '内定の返事をする', note: '年収 ' + yearPay(c, a.role, a.sal) + '万円\n' + roleIn(a.role, c).name.replace(/（.*/, ''), main: 1, on: () => chOffer(c) }];
-  if (myFirm(c)) return rolesFor(c).map(k => ({ label: roleIn(k, c).name.replace(/（.*/, '') + 'としてもどる', note: '書類も面接もなし・社長にもどる道も\n年収 ' + yearPay(c, k, 1) + '万円', main: k === S.role, on: () => comeBack(c, k) }));
+  if (myFirm(c)) return rolesFor(c).map(k => ({ label: roleIn(k, c).name.replace(/（.*/, '') + 'としてもどる', note: '書類も面接もなし・社長にもどる道も\n年収 ' + yearPay(c, k, 1) + '万円', main: k === S.role, on: () => rejoin(c, k) }));
   if (chIv(c)) return [chOnline(c) ? { label: 'オンラインで' + chName(c) + 'を受ける', note: !b.web ? '家のパソコンで' : chTime() ? '50分' : '平日の仕事のあと', main: 1, off: !b.web || !chTime() || S.sta < 8, on: () => chInterview(c, true) } : { label: '受付へ行く（' + chName(c) + '）', note: b.web || b.note ? c.bld.name + ' ' + c.floor + '階で' : chTime() ? c.floor + '階' : '平日の仕事のあと 20:30まで', main: 1, off: !!b.web || !!b.note || !chTime() || S.sta < 8, on: () => visitCompany(c) }];
   if (isNg(c) || a && !(a.st === 'no' && S.day >= a.day + 14)) return [];
   if (!b.web) return [];
@@ -140,7 +140,7 @@ function chMorning() {
   return mails;
 }
 function chMails(mails) {
-  const win = mails.some(m => /内定です/.test(m[1])), body = el('div'); mails.forEach(m => { const p = el('p', 'say'); p.append(el('b', '', m[0]), el('br'), m[1]); body.append(p); });
+  const win = mails.some(m => /内定です/.test(m[1])), body = mailBox(mails);
   sheet(win ? '内定が出ました！' : 'メールが届いています', '', [{ label: win ? '転職ノートを見る' : 'わかった', main: 1, on: win ? () => chNote() : closeSheet }].concat(win ? { label: 'あとで見る', on: closeSheet } : []), body);
 }
 function chNote(web) {

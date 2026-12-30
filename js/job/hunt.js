@@ -136,8 +136,9 @@ function huntMorning() {
   return mails;
 }
 const offers = () => Object.keys(S.hunt.apps).filter(i => S.hunt.apps[i].st === 'offer').map(i => COMPANIES[i]);
+function mailBox(mails) { const body = el('div'); mails.forEach(m => { const p = el('p', 'say'); p.append(el('b', '', m[0]), el('br'), m[1]); body.append(p); }); return body; }
 function showMails(mails) {
-  const win2 = mails.some(m => /内定/.test(m[1])), body = el('div'); mails.forEach(m => { const p = el('p', 'say'); p.append(el('b', '', m[0]), el('br'), m[1]); body.append(p); });
+  const win2 = mails.some(m => /内定/.test(m[1])), body = mailBox(mails);
   sheet(win2 ? '内定が出ました！' : 'メールが届いています', win2 ? '就活ノートから、入る会社を決められます。もっと上をめざして続けてもOK。' : '', [{ label: win2 ? '就活ノートを見る' : 'よし、今日も行こう', main: 1, on: win2 ? huntNote : closeSheet }].concat(win2 ? { label: 'まだ続ける', on: closeSheet } : []), body);
 }
 // 卒業の日：内定があれば選ぶ。なければ、かもめ坂の部長が声をかけてくれる

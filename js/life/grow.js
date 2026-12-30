@@ -58,6 +58,7 @@ function growList() {
   add('工事中', wait); add('お金を集めている', some); add('お店や、使える場所', rest.filter(b => SHOPS[b.id])); add('町の建物', rest.filter(b => !SHOPS[b.id])); add('いちばん大きくなった', top);
   sheet('建物を大きくする', 'お金を出すと、えらんだ建物が大きくなります。何回かに分けて出してもだいじょうぶ。', opts.concat({ label: '役場にもどる', on: enterHall }), body); setFree('役場', enterHall);
 }
+const giveRows = (b, left) => (S.money >= left ? [{ label: 'のこりを全部出す', note: bigYen(left) + '\n工事がはじまる', main: 1, on: () => giveSure(b, left) }] : []).concat({ label: '金額を決めて出す', note: S.money < 1e4 ? 'お金がたりない' : '1万円から', main: S.money < left, off: S.money < 1e4, on: () => giveFree(b) });
 function growCard(b) {
   if (mallWait(b)) return mallCard();
   const n = upOf(b), body = el('div'), opts = [], got = S.fund[b.id] || 0, left = n < UP_MAX ? upLeft(b) : 0;
@@ -66,10 +67,7 @@ function growCard(b) {
     const bar = el('div', 'clock'), em = el('em'); em.style.width = Math.min(100, got / upCost(b) * 100) + '%'; bar.append(em);
     body.append(listBox([['いまの大きさ', upName(b) + '（' + (n + 1) + '/' + (UP_MAX + 1) + '）'], ['つぎの大きさ', upName(b, n + 1)], ['大きくなると', upGood(b)], ['かかるお金', bigYen(upCost(b))], ['集まったお金', bigYen(got)], ['工事', S.build[b.id] ? 'あと' + Math.max(1, S.build[b.id] - S.day) + '日で完成' : upDays(b) + '日']])); if (!S.build[b.id]) body.append(bar);
   }
-  if (n < UP_MAX && !S.build[b.id] && !isKept(b)) {
-    if (S.money >= left) opts.push({ label: 'のこりを全部出す', note: bigYen(left) + '\n工事がはじまる', main: 1, on: () => giveSure(b, left) });
-    opts.push({ label: '金額を決めて出す', note: S.money < 1e4 ? 'お金がたりない' : '1万円から', main: S.money < left, off: S.money < 1e4, on: () => giveFree(b) });
-  }
+  if (n < UP_MAX && !S.build[b.id] && !isKept(b)) opts.push(...giveRows(b, left));
   sheet(placeName(b), n >= UP_MAX ? 'もう、これ以上ないくらいりっぱです。' : S.build[b.id] ? 'いま工事をしています。できあがりを、おたのしみに。' : isKept(b) ? 'まちづくり会議で、このままの大きさで残すことになっています。' : '大きくするのを応援しますか？' + (capOf(b) < CAP_FREE ? '\nこの地区は「' + CAPS[capOf(b)][0] + '」の決まりなので、外から見た高さは' + CAPS[capOf(b)][2] + 'です。' : ''), opts.concat({ label: 'ほかの建物を見る', on: growList }), body);
 }
 const giveSure = (b, v) => sure(placeName(b) + 'に、お金を出す？', '自分のお金 ' + bigYen(S.money) + ' から、' + bigYen(v) + ' を出します。\n出したお金は、もどりません。', '出す', () => giveTo(b, v));
