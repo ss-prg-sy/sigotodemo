@@ -269,7 +269,7 @@ function drawWorld(now, dt, me, target, overview) {
   const hop = Math.sin(now / 220) * 4;
   if (me && overview) { const p = project(me.x + 0.5, 1.2 * k, me.y + 0.6); arrow(p.x, p.y - 6 + hop, Math.PI / 2, '#2f5f9e', 0.75); }
   if (target) {
-    const p = project(target.x + 0.5, 1.5, target.y + 0.3), top = HEAD + 26, low = vh - FOOT - 24, side = 26;
+    const p = project(target.x + 0.5, scene === 'office' ? 1.5 : 2.3, target.y + 0.3), top = HEAD + 26, low = vh - FOOT - 24, side = 26;
     if (p.x < side || p.x > vw - side || p.y < top || p.y > low) { const q = { x: clamp(p.x, side, vw - side), y: clamp(p.y, top, low) }; arrow(q.x, q.y, Math.atan2(p.y - vh / 2, p.x - vw / 2), '#c9502c', 1); }
     else arrow(p.x, p.y - 8 + hop, Math.PI / 2, '#c9502c', 1);
   }

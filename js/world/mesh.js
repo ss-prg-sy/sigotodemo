@@ -152,6 +152,14 @@ function addTree(m, x, z, seed, round, cherry, low) {
   if (!round && rnd(seed, 9) > 1) { [[0.45, 0.62], [0.85, 0.48], [1.2, 0.32]].forEach(([y, r], i) => m.tube(x, y * s, z, (y + 0.72) * s, r * s, 0.02, i % 2 ? g2 : g1, 8)); return; }
   m.ball(x, 0.95 * s, z, 0.52 * s, 0.42 * s, 0.52 * s, g1, 9, 5); for (let i = 0; i < 5; i++) { const a = i * 1.257 + seed; m.ball(x + Math.cos(a) * 0.32 * s, (1.02 + (i % 2) * 0.12) * s, z + Math.sin(a) * 0.32 * s, 0.28 * s, 0.26 * s, 0.28 * s, i % 2 ? g1 : g2, 7, 4); } m.ball(x + 0.03, 1.36 * s, z + 0.05, 0.34 * s, 0.3 * s, 0.34 * s, g3, 8, 5);
 }
+// 看板のはば（まん中からはしまで）。家には看板がない
+const signHalf = b => b.kind === 'house' || b.kind === 'lot' ? 0 : Math.min(b.w - 0.3, 4.4) / 2 * (b.kind === 'apart' ? 0.56 : b.kind === 'sento' ? 0.5 : 0.98);
+// 街灯が建物の名前や入口の前に立たないように、いちばん近いすきまへずらす。すきまがなければ立てない
+function offSigns(lamps, list, roads) {
+  const near = y => list.filter(b => built(b) && y + 0.5 > b.y + b.h - 0.3 && y + 0.5 < b.y + b.h + 2);
+  const ok = (x, bs) => !roads.some(r => x > r - 0.25 && x < r + 2.25) && !bs.some(b => Math.abs(x - b.x - b.w / 2) < signHalf(b) + 0.14 || Math.abs(x - doorOf(b).x - 0.5) < 0.6);
+  return lamps.map(([x, y]) => { const bs = near(y); for (let d = 0; d < 3; d += 0.1) for (const s of [d, -d]) if (ok(x + 0.5 + s, bs)) return [x + s, y]; return null; }).filter((p, i, a) => p && !a.slice(0, i).some(q => q && q[1] === p[1] && Math.abs(q[0] - p[0]) < 1));
+}
 function addLamps(m, list) {
   list.forEach(([x, y]) => { const X = x + 0.5, Z = y + 0.5; m.tube(X, 0, Z, 1.45, 0.05, 0.035, [0.3, 0.33, 0.4], 6); m.box(X - 0.13, 1.42, Z - 0.13, X + 0.13, 1.68, Z + 0.13, [1, 0.95, 0.78], true); m.box(X - 0.17, 1.68, Z - 0.17, X + 0.17, 1.74, Z + 0.17, [0.3, 0.33, 0.4]); });
 }

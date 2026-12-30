@@ -25,7 +25,8 @@ const CITY = [
 const CITY_ROAD_X = [6, 14, 22], CITY_ROAD_Y = [6, 14, 22];
 const CITY_TREES = [[8, 8], [13, 8], [8, 13], [13, 13], [0, 8], [3, 8], [5, 8], [16, 8], [19, 8], [21, 8], [16, 17], [18, 17], [20, 17], [17, 19], [19, 19], [21, 19], [16, 21], [21, 21], [29, 9], [29, 12], [29, 17], [29, 20], [24, 24], [2, 24], [18, 24]];
 const CITY_LAMPS = [[5, 5], [8, 5], [13, 5], [16, 5], [21, 5], [24, 5], [5, 13], [16, 13], [21, 13], [24, 13], [5, 21], [8, 21], [13, 21], [18, 21], [24, 21], [10, 13], [10, 8]];
-const cityTrees = () => { const o = byId('cown'); return CITY_TREES.filter(([x, y]) => !(built(o) && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h)); };
+const cityTrees = () => { const o = byId('cown'); return CITY_TREES.filter(([x, y]) => !(built(o) && x >= o.x && y >= o.y && (y < o.y + o.h ? x < o.x + o.w : y === o.y + o.h && x <= o.x + o.w))); };
+const cityLamps = () => offSigns(CITY_LAMPS, CITY, CITY_ROAD_X);
 const FOUNTAIN = [[10, 10], [11, 10], [10, 11], [11, 11]];
 
 function paintCity(c, l) {
@@ -34,13 +35,13 @@ function paintCity(c, l) {
   paintRoads(c, CITY_ROAD_X, CITY_ROAD_Y, CITY_W, CITY_H);
   rr(c, 8.05, 8.05, 5.9, 5.9, 0.3, '#cbbfa9'); c.strokeStyle = '#b8a98d'; c.lineWidth = 0.1; [1.7, 2.2, 2.7].forEach(r => { c.beginPath(); c.arc(11, 11, r, 0, 7); c.stroke(); });
   rr(c, 16.05, 16.9, 5.9, 5, 0.4, '#a9d07c'); rr(c, 16.1, 18.1, 5.8, 0.7, 0.3, '#e8d9b0');
-  paintFeet(c, l, CITY, CITY_LAMPS);
+  paintFeet(c, l, CITY, cityLamps());
 }
 function makeCityMesh(uv) {
   const m = new Mesh(), f = new Mesh(), stone = [0.78, 0.75, 0.7];
   CITY.filter(built).forEach(b => { addBuilding(m, b, uv); if (b.work) addGrown(m, b); });
   cityTrees().forEach(([x, y], i) => { m.box(x + 0.14, 0, y + 0.14, x + 0.86, 0.16, y + 0.86, [0.66, 0.62, 0.57]); addTree(m, x + 0.5, y + 0.5, i * 3 + 1, true); });
-  addLamps(m, CITY_LAMPS);
+  addLamps(m, cityLamps());
   // 噴水
   m.tube(11, 0, 11, 0.32, 1.02, 0.98, stone, 16); m.tube(11, 0.32, 11, 0.33, 0.86, 0.86, [0.5, 0.76, 0.88], 16); m.tube(11, 0.3, 11, 0.95, 0.16, 0.12, stone, 8); m.tube(11, 0.95, 11, 1.02, 0.45, 0.4, stone, 12); m.tube(11, 1, 11, 1.5, 0.05, 0.12, [0.78, 0.9, 0.96], 7);
   [[8.9, 11.2], [12.6, 11.2]].forEach(([x, z]) => { m.box(x - 0.2, 0.2, z - 0.55, x + 0.2, 0.27, z + 0.55, [0.6, 0.43, 0.3]); m.box(x - 0.14, 0, z - 0.45, x + 0.14, 0.2, z - 0.35, [0.35, 0.35, 0.4]); m.box(x - 0.14, 0, z + 0.35, x + 0.14, 0.2, z + 0.45, [0.35, 0.35, 0.4]); });

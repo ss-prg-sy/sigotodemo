@@ -40,7 +40,7 @@ function clearOf(L) {
   return ([x, y]) => !bad.has(y * 99 + x);
 }
 const treesIn = L => { const ok = clearOf(L), z = plazaOn(L); return (z ? TREES.filter(([x, y]) => !inBox(PLAZA, x, y)).concat([[8, 42], [13, 42], [8, 46], [13, 46]]) : TREES).filter(ok); };
-const townTrees = () => treesIn(layout()), townLamps = () => LAMPS.filter(clearOf(layout()));
+const townTrees = () => treesIn(layout()), townLamps = () => offSigns(LAMPS.filter(clearOf(layout())), BUILDINGS, ROAD_X);
 // どの建物の入口からも、道に出られるか
 function reachable(L) {
   const wall = new Uint8Array(TOWN_W * TOWN_H), put = (x, y) => { wall[y * TOWN_W + x] = 1; }, seen = new Uint8Array(TOWN_W * TOWN_H), q = [[ROAD_X[0], ROAD_Y[0]]], l = solids(L);
