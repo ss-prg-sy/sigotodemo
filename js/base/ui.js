@@ -128,5 +128,5 @@ function updateHud() {
   setText($('hRank'), hunting() ? '学生' : titleHud());
   setText($('btnNote'), hunting() ? '就活ノート' : S.biz ? '経営' : 'キャリア');
   setText($('lExp'), hunting() ? '実力' : '経験');
-  setBar('bSta', S.sta); setBar('bMood', S.mood); setBar('bExp', hunting() ? power() : b ? (S.exp - a.exp) / (b.exp - a.exp) * 100 : 100);
+  setBar('bSta', S.sta); setBar('bMood', S.mood); setBar('bExp', hunting() ? power() : b ? Math.min((S.exp - a.exp) / (b.exp - a.exp), (S.yr - a.yr) / (b.yr - a.yr)) * 100 : 100);
 }

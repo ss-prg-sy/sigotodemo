@@ -61,12 +61,13 @@ const TREES = [[1, 16], [4, 16], [8, 16], [10, 16], [12, 16], [13, 17], [16, 16]
 
 const TOWN_LEVELS = [0, 30, 90, 170, 270, 390, 530, 700];   // にぎわいポイントの節目。この先もずっと続く（state.js の levelNeed）
 
+// 等級。exp=いる経験 / yr=いる年数（28日=1か月、336日=1年）。両方そろうと上がる
 const RANKS = [
-  { name: '新人', exp: 0 },
-  { name: 'プログラマー', exp: 150 },
-  { name: 'システムエンジニア', short: 'SE', exp: 450 },
-  { name: 'チームリーダー', short: 'リーダー', exp: 950 },
-  { name: 'プロジェクトマネージャー', short: 'PM', exp: 1700 },
+  { name: '新人', exp: 0, yr: 0 },
+  { name: 'プログラマー', exp: 150, yr: 84 },
+  { name: 'システムエンジニア', short: 'SE', exp: 450, yr: 336 },
+  { name: 'チームリーダー', short: 'リーダー', exp: 950, yr: 672 },
+  { name: 'プロジェクトマネージャー', short: 'PM', exp: 1700, yr: 1344 },
 ];
 
 const FURNITURE = [

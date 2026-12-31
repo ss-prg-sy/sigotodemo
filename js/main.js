@@ -130,7 +130,7 @@ function loop(now) {
 }
 
 // ---- 操作 ----
-// 指でなぞった方向（または矢印キー）へ、なめらかに歩く
+// 指でなぞった方向（またはWASD・矢印キー）へ、なめらかに歩く
 let stick = null; const keys = new Set(), BODY = 0.28;
 const roomFor = (x, y) => [-BODY, BODY].every(a => [-BODY, BODY].every(b => walkable(Math.round(x + a), Math.round(y + b))));
 function steer(dt) {
@@ -186,8 +186,10 @@ addEventListener('pointerup', e => { if (!held || e.pointerId !== held.id) retur
 cv.addEventListener('touchend', e => e.preventDefault(), { passive: false });       // 指をはなした直後に、出てきたカードのボタンを押してしまわないように
 addEventListener('pointercancel', e => { if (held && e.pointerId === held.id) dropStick(); });
 addEventListener('blur', () => { keys.clear(); dropStick(); });
-addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') || !playing || sheetOpen || overview) return; e.preventDefault(); keys.add(e.key); });
-addEventListener('keyup', e => keys.delete(e.key));
+// キーの文字ではなく場所で見るので、日本語入力や大文字のままでも歩ける。Ctrl+S などは、ブラウザにまかせる
+const WASD = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' }, walkKey = e => WASD[e.code] || (e.key.startsWith('Arrow') ? e.key : '');
+addEventListener('keydown', e => { const k = walkKey(e); if (!k || e.ctrlKey || e.metaKey || e.altKey || !playing || sheetOpen || overview) return; e.preventDefault(); keys.add(k); });
+addEventListener('keyup', e => keys.delete(walkKey(e)));
 $('btnView').onclick = () => { if (shopIn) return leaveShop(); overview = !overview; lookout = false; fast = false; spin = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); updateFoot(); };
 $('btnFast').onclick = () => { fast = !fast; updateFoot(); };
 $('btnNote').onclick = () => { me.path = []; wantPlace = null; if (hunting()) huntNote(); else if (S.biz) bizHome('now'); else careerNote('now'); };

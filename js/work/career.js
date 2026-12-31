@@ -121,8 +121,8 @@ function roleCond(k) {
   const ez = ['big', 'consul'].includes(myCo().type) ? 0.8 : 1, star = (t, v, n) => { n = Math.ceil(n * ez); return [t + 'の星 ' + Math.min(v, n) + '/' + n, v >= n]; }, g = rankIdx();
   const rest = 14 - (S.day - (S.roleDay || 1)), list = {
     dev: [], infra: [star(jobTag('server'), sk('server'), 10)], qa: [star(jobTag('bug'), sk('bug'), 12)],
-    pl: [[roleIn('dev').names[2] + 'と同じ等級（経験450）', g >= 2], star('段取りと打合せ', sk('order') + sk('talk'), 24)],
-    pm: [['いま' + roleTag('pl') + 'である', S.role === 'pl'], ['上級の等級（経験950）', g >= 3], star('割りふり', sk('assign'), 15)],
+    pl: [[roleIn('dev').names[2] + 'と同じ等級（経験450・1年）', g >= 2], star('段取りと打合せ', sk('order') + sk('talk'), 24)],
+    pm: [['いま' + roleTag('pl') + 'である', S.role === 'pl'], ['上級の等級（経験950・2年）', g >= 3], star('割りふり', sk('assign'), 15)],
     sales: [star('打合せ', sk('talk'), 12)], hr: [star('打合せ', sk('talk'), 8), ['同僚との仲良し度 合計' + Math.min(5, teamBond()) + '/5', teamBond() >= 5]],
     acc: [star('段取り', sk('order'), 8), star(jobTag('bug'), sk('bug'), 6)],
   }[k];
@@ -145,7 +145,7 @@ function careerNote(tab) {
   sheet('キャリアノート', '', opts, body);
 }
 function careerNow(body, got, asks) {
-  const c = myCo(), up = RANKS[rankIdx() + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['肩書き', (S.biz ? '' : role().name.replace(/（.*/, '') + '・') + titleNow()], ['年収', bigYen(yearPay(c, S.role, S.sal) * 1e4)]], todo = [], next = [['つぎの等級', up ? '経験 あと' + (up.exp - S.exp) : '最高の等級']];
+  const c = myCo(), up = RANKS[rankIdx() + 1], rows = [['名前', (S.gen > 1 ? S.hero.name : 'あなた') + '（' + S.gen + '代目）'], ['会社', c.name], ['肩書き', (S.biz ? '' : role().name.replace(/（.*/, '') + '・') + titleNow()], ['年収', bigYen(yearPay(c, S.role, S.sal) * 1e4)]], todo = [], next = [['つぎの等級', up ? [up.exp > S.exp && '経験 あと' + (up.exp - S.exp), up.yr > S.yr && 'あと' + yearText(up.yr - S.yr) + '働く'].filter(Boolean).join('・') : '最高の等級']];
   if (!S.biz) rows.push(['有休', 'のこり' + S.leave + '日']);
   if (role().proj && S.proj) rows.push(['プロジェクト', projText()]);
   if (S.move) rows.push(['異動願い', moveText()]);
@@ -172,7 +172,7 @@ function careerPay(body) {
   RANKS.forEach((r, i) => { const b = el('button', '', (i + 1) + '等級' + (i === rankIdx() ? '（いま）' : '')); b.onclick = () => show(i); chips.append(b); });
   body.append(listBox([['いまの年収', bigYen(yearPay(c, S.role, sal) * 1e4)], ['会社の平均', c.pay + '万円'], ['1日のきほん給', yen(dayPay(rankIdx()))]]));
   const more = el('div'); more.append(el('h3', 'part', '職種ごとの年収'), chips, box,
-    el('p', 'say', '等級は、経験がたまると上がります（' + RANKS.map((r, i) => i + 1 + '等級 ' + r.exp).join('・') + '）。\n営業は、星の数で収入が大きく変わります。' + (Object.keys(ROLES).some(k => noSeat(k, c)) ? '\n※は、この会社にはない職種です。' : '')));
+    el('p', 'say', '等級は、経験と働いた年数の、両方がそろうと上がります。\n' + RANKS.slice(1).map((r, i) => '・' + (i + 2) + '等級：経験' + r.exp + 'と' + yearText(r.yr)).join('\n') + '\n1日に星を8こ以上とると、年数が早くたまります。転職しても、つづきからです。\n営業は、星の数で収入が大きく変わります。' + (Object.keys(ROLES).some(k => noSeat(k, c)) ? '\n※は、この会社にはない職種です。' : '')));
   show(rankIdx()); return Object.assign([{ label: '昇給をお願いする', note: wait || '上司にアピール', main: !wait, on: () => raiseHome() }], { after: more });
 }
 function careerRole(body) {

@@ -12,7 +12,7 @@ function newState() {
     cv: null, sal: 1, coDay: 1, hist: [], rec: { rel: 0, clean: 0, saved: 0 }, ch: { apps: {}, scouts: [], plan: null }, kept: 0, off: 0, elders: [], gone: [], lore: 0, gift: null, batonSaid: 0,
     up: {}, fund: {}, build: {}, fav: {}, grown: TOWN_LEVELS.length, gave: 0,
     mall: 0, plan: newPlan(), stay: null, req: newReq(), cal0: 0, tl: null, tlv: 0, fest: '', festSaid: '', lay: 2, laySaid: 1, firms: [], trust: 0, bought: {}, coName: {}, aid: {}, wake: 9, field: { pop: 48, lots: {}, build: {}, said: 0 },
-    kids: { l: [], pc: 0, next: 0 }, coN: BASE_CO,
+    kids: { l: [], pc: 0, next: 0 }, coN: BASE_CO, yr: 0,
     // いまの主人公。世代交代のときは、ここを同僚や後輩（office.js の STAFF）に入れかえる。町・友だち・会社はそのまま残る
     gen: 1, hero: { name: 'あなた', c: '#39466b', hair: '#33272a' } };
 }
@@ -36,6 +36,7 @@ function load() {
     if (s.biz && s.biz.born == null) s.biz.born = s.cal0 + s.biz.day;
     s.firms.forEach(b => { if (b.born == null) b.born = weeks(s.elders.slice(0, (b.gen || 1) - 1)) + 1; });
     if ((d.coN || OLD_CO) !== BASE_CO) moveCo(s, d.coN || OLD_CO); s.coN = BASE_CO;
+    if (d.yr == null) s.yr = s.phase === 'hunt' ? 0 : Math.max(s.day, RANKS[expRank(s.exp)].yr);       // 年数がなかったころのセーブ。もう上がった等級は下げない
     oldLots(s);
     // 町の区画を作りなおす前のセーブ：動かした建物は、新しい並びからはじめる。動かしている途中の工事は、お金をもどす
     if (d.lay !== 2) { const w = s.plan.work; s.lay = 2; s.laySaid = 0; s.plan.at = {}; if (w && (w.kind === 'move' || w.kind === 'swap')) { s.plan.work = null; s.plan.next = 0; s.money += w.cost || 0; s.gave = Math.max(0, s.gave - (w.cost || 0)); } }
@@ -64,7 +65,11 @@ const isWeekend = () => weekIdx() >= 5, isHoliday = () => hunting() ? isWeekend(
 const has = id => S.items.includes(id);
 
 function levelOf(value, steps) { let n = 0; steps.forEach((s, i) => { if (value >= s) n = i; }); return n; }
-const rankIdx = () => levelOf(S.exp, RANKS.map(r => r.exp));
+// 経験だけで見た等級（起業と世代交代の条件） / いまの等級は、働いた年数（S.yr）もいる
+const expRank = n => levelOf(n, RANKS.map(r => r.exp)), rankIdx = () => Math.min(expRank(S.exp), levelOf(S.yr, RANKS.map(r => r.yr)));
+// 1日働くと年数がたまる。平日だけ働いて336日で1年（7÷5）。星8こ以上の日は多めにたまるので、がんばると4年が約3年になる
+const yearUp = stars => { S.yr = Math.round((S.yr + (stars >= 8 ? 1.9 : 1.4)) * 10) / 10; };
+const yearText = d => { const m = Math.ceil(d / 28), y = Math.floor(m / 12); return (y ? y + '年' : '') + (m % 12 ? m % 12 + 'か月' : ''); };
 // 町のレベル。9からは終わりがない（1つ上がるのにいる「にぎわい」は、160から少しずつふえて400まで）
 function levelNeed(n) { let v = TOWN_LEVELS[Math.min(n, TOWN_LEVELS.length) - 1]; for (let i = TOWN_LEVELS.length + 1; i <= n; i++) v += Math.min(400, 160 + 12 * (i - TOWN_LEVELS.length - 1)); return v; }
 let lvMemo = [null, 1];

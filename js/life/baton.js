@@ -4,7 +4,7 @@ const BATON_DAYS = 56, LORE_DAYS = 28;
 const MEMO = [[10, 29], [19, 29], [12, 29], [17, 29], [11, 33], [19, 33], [27, 33], [2, 33]];     // 記念の桜を植える場所
 const memoTrees = () => S && S.elders && S.elders.length ? MEMO.filter(clearOf(layout())).slice(0, S.elders.length) : [];
 const heroName = () => S.hero.name === 'あなた' ? '初代さん' : S.hero.name;
-const batonCond = () => [['はじめの日から8週間（' + Math.min(S.day, BATON_DAYS) + '/' + BATON_DAYS + '日）', S.day >= BATON_DAYS], ['上級の等級（経験' + Math.min(S.exp, RANKS[3].exp) + '/' + RANKS[3].exp + '）', rankIdx() >= 3]];
+const batonCond = () => [['はじめの日から8週間（' + Math.min(S.day, BATON_DAYS) + '/' + BATON_DAYS + '日）', S.day >= BATON_DAYS], ['仕事の経験（' + Math.min(S.exp, RANKS[3].exp) + '/' + RANKS[3].exp + '）', expRank(S.exp) >= 3]];
 const batonOk = () => !hunting() && !S.ch.plan && batonCond().every(c => c[1]);
 const batonBusy = () => working() ? '仕事のあとで' : S.visit != null || S.leaving != null ? 'よその会社を出てから' : '';
 
@@ -41,7 +41,7 @@ function studentHeir() {
   const kai = PEOPLE.find(p => p.name === 'カイくん'); if (townLv() >= kai.lv && !S.gone.includes(kai.name)) return { p: kai, f: S.friends[kai.name] || 0, hunt: 1 };
   const n = S.gen * 7 + 5, name = NAME_POOL[n % NAME_POOL.length] + 'さん'; return { p: { name, key: 'student' + S.gen, job: '町に引っこしてきた学生', c: LOOK_C[(n + 3) % 14], hair: LOOK_H[n % 8], lines: ['「この町で、がんばってみようと思います」'] }, f: 0, hunt: 1 };
 }
-const heirTitle = h => h.hunt ? '学生' : roleIn(h.role).names[levelOf(h.exp, RANKS.map(r => r.exp))];
+const heirTitle = h => h.hunt ? '学生' : roleIn(h.role).names[expRank(h.exp)];
 function heirList(all) {
   const list = heirs(), st = studentHeir(), row = h => ({ label: h.p.name + '\n' + h.p.job, note: (h.hunt ? '就活からはじめる' : heirTitle(h) + 'からはじめる') + '\n仲良し度 ' + h.f, on: () => heirDetail(h) });
   sheet('つぎの主人公は、だれ？', '仲良しの人ほど、あなたから教わったことが多く、少し先からはじまります。', kidHeirs().map(row).concat(row(st), (all ? list : list.slice(0, 5)).map(row), all ? [] : { label: 'ほかの同僚も見る', note: 'あと' + (list.length - 5) + '人', on: () => heirList(true) }, { label: 'もどる', main: 1, on: batonHome }));
@@ -77,7 +77,7 @@ function passBaton(h, gift, e) {
   const old = S, st = newState(), give = gift === 'home', friends = Object.assign({}, old.friends); delete friends[fkey(h.p)]; friends['elder' + old.gen] = Math.max(3, h.f);
   if (give) e.at = 'home';
   Object.assign(st, { gen: old.gen + 1, hero: { name: h.p.name, key: fkey(h.p), c: h.p.c, hair: h.p.hair }, town: old.town + 40, up: old.up, mall: old.mall, plan: passPlan(old.plan, old.day), req: passReq(old.req), cal0: old.cal0 + Math.ceil(old.day / 7) * 7, tl: old.tl, tlv: old.tlv, fest: old.fest, festSaid: old.festSaid, fund: old.fund, grown: old.grown, fav: old.fav, build: Object.fromEntries(Object.entries(old.build).map(([k, d]) => [k, Math.max(2, d - old.day + 1)])), friends, bought: old.bought, aid: old.aid, coName: old.coName, elders: old.elders.concat(e), gone: old.gone.concat(fkey(h.p)), kids: old.kids, firms: (h.hunt && old.biz ? old.firms.concat(toFirm(old.biz, heroName())) : old.firms).map(f => f.site ? Object.assign({}, f, { site: { i: f.site.i, d: Math.max(2, f.site.d - old.day + 1) } }) : f), field: Object.assign(passLots(old.field), { build: Object.fromEntries(Object.entries(old.field.build).map(([k, w]) => [k, Object.assign({}, w, { p: 1, d: Math.max(2, w.d - old.day + 1) })])) }), rides: Math.max(2, old.rides), company: old.company, money: 50000 });
-  if (h.hunt) Object.assign(st, { phase: 'hunt', hunt: newHunt(), company: MY_FIRST, money: 20000 }); else { Object.assign(st, { exp: h.exp, role: h.role, leave: restFirst(COMPANIES[old.company]) }); if (old.biz) st.biz = Object.assign({}, old.biz, { site: old.biz.site ? { i: old.biz.site.i, d: Math.max(2, old.biz.site.d - old.day + 1) } : null, last: 0, day: 1, ad: -1, hired: null, cur: null, prev: null, say: [], apl: [], met: {}, sal: Math.min(old.biz.sal, 500), back: { c: MY_FIRST, role: 'dev', sal: 1 } }); }
+  if (h.hunt) Object.assign(st, { phase: 'hunt', hunt: newHunt(), company: MY_FIRST, money: 20000 }); else { Object.assign(st, { exp: h.exp, yr: RANKS[expRank(h.exp)].yr, role: h.role, leave: restFirst(COMPANIES[old.company]) }); if (old.biz) st.biz = Object.assign({}, old.biz, { site: old.biz.site ? { i: old.biz.site.i, d: Math.max(2, old.biz.site.d - old.day + 1) } : null, last: 0, day: 1, ad: -1, hired: null, cur: null, prev: null, say: [], apl: [], met: {}, sal: Math.min(old.biz.sal, 500), back: { c: MY_FIRST, role: 'dev', sal: 1 } }); }
   if (h.kid) ['self', 'study', 'talk'].forEach(k => { st.hunt[k] += h.kid; });
   if (gift === 'note') { if (h.hunt) ['self', 'study', 'talk'].forEach(k => { st.hunt[k] += 10; }); else st.lore = LORE_DAYS; }
   if (give) Object.assign(st, { home: old.home, loan: old.loan, items: old.items.slice() });

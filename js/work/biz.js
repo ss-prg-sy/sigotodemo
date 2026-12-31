@@ -60,7 +60,7 @@ function syncOwn() {
 }
 
 // ---- 会社を作る ----
-const bizCond = () => [['SEと同じ等級（経験' + Math.min(S.exp, RANKS[2].exp) + '/' + RANKS[2].exp + '）', rankIdx() >= 2], ['もとになるお金 50万円（いま ' + bigYen(S.money) + '）', S.money >= 500000]];
+const bizCond = () => [['仕事の経験（' + Math.min(S.exp, RANKS[2].exp) + '/' + RANKS[2].exp + '）', expRank(S.exp) >= 2], ['もとになるお金 50万円（いま ' + bigYen(S.money) + '）', S.money >= 500000]];
 const bossFree = () => !!S.biz && !S.work;             // 社長は出社が自由。仕事をはじめていなければ、いつ帰っても休んでもいい
 const bizBusy = () => working() ? '仕事のあとで' : scene === 'office' ? '会社を出てから' : S.ch.plan ? '転職が決まっている' : '';
 function foundHome() {
