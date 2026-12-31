@@ -84,7 +84,7 @@ function shopGoal() {
 const CLERKS = ['#3f7f6d', '#b5563f', '#4a6fa5', '#8a6a3c'].map((c, i) => ({ mob: 1, name: '店員さん', job: 'お店の人', c, hair: ['#3a2c28', '#4a3026', '#2b2623', '#6b4028'][i], lines: ['いらっしゃいませ！'] }));
 const GUESTS = ['#7a8fb0', '#c98a6a', '#6a9a7d', '#a07ab0', '#d0a24a', '#5f7f9a', '#b5606f', '#5a5f6b'].map((c, i) => ({ mob: 1, name: 'お客さん', job: '買い物や休けいに来た人', c, hair: ['#2b2623', '#5a3524', '#8a8580', '#3a2c28'][i % 4], lines: [''] }));
 function syncShop(jump) {
-  if (shopMap.home) { npcs = []; return; }
+  if (shopMap.home) return syncHome(jump);
   if (!jump && npcs.length) return;
   const m = shopMap, shops = m.at.filter(t => t.shop).map(t => t.shop.id).concat(m.b.id), many = shopFloors(shopIn).length, kid = shopIn.id === 'school', town = kid ? schoolFolk() : scene === 'town' ? townFolk().filter(p => (p.lv || 1) <= townLv() && !p.cat).map((p, i) => ({ p, plan: planOf({ p, off: i * 7 % 50 }, S.t) })).filter(o => shops.includes(o.plan)).map(o => o.p).filter((p, i) => shopMap.fl.shop || (shops.includes(p.work) || i % many === 0 ? !shopF : i % many === shopF)) : [], add = (p, x, y, o) => npcs.push(Object.assign(makeWalker(x, y, 1.5), { p, wait: 4 + Math.random() * 10 }, o));
   npcs = []; const busy = new Set();
@@ -95,6 +95,7 @@ function syncShop(jump) {
   all.forEach((p, i) => { const s = (i % 2 || !walk.length) && spots.length ? spots.pop() : walk.pop() || spots.pop(); if (!s) return; if (s[2]) add(p, s[0], s[1], { dir: s[2], sit: s[3] === 1, run: s[3] === 2, stay: 1 }); else add(p, s[0], s[1], { dir: 'up' }); });
 }
 function stepShop(dt) {
+  if (shopMap.home) return stepHome(dt);
   npcs.forEach(n => {
     if (n.stay) { if (n.run) { n.moving = true; n.step += dt * 2.6; } return; }
     const was = n.path.length; stepWalker(n, dt); if (n.path.length) return; if (was) n.dir = 'up';

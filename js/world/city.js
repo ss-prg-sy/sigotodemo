@@ -79,7 +79,7 @@ const CAR_COL = [[0.93, 0.94, 0.95], [0.8, 0.27, 0.22], [0.25, 0.47, 0.75], [0.9
 let cars = [];
 function resetCars() {
   if (scene === 'town') {        // 町：港へつづく道と、東の大通り
-    cars = [0, 1, 2, 3].map(i => ({ x: -20 + i * 24, z: 14 + (i % 2 ? 0.66 : 1.36), v: 0, dir: i % 2 ? -1 : 1, col: CAR_COL[i], lo: -24, hi: 78 })).concat([0, 1, 2, 3, 4].map(i => ({ ns: 1, x: 30 + (i % 2 ? 0.66 : 1.36), z: i * 14, v: 0, dir: i % 2 ? -1 : 1, bus: i === 2, col: i === 2 ? [0.98, 0.72, 0.16] : CAR_COL[(i + 3) % 6], lo: -58, hi: 66 }))); return;
+    cars = [0, 1, 2, 3].map(i => ({ x: -20 + i * 24, z: 14 + (i % 2 ? 0.66 : 1.36), v: 0, dir: i % 2 ? -1 : 1, col: CAR_COL[i], lo: -24, hi: 78 })).concat([0, 1, 2, 3, 4].map(i => ({ ns: 1, x: 38 + (i % 2 ? 0.66 : 1.36), z: i * 14, v: 0, dir: i % 2 ? -1 : 1, bus: i === 2, col: i === 2 ? [0.98, 0.72, 0.16] : CAR_COL[(i + 3) % 6], lo: -58, hi: 66 }))); return;
   }
   if (scene === 'field') { cars = fieldLv() < 3 ? [] : [0, 1, 2, 3].slice(0, fieldLv() - 1).map(i => ({ x: -10 + i * 17, z: FIELD_ROAD_Y[i % 2] + (i > 1 ? 0.66 : 1.36), v: 0, dir: i > 1 ? -1 : 1, col: CAR_COL[i], lo: -30, hi: 74 })); return; }
   cars = []; [6, 22].forEach((y, r) => {      // y=14 は、車の入らない並木通り

@@ -43,7 +43,7 @@ function monthlyCosts() {
   if (S.loan) rows.push(['家のローン（のこり' + S.loan.left + '回）', S.loan.per]);
   const cars = allCars(); if (cars.length) { if (h.park) rows.push(['家の駐車場', h.park * Math.min(cars.length, h.slots)]); rows.push(['車の保険と点検' + (cars.length > 1 ? '（' + cars.length + '台）' : ''), cars.reduce((a, c) => a + CARS[c.kind].keep, 0)]); }
   if (S.parks) rows.push(['月極駐車場（' + S.parks + '台）', S.parks * PARK_FEE]); if (S.garage) rows.push(['ガレージの手入れ', GARAGE.keep]);
-  return rows;
+  return rows.concat(familyCosts());
 }
 const monthlySum = () => monthlyCosts().reduce((a, r) => a + r[1], 0);
 // 払えたら空、払えなければ知らせの文を返す
@@ -139,7 +139,7 @@ function carDetail(k, col) {
     const car = { kind: k, col: CAR_COLORS[col][1] }; if (pr >= 0) pay(pr); else earn(-pr);
     if (!old || swap) { S.car = car; S.carAt = 'home'; } else if (away) S.cars.push(car); else { S.cars.push(old); S.car = car; }
     addMood(18); S.log.push(c.name + 'を買った！'); remember(c.name + 'を買った', 'life'); const up = growTown(15); updateHud();
-    sheet('納車です！', S.car === car ? '家の前にとめておきました。\n車をタップするか、家の中から乗れます。' : '家のほうにとめておきました。いまの車で帰ったら、乗りかえられます。', [{ label: 'やった！', main: 1, on: () => up ? showTownUp(up) : closeSheet() }], carPicture(k, car.col));
+    sheet('納車です！', S.car === car ? '家からいちばん近い駐車場にとめておきました。\n車をタップするか、家の中から乗れます。' : '家の近くの駐車場にとめておきました。いまの車で帰ったら、乗りかえられます。', [{ label: 'やった！', main: 1, on: () => up ? showTownUp(up) : closeSheet() }], carPicture(k, car.col));
   });
   const opts = [{ label: old ? 'この車を買いたす' : 'この車を買う', note: !room ? 'とめる場所がない' : S.money < c.price ? 'お金がたりない' : yen(c.price), main: room ? 1 : 0, off: !room || S.money < c.price, on: () => buy(false, c.price) }];
   if (!room) opts.push({ label: '駐車場をふやす', main: 1, on: parkHome });
@@ -151,13 +151,14 @@ function garageHome() {
   const list = allCars(), body = el('div'); body.append(garagePicture(list), listBox(garageRows()));
   sheet('ガレージ', '今日は、どの車に乗る？', list.map((c, i) => ({ label: carName(c), note: i ? '会社まで' + CARS[c.kind].min + '分 気分+' + CARS[c.kind].mood : 'いま乗る車', off: !i, on: () => { S.cars = S.cars.filter(x => x !== c).concat(S.car); S.car = c; toast(carName(c) + 'に乗ることにした'); carMenu(); } })).concat({ label: '車のところへもどる', on: carMenu }), body);
 }
-// とめてある場所（いまの場面に見えるときだけ）
-function carSpot() {
-  if (!S.car || shopIn) return null;
-  if (scene === 'town' && S.carAt === 'home') { const b = homeB(); if (S.home === 'house' && b.x === b.x0 && b.y === b.y0) return [b.x + 5, b.y + 2.2, -Math.PI / 2]; const z = b.y + b.h + (b.w < 4 && !buildingAt(b.x, b.y + b.h + 1) ? 1.4 : 0.62), busy = x => [x - 0.8, x + 0.8].some(v => buildingAt(Math.floor(v), Math.floor(z))), x = [b.x + 0.9, b.x + b.w - 0.9].find(v => !busy(v)); return [x || b.x + 0.9, z, 0]; }       // 家の前。建物が引っこしても、ついていく
-  if (S.carAt === 'city' && scene === zoneOf(myCo().bld)) { const b = myCo().bld; return [b.x + 1.5, b.y + b.h + 0.5, 0]; }
-  return null;
+// とめてある場所（いまの場面に見えるときだけ）。carSpots=見える車ぜんぶ / carSpot=いま乗る車
+function carSpots() {
+  if (!S.car || shopIn) return [];
+  if (scene === 'town') return homeCars();
+  if (S.carAt === 'city' && scene === zoneOf(myCo().bld)) { const b = myCo().bld; return [[S.car, b.x + 1.5, b.y + b.h + 0.5, 0]]; }
+  return [];
 }
+function carSpot() { const v = carSpots().find(x => x[0] === S.car); return v ? v.slice(1) : null; }
 const canDrive = () => !!S.car && !S.drank && !hunting() && S.carAt === (scene === 'town' ? 'home' : 'city');
 const goWorkOk = () => scene === 'town' && !isHoliday() && !S.worked && !S.work && S.t < 15 * 60;
 const goHomeOk = () => scene !== 'town' && S.visit == null && (S.worked || isHoliday() || bossFree());

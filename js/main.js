@@ -81,7 +81,7 @@ function moveCamera(dt) {
   if (lookout) {                 // タワーの窓から、町を見おろす
     pitch = 0.6; yaw = Math.PI + 0.5 + clamp(spin, -0.55, 0.55); s = vh / 2 / (TAN * 36); const d = 36 * Math.cos(pitch); x = 2.5 - Math.sin(yaw) * d; z = 2.5 - Math.cos(yaw) * d;
   } else if (wideView) {              // 空と海まで見わたす
-    pitch = Math.atan(TAN * 0.7); yaw = YAW0 + (playing ? spin : Math.sin(lastT / 9000) * 0.12); s = vh / 2 / (TAN * (scene === 'city' ? 40 : 45)); x = MAP_W / 2 - (scene === 'city' ? 0 : 4); z = scene === 'city' ? 12 : 21;
+    pitch = Math.atan(TAN * 0.7); yaw = YAW0 + (playing ? spin : Math.sin(lastT / 9000) * 0.12); s = vh / 2 / (TAN * (scene === 'city' ? 40 : 45)); x = scene === 'town' ? 11 : MAP_W / 2 - (scene === 'city' ? 0 : 4); z = scene === 'city' ? 12 : 21;
     if (playing) { pitch = Math.max(pitch, 0.72); s = vh / 2 / (TAN * (scene === 'city' ? 44 : scene === 'field' ? 56 : 66)); x = MAP_W / 2; z = scene === 'city' ? 12 : scene === 'field' ? 20 : 28; }       // 遊んでいるときは、町のはしまで入るように高い所から
   } else if (overview) {
     pitch = 0.86; yaw = spin + 0.5; const c = Math.abs(Math.cos(yaw)), n = Math.abs(Math.sin(yaw));
@@ -102,7 +102,7 @@ function tick(dt) {
     const sp = overview && fast ? 5 : 1;
     S.t += dt * MIN_PER_SEC * sp;
     if (S.t >= 24 * 60) { S.t = 24 * 60 - 1; updateHud(); sleep(!inHome()); return; }
-    stepWalker(me, dt); steer(dt); stepPeople(dt * sp, S.t); if (!shopIn && (scene === 'city' || scene === 'field')) stepCars(dt * sp);
+    stepWalker(me, dt); steer(dt); stepPeople(dt * sp, S.t); if (!shopIn && !indoor()) stepCars(dt * sp);
     if (working() && S.t >= endAt()) { me.path = []; endWork(); return; }
     if (!me.path.length && wantPlace) { const b = wantPlace; wantPlace = null; enterPlace(b); }
     updateHud(); updateFoot();
@@ -161,7 +161,7 @@ function tapAt(px, py) {
   if (tag) return placeCard(tag);
   if (overview) { if (n) watchPerson(n.o); else if (b) toast(b.kind === 'house' ? livesText(b) : b.name); return; }
   wantPlace = null;
-  const sp = carSpot(); if (sp) { const p = project(sp[0], 0.35, sp[1]); if (Math.hypot(p.x - px, p.y - py) < 34) { if (Math.hypot(sp[0] - me.x - 0.5, sp[1] - me.y - 0.5) < 6) { me.path = []; return carMenu(); } walkTo(me, Math.floor(sp[0]), Math.floor(sp[1] + (S.home === 'house' && scene === 'town' ? 1 : 0))); return; } }
+  const sp = carSpot(); if (sp) { const p = project(sp[0], 0.35, sp[1]); if (Math.hypot(p.x - px, p.y - py) < 34) { if (Math.hypot(sp[0] - me.x - 0.5, sp[1] - me.y - 0.5) < 6) { me.path = []; return carMenu(); } walkTo(me, Math.floor(sp[0]), Math.floor(sp[1])); return; } }
   if (n && Math.hypot(n.o.x - me.x, n.o.y - me.y) < 5) { me.path = []; talkTo(n.o); return; }
   if (b) { const d = doorOf(b); if (walkTo(me, d.x, d.y)) wantPlace = b; return; }
   const t = groundAt(px, py); if (byOut() && t.y >= MAP_H) return enterPlace(byOut());

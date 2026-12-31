@@ -15,7 +15,7 @@ function rebuildSolid() {
   if (scene === 'office') { OFFICE.filter(b => b.id !== 'board').forEach(b => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true; }); return; }
   if (scene === 'town') {
   solid = Array.from({ length: MAP_H }, (_, y) => Array(MAP_W).fill(false).map((_, x) => isWater(x, y) || y >= MAP_H - 1));
-  townTrees().concat(festNow() ? FEST_SIDE : [], POND, memoTrees(), plazaOn() ? PLAZA_POND : [], ...yards().map(b => yardWall(b))).forEach(([x, y]) => { solid[y][x] = true; });
+  lotsNow = lotsIn(layout()); townTrees().concat(HEDGE, festNow() ? FEST_SIDE : [], POND, memoTrees(), plazaOn() ? PLAZA_POND : [], ...yards().map(b => yardWall(b))).forEach(([x, y]) => { solid[y][x] = true; });
   }
   places().filter(built).forEach(b => {
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true;
@@ -105,7 +105,7 @@ function wishOf(n, t) {
 }
 function goalTile(n, plan) {
   if (plan === 'park') return parkSpot();
-  return placeDoor(plan === 'home' ? n.p.home : plan) || parkSpot();
+  return placeDoor(plan === 'home' ? liveAt(n.p) : plan) || parkSpot();
 }
 function syncPeople(jump) {
   if (shopIn) return syncShop(jump);
@@ -113,15 +113,15 @@ function syncPeople(jump) {
   if (scene === 'office') return syncStaff();
   townFolk().filter(p => (p.lv || 1) <= townLv()).forEach(p => {
     if (npcs.some(n => n.p === p)) return;
-    const d = placeDoor(p.home) || { x: 6, y: 6 };
+    const d = placeDoor(liveAt(p)) || { x: 6, y: 6 };
     npcs.push(Object.assign(makeWalker(d.x, d.y, 1.7 + Math.random() * 0.7), { p, off: Math.floor(Math.random() * 50), plan: 'home', inside: true, wait: 0 }));
   });
-  if (jump) npcs.filter(n => !n.fix).forEach(n => {     // 時間が大きく飛んだら、その時間の居場所へ移す
+  if (jump) npcs.filter(n => !n.fix && !n.tail).forEach(n => {     // 時間が大きく飛んだら、その時間の居場所へ移す
     n.plan = planOf(n, S.t);
     const g = goalTile(n, n.plan);
     n.x = g.x; n.y = g.y; n.path = []; n.inside = n.plan !== 'park'; n.wait = 2;
   });
-  reqCrowd();
+  reqCrowd(); tailNpc();
 }
 function stepPeople(dt, t) {
   if (shopIn) return stepShop(dt);
@@ -129,6 +129,7 @@ function stepPeople(dt, t) {
   if (scene === 'office') return stepStaff(dt);
   npcs.forEach(n => {
     if (n.fix) { n.inside = isShut(n.fix); return; }
+    if (n.tail) return stepTail(n, dt);
     const plan = planOf(n, t);
     if (plan !== n.plan) {
       n.plan = plan; n.inside = false;
@@ -143,7 +144,7 @@ function stepPeople(dt, t) {
   });
 }
 function whereText(n) {
-  if (n.fix) return '順番を待っている';
+  if (n.fix) return '順番を待っている'; if (n.tail) return 'いっしょに散歩している';
   if (n.p.mob) return 'どこかへ向かっている';
   if (scene === 'office') return n.sit ? '席で仕事中' : n.plan === 'rest' ? '休憩室でひと休み' : '社内を歩いている';
   if (n.p.commute && n.plan === 'station') return '電車で会社へ行っている';

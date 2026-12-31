@@ -14,7 +14,7 @@ const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && 
 // 2つの建物がぶつかるか（入口の前をふさぐのも、だめ）
 const clash = (a, p, b, q) => { const A = boxOf(a, p), B = boxOf(b, q); return over(A, B) || inBox(B, ...frontOf(a, p)) || inBox(A, ...frontOf(b, q)); };
 const roadAt = (x, y) => ROAD_X.some(r => x === r || x === r + 1) || ROAD_Y.some(r => y === r || y === r + 1);
-const landAt = (x, y) => x >= 0 && y >= 0 && x < TOWN_W && y < TOWN_H - 1 && !roadAt(x, y) && !(y >= RIVER[0] && y < RIVER[1]) && !inBox(PARK, x, y);
+const landAt = (x, y) => x >= 0 && y >= 0 && x < TOWN_W && y < TOWN_H - 1 && !roadAt(x, y) && !(y >= RIVER[0] && y < RIVER[1]) && !inBox(PARK, x, y) && !eastKept(x, y);
 // その大きさの建物を置ける場所ぜんぶ
 const SPOTS = {};
 function spotsFor(b) {
@@ -37,6 +37,7 @@ function clearOf(L) {
   const bad = new Set(), put = (x, y) => bad.add(y * 99 + x);
   solids(L).forEach(b => { const [x, y] = L[b.id], [dx, dy] = frontOf(b, L[b.id]); for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) put(x + i, y + j); put(dx, dy); if (x !== b.x0 || y !== b.y0) for (let i = 0; i < b.w; i++) put(x + i, dy); });
   plotsIn(L).forEach(b => { const [x, y] = L[b.id]; for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) put(x + i, y + j); });
+  lotsIn(L).forEach(([x, y, w, h]) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j); });
   return ([x, y]) => !bad.has(y * 99 + x);
 }
 const treesIn = L => { const ok = clearOf(L), z = plazaOn(L); return (z ? TREES.filter(([x, y]) => !inBox(PLAZA, x, y)).concat([[8, 42], [13, 42], [8, 46], [13, 46]]) : TREES).filter(ok); };
@@ -46,7 +47,7 @@ function reachable(L) {
   const wall = new Uint8Array(TOWN_W * TOWN_H), put = (x, y) => { wall[y * TOWN_W + x] = 1; }, seen = new Uint8Array(TOWN_W * TOWN_H), q = [[ROAD_X[0], ROAD_Y[0]]], l = solids(L);
   for (let y = 0; y < TOWN_H; y++) for (let x = 0; x < TOWN_W; x++) if (isWater(x, y) || y >= TOWN_H - 1) put(x, y);
   l.forEach(b => { for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) put(L[b.id][0] + i, L[b.id][1] + j); });
-  treesIn(L).concat(POND, MEMO.filter(clearOf(L)), plazaOn(L) ? PLAZA_POND : [], ...plotsIn(L).map(b => yardWall(b, L[b.id]))).forEach(p => put(...p)); seen[q[0][1] * TOWN_W + q[0][0]] = 1;
+  treesIn(L).concat(HEDGE, POND, MEMO.filter(clearOf(L)), plazaOn(L) ? PLAZA_POND : [], ...plotsIn(L).map(b => yardWall(b, L[b.id]))).forEach(p => put(...p)); seen[q[0][1] * TOWN_W + q[0][0]] = 1;
   while (q.length) { const [x, y] = q.pop(); [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([a, b]) => { const X = x + a, Y = y + b, k = Y * TOWN_W + X; if (X < 0 || Y < 0 || X >= TOWN_W || Y >= TOWN_H || wall[k] || seen[k]) return; seen[k] = 1; q.push([X, Y]); }); }
   return l.every(b => { const [x, y] = frontOf(b, L[b.id]); return seen[y * TOWN_W + x]; });
 }

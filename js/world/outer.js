@@ -74,19 +74,17 @@ function makeOuterMesh(uv, city) {
   let seed = city ? 500 : 0; const E = 78, line = [0.95, 0.96, 0.96];
   const roadX = (x, z0, z1) => { for (let z = z0; z < z1; z += 1.3) flat(x + 0.96, z, x + 1.04, z + 0.7, -0.015, line); }, roadZ = (z, x0, x1) => { for (let x = x0; x < x1; x += 1.3) flat(x, z + 0.96, x + 0.7, z + 1.04, -0.015, line); };
   const cross = (x, z) => { for (let k = 0; k < 5; k++) { const a = x + 0.2 + k * 0.36, b = z + 0.2 + k * 0.36; flat(a, z - 0.6, a + 0.18, z - 0.1, -0.014, line); flat(a, z + 2.1, a + 0.18, z + 2.6, -0.014, line); flat(x - 0.6, b, x - 0.1, b + 0.18, -0.014, line); flat(x + 2.1, b, x + 2.6, b + 0.18, -0.014, line); } };
-  const parked = (x, z, ns, i) => { const c = [[0.95, 0.96, 0.97], [0.25, 0.32, 0.42], [0.6, 0.65, 0.72], [0.2, 0.42, 0.7], [0.95, 0.96, 0.97]][i % 5], b = (a0, y0, b0, a1, y1, b1, k) => ns ? m.box(x + b0, y0, z + a0, x + b1, y1, z + a1, k) : m.box(x + a0, y0, z + b0, x + a1, y1, z + b1, k); b(-0.62, 0.13, -0.27, 0.62, 0.36, 0.27, c); b(-0.42, 0.36, -0.23, 0.3, 0.57, 0.23, c); b(-0.36, 0.38, -0.24, 0.24, 0.53, 0.24, [0.15, 0.22, 0.32]); [-0.36, 0.36].forEach(q => b(q - 0.12, 0, -0.29, q + 0.12, 0.22, 0.29, [0.12, 0.12, 0.16])); };
   if (city === 'field') fieldOuter(m, f, flat, uv);
   else if (city) {
     // オフィス街：まわりを全部ビルでかこむ
     flat(-60, -70, 90, 26.7, -0.03, ASPH); flat(-60, 28.5, 90, 70, -0.03, ASPH); flat(-600, -600, 600, 600, -0.09, [0.5, 0.68, 0.36]);
     for (let i = -6; i < 9; i++) for (let j = -7; j < 8; j++) { const x = i * 8, z = j < 3 ? j * 8 : j * 8 + 7, inside = x >= 0 && x < 30 && z >= 0 && z < 26; if (inside || z > 21 && z < 30) continue; const near = z > 26 || x > 30 && z > -4; fillLot(m, f, uv, x, z, 6, 6, near && (z < 40 && x < 48) ? 'low' : 'high', ++seed); }
     [[-60, 0], [30, 90]].forEach(([a, b]) => CITY_ROAD_Y.concat(-2).forEach(z => roadZ(z, a, b))); for (let x = -18; x < 60; x += 8) { roadX(x, -50, 0); roadX(x, 29, 60); [-10, -2, 6, 14].forEach(z => { if (x > 28 || x < 0 || z < 0) cross(x, z); }); }
-    [[-10, 14.66], [36, 6.66], [41, 15.36], [30.66, 10], [31.36, 3], [-1.3, 9], [12, -1.3], [25, -0.6]].forEach(([x, z], i) => parked(x, z, i > 2 && i < 6, i));
   } else {
     const coast = -3, N = -3.9, NW = -18;
     flat(-900, -900, 900, 900, -0.55, ONE, w);
     // 陸地（川のところはあける）
-    flat(coast, N, 0, RIVER[0], -0.03, PAVE); flat(coast, RIVER[1], 0, 49, -0.03, PAVE); flat(0, -3.9, 30, 0, -0.03, LAWN); flat(MAP_W, N, E + 6, RIVER[0], -0.03, ASPH); flat(MAP_W, RIVER[1], E + 6, 49, -0.03, ASPH); flat(coast, 49, E + 6, 68, -0.03, ASPH);
+    flat(coast, N, 0, RIVER[0], -0.03, PAVE); flat(coast, RIVER[1], 0, 49, -0.03, PAVE); flat(0, -3.9, MAP_W, 0, -0.03, LAWN); flat(MAP_W, N, E + 6, RIVER[0], -0.03, ASPH); flat(MAP_W, RIVER[1], E + 6, 49, -0.03, ASPH); flat(coast, 49, E + 6, 68, -0.03, ASPH);
     flat(NW, -62, E + 6, N, -0.03, ASPH); flat(E + 6, -900, 900, 900, -0.03, LAWN); flat(coast, 68, E + 6, 900, -0.03, LAWN); flat(40, -900, E + 6, -62, -0.03, LAWN);
     wall(coast, N, coast, RIVER[0], [-1, 0, 0]); wall(coast, RIVER[1], coast, 900, [-1, 0, 0]); wall(NW, -62, NW, N, [-1, 0, 0]); wall(NW, N, coast, N, [0, 0, 1]);
     [[-3, 0], [MAP_W, E + 6]].forEach(([a, b]) => { wall(a, RIVER[0], b, RIVER[0], [0, 0, 1]); wall(a, RIVER[1], b, RIVER[1], [0, 0, -1]); });
@@ -94,12 +92,11 @@ function makeOuterMesh(uv, city) {
     [[-3.9, 14], [16, 30], [33, 66]].forEach(([a, b]) => { m.box(-2.95, 0.34, a, -2.88, 0.4, b, [0.95, 0.96, 0.97]); for (let z = a; z < b; z += 0.9) m.box(-2.95, 0, z, -2.88, 0.36, z + 0.06, [0.95, 0.96, 0.97]); }); for (let z = 1.2; z < 48; z += 2.6) if (Math.abs(z - 15) > 1.6 && (z < 29.4 || z > 33.6)) addTree(m, -1.4, z, z * 3, true, false, true);
     // 区画
     for (let j = 0; j < 7; j++) for (let i = -2; i < 10; i++) fillLot(m, f, uv, i * 8, -10 - j * 8, 6, 6, 'high', ++seed);
-    for (let i = 4; i < 10; i++) { [0, 8, 16, 24, 33, 41].forEach((z, r) => fillLot(m, f, uv, i * 8, z, 6, 6, r < 2 && i > 5 ? 'high' : 'low', ++seed)); roadX(i * 8 + 6, -3, 29); roadX(i * 8 + 6, 34, 66); }
-    [51, 59].forEach(z => { for (let i = 0; i < 9; i++) { ++seed; if (z > 51 || i > 3) fillLot(m, f, uv, i * 8, z, 6, 6, 'low', seed); } });       // z=51 の左4つは、歩ける町の中
-    roadX(30, 0, 29); roadX(30, 34, 66); [6, 14, 22, 39].forEach(z => { roadZ(z, 32, E); [30, 38, 46].forEach(x => cross(x, z)); }); [49, 57].forEach(z => { roadZ(z, z < 57 ? 32 : -2, E); (z < 57 ? [30, 38] : [6, 14, 22, 30, 38]).forEach(x => cross(x, z)); }); for (let j = 0; j < 6; j++) roadZ(-12 - j * 8, -17, E); for (let i = -1; i < 9; i++) roadX(i * 8 - 2, -60, -4);
+    for (let i = 5; i < 10; i++) { [0, 8, 16, 24, 33, 41].forEach((z, r) => fillLot(m, f, uv, i * 8, z, 6, 6, r < 2 && i > 5 ? 'high' : 'low', ++seed)); roadX(i * 8 + 6, -3, 29); roadX(i * 8 + 6, 34, 66); }
+    [51, 59].forEach(z => { for (let i = 0; i < 9; i++) { ++seed; if (z > 51 || i > 4) fillLot(m, f, uv, i * 8, z, 6, 6, 'low', seed); } });       // z=51 の左5つは、歩ける町の中
+    roadX(30, 57, 66); roadX(38, 0, 29); roadX(38, 34, 66); [6, 14, 22, 39].forEach(z => { roadZ(z, 40, E); [38, 46].forEach(x => cross(x, z)); }); [49, 57].forEach(z => { roadZ(z, z < 57 ? 40 : -2, E); (z < 57 ? [38] : [6, 14, 22, 30, 38]).forEach(x => cross(x, z)); }); for (let j = 0; j < 6; j++) roadZ(-12 - j * 8, -17, E); for (let i = -1; i < 9; i++) roadX(i * 8 - 2, -60, -4);
     // 橋と、川ぞいの桜
-    [30, 46, 62].forEach(x => { f.box(x, -0.3, 29.9, x + 2, -0.02, 33.1, ASPH); [x - 0.2, x + 2].forEach(X => m.box(X, -0.25, 29.7, X + 0.2, 0.36, 33.3, CONC)); }); for (let x = 33.2; x < 76; x += 1.7) if (Math.abs(x - 47) > 1.8 && Math.abs(x - 63) > 1.8) { addTree(m, x, 33.55, x * 2, true, true, true); if (rnd(x, 2) > 0.3) addTree(m, x, 29.5, x * 5, true, false, true); }
-    [[36, 6.66], [43, 15.36], [52, 14.66], [35, 23.36], [41, 39.66], [30.66, 9], [38.66, 18], [38.6, 43], [57, 22.66]].forEach(([x, z], i) => parked(x, z, [5, 6, 7].includes(i), i));
+    [38, 46, 62].forEach(x => { f.box(x, -0.3, 29.9, x + 2, -0.02, 33.1, ASPH); [x - 0.2, x + 2].forEach(X => m.box(X, -0.25, 29.7, X + 0.2, 0.36, 33.3, CONC)); }); for (let x = 41.2; x < 76; x += 1.7) if (Math.abs(x - 47) > 1.8 && Math.abs(x - 63) > 1.8) { addTree(m, x, 33.55, x * 2, true, true, true); if (rnd(x, 2) > 0.3) addTree(m, x, 29.5, x * 5, true, false, true); }
     // 港
     f.box(-27, -1.2, 4, -3, 0, 17, [0.8, 0.81, 0.81]); flat(-26, 14, -3, 16, 0.01, ASPH); [[-9.5, 4.8, 4.6, 3.2], [-15, 4.8, 4.4, 2.8]].forEach(([x, z, a, b], i) => { addBlock(m, uv, x, z, a, b, 1.7, i ? 5 : 0, i); }); addBlock(m, uv, -8.5, 9.4, 3, 2.6, 2.8, 0, 9);
     addContainers(m, -25.5, 5, 5, 4, 1); addContainers(m, -25.5, 9.2, 5, 4, 7); addContainers(m, -15, 9.4, 3, 3, 3); addCrane(m, -23, 15); addCrane(m, -15.5, 15); addShip(m, -26, 18.4);

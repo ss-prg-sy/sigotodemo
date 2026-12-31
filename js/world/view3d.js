@@ -122,7 +122,7 @@ function buildArt() {
   texGround = texture(gc, texGround); texGroundLit = texture(lc, texGroundLit);
   drop(town); drop(flatM); drop(ground); town = upload(tm.m, 8); flatM = upload(tm.f);
   const m = new Mesh(), q = (x0, z0, x1, z1) => { const u = (x, z) => [x / MAP_W, z / MAP_H]; m.quad([x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], [0, 1, 0], ONE, [u(x0, z1), u(x1, z1), u(x1, z0), u(x0, z0)]); };
-  if (scene === 'town' && !shopIn) { q(0, 0, MAP_W, RIVER[0]); q(0, RIVER[1], MAP_W, MAP_H); q(6, RIVER[0], 8, RIVER[1]); q(22, RIVER[0], 24, RIVER[1]); } else q(0, 0, MAP_W, MAP_H);
+  if (scene === 'town' && !shopIn) { q(0, 0, MAP_W, RIVER[0]); q(0, RIVER[1], MAP_W, MAP_H); q(6, RIVER[0], 8, RIVER[1]); q(22, RIVER[0], 24, RIVER[1]); q(30, RIVER[0], 32, RIVER[1]); } else q(0, 0, MAP_W, MAP_H);
   ground = upload(m); outerNow();
   if (!legs) { train = upload(makeTrainMesh()); car = upload(makeCarMesh()); bus = upload(makeBusMesh()); legs = upload(makeLegMesh()); umbrella = upload(makeUmbrellaMesh()); }
 }
@@ -189,7 +189,7 @@ function dressHero() { makeLooks(S.hero); ME = LOOKS[outfit()]; }     // 主人�
 
 function drawBody(w, look, k) {
   if (!people.has(look)) people.set(look, upload(makePersonMesh(look)));
-  const s = k * (look.small ? 0.78 : 1), x = w.x + 0.5, z = w.y + 0.62, sw = w.sit ? -1.4 : w.moving ? Math.sin(w.step * 5) * 0.75 : 0, y = w.sit ? 0.1 : w.moving ? Math.abs(Math.cos(w.step * 5)) * 0.05 * s : 0;
+  const s = k * (look.tiny ? 0.52 : look.small ? 0.78 : 1), x = w.x + 0.5, z = w.y + 0.62, sw = w.sit ? -1.4 : w.moving ? Math.sin(w.step * 5) * 0.75 : 0, y = w.sit ? 0.1 : w.moving ? Math.abs(Math.cos(w.step * 5)) * 0.05 * s : 0;
   draw(people.get(look), place(x, y, z, w.yaw, s));
   if (!look.cat) { draw(legsOf(look), place(x, y, z, w.yaw, s, -0.085, 0.2, sw)); draw(legsOf(look), place(x, y, z, w.yaw, s, 0.085, 0.2, w.sit ? sw : -sw)); }
 }
@@ -240,8 +240,8 @@ function drawWorld(now, dt, me, target, overview) {
   const crowd = sc ? [] : npcs.filter(n => !n.inside && (!room || overview || Math.abs(n.x - cam.x) < 14 && Math.abs(n.y - cam.z) < 14)).map(n => [n, n.p]); if (me) crowd.push([me, ME]);
   crowd.forEach(([w]) => { let d = (w.face != null ? w.face : YAW[w.dir]) - w.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.yaw += d * (1 - Math.exp(-dt * 14)); });
   const k = clamp(24 / cam.s, 1, 1.35) * 1.12, tx = sc ? sc.train == null ? null : sc.train : room ? null : trainX(now), tm = tx == null ? null : place(scene === 'city' && !sc ? tx - 12 : tx, 0, scene === 'city' && !sc ? 30 : 0, 0, 1);
-  const spot = sc ? sc.car : carSpot(), out = sc && outer.town || outerNow(), drawCars = () => {
-    if (spot) { const kind = S.car.kind; if (!myCars[kind]) myCars[kind] = upload(makeCarMesh(kind)); gl.uniform3fv(U.mul, rgb(S.car.col)); draw(myCars[kind], place(spot[0], 0, spot[1], spot[2], 1.12)); gl.uniform3f(U.mul, 1, 1, 1); }
+  const spots = sc ? sc.car ? [[S.car, ...sc.car]] : [] : S ? carSpots() : [], out = sc && outer.town || outerNow(), drawCars = () => {
+    spots.forEach(([v, ...spot]) => { const kind = v.kind; if (!myCars[kind]) myCars[kind] = upload(makeCarMesh(kind)); gl.uniform3fv(U.mul, rgb(v.col)); draw(myCars[kind], place(spot[0], 0, spot[1], spot[2], 1.12)); gl.uniform3f(U.mul, 1, 1, 1); });
     if (room || sc) return; cars.forEach(c => { gl.uniform3fv(U.mul, c.col); draw(c.bus ? bus : car, place(c.x, 0, c.z, (c.ns ? -Math.PI / 2 : 0) + (c.dir > 0 ? 0 : Math.PI), 1.12)); }); gl.uniform3f(U.mul, 1, 1, 1); };
 
   const hp = me && !overview && !room && hidden() && project(me.x + 0.5, 0.45, me.y + 0.62), hole = on => on && hp ? gl.uniform4f(U.hole, hp.x * dpr, (vh - hp.y) * dpr, cam.s * 2.3 * dpr, 1) : gl.uniform4f(U.hole, 0, 0, 0, 0);

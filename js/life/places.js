@@ -70,7 +70,7 @@ Object.assign(SHOPS, {
 const noteOf = it => hunting() ? it.note.replace(/経験 \+\d+(くらい)?/, '基礎力アップ').replace('同僚と仲良くなる', '友だちと語る') : it.note;
 const canEnter = b => !!SHOPS[b.id] || !!ACTS[b.id];
 function livesText(b) {
-  const who = npcs.filter(n => n.p.home === b.id).map(n => n.p.name).join('と');
+  const who = npcs.filter(n => !n.p.pet && liveAt(n.p) === b.id).map(n => n.p.name).join('と');
   return who ? who + 'が住んでいる' : '表札はまだない';
 }
 
@@ -129,7 +129,7 @@ function pcRows() {
 // 家でできることの一覧（歩かずにえらびたいとき用）。部屋の中は homeroom.js
 function enterHome() {
   const far = homeFar(), must = far || homeMust(), opts = remoteOption('home').concat(hunting() ? pcRows() : []);
-  if (!far) opts.push({ label: '家ですごす', note: '休む・勉強・家事など\nのこり' + homeLeft() + 'つ', on: homeLife });
+  if (!far) opts.push({ label: '家ですごす', note: '休む・勉強・家事など\nのこり' + homeLeft() + 'つ', on: homeLife }, ...famRow());
   if (!must) opts.push(sleepRow()); else if (!far) opts.push(...restOptions());
   if (!hunting()) opts.push(...pcRows());
   if (!far) { if (S.car) opts.push({ label: '車に乗る', note: S.carAt === 'home' ? CARS[S.car.kind].short : '会社の近くに置いてきた', off: S.carAt !== 'home', on: carMenu }); if (!must) opts.push(...homeFun(enterHome)); }
@@ -177,17 +177,17 @@ function dawn() {
   if (!hunting() && !S.biz && !isHoliday()) S.t = wakeAt();
   S.duty = changed && remoteDays() ? 'first' : newDuty();
   rememberTown(); if (festNow()) S.rain = false;
-  const perk = !hunting() && weekIdx() === 5 ? payPerks() : null, grow = growMorning(), kid = kidMorning(), field = fieldMorning(), req = hunting() ? null : reqMorning();
-  return { boss, mails, moved, changed, news, perk, grow, kid, field, req, biz: bizMorning(), baton: batonNews(), fete: feteMorning(), fest: festMorning() };
+  const perk = !hunting() && weekIdx() === 5 ? payPerks() : null, grow = growMorning(), kid = kidMorning(), field = fieldMorning(), req = hunting() ? null : reqMorning(), life = lifeMorning(!!(changed || moved || perk || boss || kid && kid.show || req && req.show));
+  return { boss, mails, moved, changed, news, perk, grow, kid, field, req, life, biz: bizMorning(), baton: batonNews(), fete: feteMorning(), fest: festMorning() };
 }
 function nextDay() {
-  const { boss, mails, moved, changed, news, perk, grow, kid, field, req, biz, baton, fete, fest } = dawn();
+  const { boss, mails, moved, changed, news, perk, grow, kid, field, req, life, biz, baton, fete, fest } = dawn();
   save(); morning(); closeSheet();
-  const show = [fest, changed, perk, moved, news.length ? () => chMails(news) : null, grow && grow.show, kid && kid.show, req && req.show, field && field.show, biz, boss, baton, councilNews(), ...fete].filter(Boolean);
+  const show = [fest, changed, perk, moved, life && life.show, news.length ? () => chMails(news) : null, grow && grow.show, kid && kid.show, req && req.show, field && field.show, biz, boss, baton, councilNews(), ...fete].filter(Boolean);
   if (show.length) { const first = show.shift(); waiting = show; return first(); }
   if (hunting() && S.day > HUNT_DAYS) return graduation();
   if (mails && mails.length) return showMails(mails);
-  toast(isHoliday() ? 'お休みの日。ゆっくり起きた' : S.biz ? 'おはようございます、社長。今日も自由にどうぞ' : S.duty ? DUTY[S.duty] + '。会社へ行こう' : canRemote() ? '出社する？ 家で働く？ 家の中で選べるよ' : S.rain ? '雨の朝。傘を持って出かけよう' : 'おはよう！ いい天気');
+  toast(life ? life.list.join('。') : isHoliday() ? 'お休みの日。ゆっくり起きた' : S.biz ? 'おはようございます、社長。今日も自由にどうぞ' : S.duty ? DUTY[S.duty] + '。会社へ行こう' : canRemote() ? '出社する？ 家で働く？ 家の中で選べるよ' : S.rain ? '雨の朝。傘を持って出かけよう' : 'おはよう！ いい天気');
 }
 
 // 仲良し度の節目でおきること
@@ -199,10 +199,12 @@ const GIFTS = {
 const CAT_GIFTS = { 3: 'ミケが足もとに、すりすりしてきた。気分+15', 6: 'ミケがおなかを見せてくれた！ 気分+25', 10: 'ミケがひざの上でねむった。しあわせ。気分+40' };
 // 勤め先がちがうときは「同僚」「上司」とは呼ばない
 function jobText(p) {
+  if (isMate(p)) return MATE_ST[F().mate.st];
   if (scene === 'office') return guestNow() && !/面接官/.test(p.job) ? officeCo().name + 'の人' : p.job;
   return p.commute && ['部長', 'はるさん', 'りくさん', 'ゆきさん'].includes(p.name) && (hunting() || S.company !== MY_FIRST) ? COMPANIES[MY_FIRST].name + 'の人' : p.job;
 }
 function talkTo(n) {
+  if (n.p.pet) return petCard(n.p); if (n.p.baby) return babyCard(n.p);
   if (n.p.mob && n.till) return enterPlace(n.till);
   if (n.p.mob) return sheet(n.p.name, n.p.job, [{ label: '会釈する', main: 1, on: closeSheet }], el('p', 'say', '「' + pick(n.p.lines) + '」'));
   const first = !S.talked[fkey(n.p)], f = (S.friends[fkey(n.p)] || 0) + (first ? 1 : 0);
@@ -214,7 +216,7 @@ function talkTo(n) {
     const a = townLv(); if (GIFTS[f] && !n.p.cat) GIFTS[f][1](); if (gift) S.log.push(n.p.name + 'ともっと仲良くなった'); if (scene === 'town') up = growTown(4, a); }
   updateHud();
   const body = el('div'), line = !n.p.cat && reqSay(n.p) || pick(n.p.lines), ask = Object.keys(REQS).find(id => reqAt(id) && REQS[id].who === n.p.name); body.append(el('p', 'say', n.p.cat ? line : '「' + line + '」')); if (gift) body.append(el('p', 'gift', gift));
-  sheet(n.p.name, jobText(n.p) + '　仲良し度 ' + f + (first ? '（+1）' : ''), [...(ask ? [{ label: '相談を聞く', note: '町の依頼', main: 1, on: () => reqTalk(ask) }] : []), ...(n.till ? [{ label: n.till.verb, on: () => enterPlace(n.till) }] : []), { label: 'またね', main: ask ? 0 : 1, on: () => up ? showTownUp(up) : closeSheet() }], body);
+  sheet(n.p.name, jobText(n.p) + '　仲良し度 ' + f + (first ? '（+1）' : ''), [...(ask ? [{ label: '相談を聞く', note: '町の依頼', main: 1, on: () => reqTalk(ask) }] : []), ...(n.till ? [{ label: n.till.verb, on: () => enterPlace(n.till) }] : []), ...mateHomeRows(n.p), ...famRows(n.p), { label: 'またね', main: ask ? 0 : 1, on: () => up ? showTownUp(up) : closeSheet() }], body);
 }
 function watchPerson(n) {
   sheet(n.p.name, jobText(n.p), [{ label: 'もどる', main: 1, on: closeSheet }], listBox([['いま', whereText(n)]].concat(n.p.mob ? [] : [['仲良し度', String(S.friends[fkey(n.p)] || 0)]])));

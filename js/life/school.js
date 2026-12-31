@@ -16,7 +16,8 @@ const kidOf = p => S.kids.l.find(k => k.key === fkey(p)), kidHere = () => S.kids
 const kidBody = {};
 // 段階ごとの、町の人としての姿
 function kidPerson(k) {
-  const s = kidStage(k), id = k.key + s; if (kidBody[id]) return kidBody[id];
+  const s = kidStage(k), mine = k.own && k.own === S.gen, id = k.key + s + (k.own ? mine ? 'o' : k.home : ''); if (kidBody[id]) return kidBody[id];
+  if (k.own) return kidBody[id] = Object.assign({ key: k.key, own: k.own, name: k.n, job: KID_STEP[s] + (mine ? '（わが子）' : '（町で育った子）'), home: k.home, work: !s ? 'school' : s === 3 ? 'library' : 'station', fun: s === 3 ? 'cafe' : 'park', c: k.c, hair: k.hair, lines: OWN_LINES[s] }, s ? { kid: 1 } : { small: 1 }, s && s !== 3 ? { commute: 1 } : {});
   const old = !s && PEOPLE.find(p => p.name === k.key); if (old) return kidBody[id] = old;
   return kidBody[id] = Object.assign({ key: k.key, name: k.n + (s > 2 ? 'さん' : ''), job: s === 3 ? '大学生・就活中（教え子）' : s === 4 ? '社会人1年目（教え子）' : KID_STEP[s] + (s ? '（教え子）' : ''), home: k.home, work: !s ? 'school' : s === 3 ? 'library' : 'station', fun: s === 3 ? 'cafe' : 'park', c: k.c, hair: k.hair, lines: KID_LINES[s] }, s ? { kid: 1 } : { small: 1 }, s && s !== 3 ? { commute: 1 } : {});
 }
@@ -26,7 +27,7 @@ const isPupil = p => S.kids.l.some(k => k.key === p.name);
 function addKid(n, key, c, hair, home, at) { S.kids.l.push({ n, key, c, hair, home, at, les: 0, st: 0 }); }
 function newKid(home) { const i = S.kids.next++, n = KID_NAMES[i % 12]; addKid(n, n + (i < 12 ? '' : ':' + i), ...KID_LOOK[i % 6], home, townDay()); return n; }
 function openClass() {
-  if (S.kids.l.length) return;
+  if (S.kids.l.some(k => !k.own)) return;
   KID_FIRST.forEach(([n, d]) => { const p = PEOPLE.find(x => x.name === n); addKid(n, n, p.c, p.hair, p.home, townDay() - d); });
   remember('小学校で、プログラミング教室をはじめた', 'life');
 }
@@ -39,11 +40,20 @@ function withKids(team, id) {
 // つぎの主人公の候補：就活中の教え子
 const kidHeirs = () => kidHere().filter(k => kidStage(k) === 3).map(k => ({ p: kidPerson(k), f: S.friends[k.key] || 0, hunt: 1, kid: kidSkill(k) }));
 
+// わが子の節目。就職先は、自分でえらんでくる
+function ownGrow(k, s, list, cards) {
+  if (s < 3) { list.push(k.n + 'が、' + KID_STEP[s] + 'になった'); return; }
+  if (s === 3) { cards.push([k, k.n + 'が、就活をはじめた', '「自分の道は、自分でさがしてみる」\n\nバトンをわたすとき、つぎの主人公にえらべます。家で見た勉強の分、' + (kidSkill(k) ? '実力が+' + kidSkill(k) + 'の状態から始まります。' : 'やる気は十分です。')]); }
+  if (s === 4) { const l = COMPANIES.slice(0, BASE_CO).filter(c => c.id !== S.company), c = pick(l); k.co = COMPANIES.indexOf(c); cards.push([k, k.n + 'が、社会人になった', '「' + c.name + '」に入社しました。\n\n「行ってきます！」の声が、いつもより少し大人っぽい。']); }
+  const t = k.n + (s === 3 ? 'が、就活をはじめた' : 'が、「' + COMPANIES[k.co].name + '」に入社した'); list.push(t); remember(t, 'life');
+}
 // 朝：大きくなった子がいたら知らせる
 function kidMorning() {
   const list = [], cards = [];
   kidHere().forEach(k => {
     const s = kidStage(k); if (s === k.st) return; k.st = s;
+    if (k.own && k.own !== S.gen) { if (s === 4) k.co = MY_FIRST; return; }
+    if (k.own) return ownGrow(k, s, list, cards);
     if (s === 1) { const n = newKid(k.home); list.push(k.n + 'が中学生になった。小学校には、' + n + 'が入ってきた'); }
     if (s === 2) list.push(k.n + 'が高校生になった');
     if (s === 3) { const t = '教え子の' + k.n + 'が、就活をはじめた'; list.push(t); remember(t, 'life'); cards.push([k, k.n + 'が、就活をはじめた', '「先生の教室がきっかけで、やりたいことが見つかりました」\n\nバトンをわたすとき、つぎの主人公にえらべます。\n教室でおぼえた分、' + (kidSkill(k) ? '実力が+' + kidSkill(k) + 'の状態から始まります。' : 'やる気は十分です。')]); }
@@ -104,7 +114,7 @@ const KID_QS = [
 const KID_SAY = [['「わかった！ でも、ほんとかな…？」', '先生が、あとでそっと言い直してくれた。わかりやすいけれど、正しくなかったみたい。'], ['「うーん、ことばが、むずかしい…」', '正しいけれど、子どもには少しむずかしかった。'], ['「そっか！ やってみる！」', '正しくて、わかりやすい。目がかがやいた。']];
 const KID_WORK = ['画面のまん中で、ねこが1ぴき止まっている', 'ねこが、右に歩いていくアニメ', 'かべにぶつかると「にゃあ」と鳴くゲーム', 'ねこが池をとびこえる、3面まであるゲーム'];
 function teachStart() {
-  S.visited.class = 1; const first = !S.kids.l.length; openClass(); S.t += 90; addSta(-12); updateHud();
+  S.visited.class = 1; const first = !S.kids.l.some(k => !k.own); openClass(); S.t += 90; addSta(-12); updateHud();
   const kids = kidHere().filter(k => !kidStage(k)), qs = shuffle(KID_QS).slice(0, 3); let sum = 0;
   const ask = i => { const [q, a] = qs[i], k = kids[i % kids.length]; stepCard(k.n + 'の質問（' + (i + 1) + '/3）', '「' + q + '」', shuffle(a.map((t, n) => ({ label: '「' + t + '」', on: () => { sum += 2 - n; const [say, why] = KID_SAY[2 - n]; stepCard(k.n + 'に答えた', say + '\n\n' + why, [{ label: i < 2 ? 'つぎの質問へ' : '教室をおわる', main: 1, on: () => i < 2 ? ask(i + 1) : teachEnd(kids, Math.round(sum / 2), first) }], facePicture(kidPerson(k), S.hero)); } }))), facePicture(kidPerson(k))); };
   ask(0);

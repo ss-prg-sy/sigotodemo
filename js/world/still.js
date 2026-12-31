@@ -71,7 +71,7 @@ function garagePicture(list) {
 // ---- 人の絵：桜の下で、ひとり or ふたり ----
 function facePicture(p, q) {
   const f = new Mesh(); f.box(-9, -0.1, -7, 9, 0, 5, [0.55, 0.8, 0.3]); f.box(-9, 0, 0.1, 9, 0.01, 1.4, [0.86, 0.88, 0.9]); [-2.6, -1.1, 0.5, 2].forEach((x, i) => addTree(f, x, -1.5 - i % 2 * 0.5, i + 2, true, true));
-  const size = p.small ? 0.98 : 1.25, parts = [{ o: f }].concat(q ? bodyParts(q, -0.5, 0, 0.5, 0.5, 1.25).concat(bodyParts(p, 0.5, 0, 0.5, -0.5, size)) : bodyParts(p, 0, 0, 0.5, 0.1, size));
+  const size = p.tiny ? 0.75 : p.small ? 0.98 : 1.25, parts = [{ o: f }].concat(q ? bodyParts(q, -0.5, 0, 0.5, 0.5, 1.25).concat(bodyParts(p, 0.5, 0, 0.5, -0.5, size)) : bodyParts(p, 0, 0, 0.5, 0.1, size));
   if (q) { const b = new Mesh(); b.box(-0.17, 0.42, 0.62, 0.17, 0.48, 0.68, [0.12, 0.4, 0.76]); parts.push({ o: b }); }
   return drawStill(document.createElement('canvas'), 720, 300, parts, { x: 0, y: 0.78, z: 0.3, yaw: 0, pitch: 0.07, dist: 4.3, tan: 0.25 }, { R: 6, top: [0.07, 0.36, 0.86], bg: [0.7, 0.87, 0.98] });
 }

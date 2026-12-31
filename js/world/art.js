@@ -92,7 +92,7 @@ function paintGround(c, l) {
   // 川ぞいの道と、行き止まりの柵の前（x=14の道は川で終わり）
   c.fillStyle = '#d5d7d6'; c.fillRect(0, RIVER[0] - 0.25, MAP_W, 0.25); c.fillRect(0, RIVER[1], MAP_W, 0.25);
   BRIDGES.filter((_, i) => i % 2 === 0).forEach(x => { c.fillStyle = '#d3d6d8'; c.fillRect(x, RIVER[0] - 0.3, 2, RIVER[1] - RIVER[0] + 0.6); c.fillStyle = '#c3c7ca'; for (let y = RIVER[0] - 0.3; y < RIVER[1] + 0.3; y += 0.3) c.fillRect(x, y, 2, 0.04); });
-  paintStreet(c); paintPark(c);
+  paintStreet(c); paintPark(c); paintLots(c);
   if (plazaOn()) paintPlaza(c);
   yards().forEach(b => paintYard(c, b));
   paintFest(c); paintFeet(c, l, BUILDINGS.filter(b => b.lv < 1e9), townLamps());

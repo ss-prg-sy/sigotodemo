@@ -34,7 +34,7 @@ function autoWork(all) {
   toast('仕事が終わった。星' + sum + 'こ・経験+' + (S.exp - e0));
 }
 function askDays(n, name) {
-  sure(name + '、スキップする？', (working() ? '今日ののこりの仕事も、おまかせで終わらせます。\n' : '') + (hunting() ? '毎日、自己分析や勉強をしてすごします。応募や面接はしません。' : '毎日ふつうに働いて、休みの日はのんびりします。仕事のできばえは「ほどほど」、残業はなし。食事などに少しお金を使います。' + (S.biz ? S.biz.auto ? '\n会社は、仕事の量にあわせて人をふやし、いっぱいになったら広いオフィスへ移ります。社員のアピールは、記録を見て決めます。' : '\n人はふやしません（「経営」で変えられます）。' : '')) + '\n\n面接の結果や内定など、大事な知らせが来たら、その日で止まります。', '進める', () => skipDays(n));
+  sure(name + '、スキップする？', (working() ? '今日ののこりの仕事も、おまかせで終わらせます。\n' : '') + (hunting() ? '毎日、自己分析や勉強をしてすごします。応募や面接はしません。' : '毎日ふつうに働いて、休みの日はのんびりします。仕事のできばえは「ほどほど」、残業はなし。食事などに少しお金を使います。' + (S.biz ? S.biz.auto ? '\n会社は、仕事の量にあわせて人をふやし、いっぱいになったら広いオフィスへ移ります。社員のアピールは、記録を見て決めます。' : '\n人はふやしません（「経営」で変えられます）。' : '')) + '\n\n面接の結果や内定、家族や友だちの大事な出来事があったら、その日で止まります。', '進める', () => skipDays(n));
 }
 
 // 1日ぶんの「おまかせ」
@@ -73,6 +73,7 @@ function skipDays(n) {
     d.fete.forEach(x => { note(x.t, 1); if (x.stop) { why = why || '会社の記念日です'; queue.push(x); } });
     if (d.grow) d.grow.list.forEach(t => note(t, 1));
     if (d.kid) d.kid.list.forEach(t => note(t, 1));
+    if (d.life) { d.life.list.forEach(t => note(t, 1)); if (d.life.stop) { why = why || '大事な出来事がありました'; queue.push(d.life.show); } }
     if (d.req) d.req.list.forEach(t => note(t, 1));
     if (d.field) d.field.list.forEach(t => note(t, 1));
     if (d.baton) { why = why || '後輩たちが育ってきました'; queue.push(d.baton); }

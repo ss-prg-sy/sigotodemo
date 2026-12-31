@@ -18,10 +18,11 @@ function homeRoom(b) {
   if (P.fun && FUN_NAME[fun]) add('fun', ...FUN_NAME[fun], 1.9);
   add('rest', tv ? 'テレビ' : 'テーブル', tv ? 'テレビの前へ' : 'くつろぐ', tv ? 1.2 : 0.4, null, tv ? 'tv' : 'table');
   add('sit', hasBig('sofa') ? 'ソファ' : 'クッション', 'すわる', 0.4, { sit: 1 }); add('box', '物入れ', '物入れをあける', 0.7); if (has('plant')) add('leaf', '観葉植物', '水をあげる', 0.9);
+  const crib = !!cribBaby(); if (crib) at.push({ id: 'h_crib', name: cribBaby().n, verb: '顔を見る', x: 1, y: 3, w: 1, h: 1, tall: 0.6, door: { x: 2, y: 3 }, face: 'left', lv: 1, spot: 1 });
   at.push({ id: 'out', name: '玄関', x: mid - 1, y: P.h, w: 3, h: 0.7, tall: 0.05, door: { x: mid, y: P.h - 1 }, verb: '外へ出る', lv: 1, spot: 1 });
   const wins = fun === 'tower' ? [[0.2, 0.35, 2.4, 1.8], [2.75, 0.35, 2.1, 1.8]] : P.fun ? [[0.4, 0.95, 1.6, 1.05]].concat(fun && fun !== 'lounge' ? [[3, 0.1, 2, 2]] : [[3.1, 0.95, 1.7, 1.05]]) : [[0.4, 0.95, 1.5, 1.05]];
-  return { home: 1, b, fl: { name: '' }, w: P.w, w0: P.w, h: P.h, rug, wall, big, plan: P, fun, out: '外へ出る', at, put: [], seats: [], run: [], walk: [], say: [], n: 0, line: homeLine(), pic: wins.map(a => ['win', ...a]),
-    block: ['bed', 'desk', 'cook', 'bath', 'table', 'box'].concat(tv ? 'tv' : [], has('plant') ? 'leaf' : []).map(k => P[k].slice(0, 4)) };
+  return { home: 1, b, fl: { name: '' }, w: P.w, w0: P.w, h: P.h, rug, wall, big, plan: P, fun, out: '外へ出る', at, put: [], seats: [], run: [], walk: [], say: [], n: 0, crib, line: petHello() || homeLine(), pic: wins.map(a => ['win', ...a]),
+    block: ['bed', 'desk', 'cook', 'bath', 'table', 'box'].concat(tv ? 'tv' : [], has('plant') ? 'leaf' : []).map(k => P[k].slice(0, 4)).concat(crib ? [[1, 3, 1, 1]] : []) };
 }
 // 帰ってきたときの、ひとこと。することを決めつけない
 function homeLine() {
@@ -85,6 +86,7 @@ function homeMesh(m, B) {
   [x, y, w] = P.box; B(x + 0.05, 0, y + 0.3, w - 0.1, 0.55, 0.62, oak); B(x + 0.02, 0.55, y + 0.27, w - 0.04, 0.05, 0.68, top); [0.12, w / 2 + 0.03].forEach(a => { B(x + a, 0.08, y + 0.28, w / 2 - 0.16, 0.4, 0.02, top); }); B(x + 0.3, 0.6, y + 0.45, 0.4, 0.2, 0.3, [0.85, 0.75, 0.55]);
   if (has('plant')) { [x, y] = P.leaf; plantMesh(m, x, y, white, [0.38, 0.7, 0.2]); }
   if (p.fun && P.fun) homeFunMesh(m, B, P.fun[0], oak, top);
+  if (p.crib) cribMesh(m, B, 1, 3);
 }
 // 家ごとの楽しみが見えるように
 function homeFunMesh(m, B, x, oak, top) {
