@@ -174,6 +174,7 @@ function dawn() {
   if (hunting()) { S.t = 7 * 60; mails = huntMorning(); if (weekIdx() === 0) { S.money += 10000; mails.push(['実家', (S.bet.put - S.bet.got >= 5000 ? '仕送りを送ったよ。…まさか、遊びでなくしてないよね？' : '仕送りを送ったよ。ちゃんと食べてね') + '（+10,000円）']); } }
   const moved = hunting() ? null : applyMove(), changed = hunting() ? null : applyChange(), news = chMorning();
   const boss = bossMorning();
+  if (!hunting() && !S.biz && !isHoliday()) S.t = wakeAt();
   S.duty = changed && remoteDays() ? 'first' : newDuty();
   rememberTown(); if (festNow()) S.rain = false;
   const perk = !hunting() && weekIdx() === 5 ? payPerks() : null, grow = growMorning(), kid = kidMorning(), field = fieldMorning(), req = hunting() ? null : reqMorning();

@@ -87,8 +87,8 @@ function planOf(n, t) {
 function wishOf(n, t) {
   if (n.p.cat) return 'park';
   const o = n.off, fun = placeDoor(n.p.fun) || n.p.fun === 'park' ? n.p.fun : 'cafe';
-  if (festNow() && (isHoliday() ? t >= 600 && o % 3 : t >= 1050 && t < 1230 && o % 2) && t < 1260) return 'park';
-  if (isHoliday()) {
+  if (festNow() && (isWeekend() ? t >= 600 && o % 3 : t >= 1050 && t < 1230 && o % 2) && t < 1260) return 'park';
+  if (isWeekend()) {
     if (t < 540 + o) return 'home';
     if (t < 720 + o) return fun;
     if (t < 900 + o) return 'park';

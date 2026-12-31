@@ -26,7 +26,7 @@ const chLast = c => chOf(c).st === 'iv2';
 const chOnline = c => !chLast(c) || c.style === 'remote';
 const chIv = c => !!chOf(c) && !myFirm(c) && /^iv/.test(chOf(c).st);
 const chName = c => IV_NAMES[ivNo(chOf(c))];
-const chTime = () => !isHoliday() && (S.worked || bossFree()) && S.t >= 9 * 60 && S.t < 20.5 * 60;       // 仕事のあとか、有休の日
+const chTime = () => !isWeekend() && (S.worked || bossFree() || isHoliday()) && S.t >= 9 * 60 && S.t < 20.5 * 60;       // 仕事のあとか、有休の日か、平日の休み
 const guestNow = () => hunting() || S.visit != null || S.leaving != null || tour != null;                   // よその会社に来ている
 const chSpot = () => !hunting() && chTime() ? chOpen().find(c => chIv(c) && !chOnline(c)) : null;
 
@@ -72,13 +72,14 @@ function chHome() {
     if (S.ch.scouts.length) opts.push({ label: '届いているスカウト', note: S.ch.scouts.length + '通', main: 1, on: () => chList('scout') });
     opts.push(...bulkOption());
     opts.push({ label: 'いま応募できる会社', note: COMPANIES.filter(canCh).length + '社', on: () => chList('open') });
-    coTypes().forEach(k => opts.push({ label: CO_TYPES[k].name, note: COMPANIES.filter(c => c.type === k && canCh(c)).length + '/' + COMPANIES.filter(c => c.type === k).length + '社', on: () => chList(k) }));
+    opts.push({ head: '業界でさがす（応募できる数）' }, ...kindRows(FIELDS, l => l.filter(canCh).length, chList));
   }
   sheet('転職サイト', S.cv ? (tenure() < 28 ? '入社して4週間たたないうちは、「すぐ辞めるかも」と心配されて、少し不利です。' : '最終より前の面接はオンライン。最終面接は、仕事のあとか有休の日に会社へ行きます。') + '\n一度落ちた会社には、もう応募できません。' : 'まずは職務経歴書から。これまでの仕事を、書き出してみよう。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() }), S.cv ? cvBody() : null); setFree('わが家', enterHome);
 }
 function chList(k) {
+  if (k === 'it') { sheet('IT企業', FIELD_ABOUT, kindRows(IT_TYPES, l => l.filter(canCh).length, chList).concat({ label: '転職サイトにもどる', main: 1, on: chHome })); return setFree('転職サイト', chHome); }
   const list = (k === 'scout' ? S.ch.scouts.map(s => COMPANIES[s.c]) : COMPANIES.filter(c => k === 'open' ? canCh(c) : c.type === k)).sort((a, b) => b.pay - a.pay);
-  sheet(k === 'scout' ? '届いているスカウト' : k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'scout' ? '書類選考なしで、面接に進めます。返事は7日以内に。' : k === 'open' ? '平均年収が高い順。' : CO_TYPES[k].about, (k === 'open' ? bulkOption() : []).concat(list.map(c => ({ label: c.name, note: chState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + FLOW[c.flow] + '・平均' + c.pay + '万円', on: () => coDetail(c, { web: k }) }))).concat({ label: '転職サイトにもどる', main: 1, on: chHome })); setFree('転職サイト', chHome);
+  sheet(k === 'scout' ? '届いているスカウト' : k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'scout' ? '書類選考なしで、面接に進めます。返事は7日以内に。' : k === 'open' ? '平均年収が高い順。' : CO_TYPES[k].about, (k === 'open' ? bulkOption() : []).concat(list.map(c => ({ label: c.name, note: chState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + FLOW[c.flow] + '・平均' + c.pay + '万円', on: () => coDetail(c, { web: k }) }))).concat(IT_TYPES.includes(k) ? { label: 'IT企業の一覧にもどる', main: 1, on: () => chList('it') } : { label: '転職サイトにもどる', main: 1, on: chHome })); IT_TYPES.includes(k) ? setFree('IT企業', () => chList('it')) : setFree('転職サイト', chHome);
 }
 // 会社の画面：いまの会社とくらべる表
 function chCompare(c) {
@@ -125,15 +126,15 @@ function chMorning() {
     const a = chOf(c);
     if (myFirm(c) && a.st !== 'offer') { delete S.ch.apps[c.id]; return; }        // 前に応募していた分。面接はいらない
     if (a.st === 'offer' && S.day >= a.day + CH_LIMIT) { a.st = 'no'; a.day = S.day; mails.push([c.name, '返事の期限がすぎて、内定はなくなりました']); return; }
-    if (isHoliday() || a.st !== 'doc' && a.st !== 'wait') return;
+    if (isWeekend() || a.st !== 'doc' && a.st !== 'wait') return;
     const met = a.st === 'wait'; a.day = S.day;
     if (!a.ok) { a.st = 'no'; addNg(c); addMood(-5); if (met) S.exp += 5; mails.push([c.name, met ? '今回はご縁がなかった…。聞かれたことをメモした（経験+5）' : '書類で見送り。' + (cvPt() < 3 ? '職務経歴書を、もっと具体的にしてみよう' : '経験を積んで、ほかの会社をねらおう')]); }
     else if (met && a.last) { a.st = 'offer'; a.room = 0.03 + clamp((fitOf(c) - 0.9) * 0.08, 0, 0.05) + (a.scout ? 0.03 : 0) + (a.p >= 2.9 ? 0.02 : 0); a.sal = 1; addMood(18); mails.push([c.name, '内定です！ 年収は' + yearPay(c, a.role, 1) + '万円から。7日以内に返事を（交渉もできます）']); }
     else { const was = met ? IV_NAMES[a.n || 1] : '書類'; if (met) nextIv(c, a); else { a.st = 'iv1'; a.n = 1; } addMood(4); mails.push([c.name, was + ' 通過。つぎの' + chName(c) + '（全部で' + ivRounds(c) + '回）' + (chOnline(c) ? 'は、仕事のあとに家のパソコンで' : 'は、仕事のあとに会社（' + c.bld.name + '）へ')]); }
   });
   S.ch.scouts = S.ch.scouts.filter(s => S.day < s.day + CH_LIMIT && !isNg(COMPANIES[s.c]));
-  if (S.cv && !isHoliday() && S.ch.scouts.length < 3 && Math.random() < 0.1 + cvPt() * 0.06 + (S.rec.clean ? 0.05 : 0)) {
-    const list = COMPANIES.filter(c => canCh(c) && fitOf(c) < 3.5 && (!chOf(c) || chOf(c).st === 'no' && S.day >= chOf(c).day + 14) && !S.ch.scouts.some(s => s.c === c.id));
+  if (S.cv && !isWeekend() && S.ch.scouts.length < 3 && Math.random() < 0.1 + cvPt() * 0.06 + (S.rec.clean ? 0.05 : 0)) {
+    const list = COMPANIES.filter(c => c.type !== 'hall' && canCh(c) && fitOf(c) < 3.5 && (!chOf(c) || chOf(c).st === 'no' && S.day >= chOf(c).day + 14) && !S.ch.scouts.some(s => s.c === c.id));
     const c = list.map(x => [Math.random() * (x.pay / 400) * (S.likes.includes(x.id) ? 1.8 : 1), x]).sort((x, y) => y[0] - x[0]).map(x => x[1])[0];
     if (c) { const rs = rolesFor(c), k = rs.find(r => (r === 'pl' || r === 'pm') && r !== S.role); const r = k && Math.random() < 0.45 ? k : rs[0]; S.ch.scouts.push({ c: c.id, role: r, day: S.day }); mails.push([c.name + 'からスカウト', '「職務経歴書を拝見しました。' + roleIn(r, c).name.replace(/（.*/, '') + 'として、お話ししませんか」（家のパソコンで返事）']); }
   }

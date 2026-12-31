@@ -232,6 +232,14 @@ input.name:focus{outline:3px solid #a9cdf0;border-color:var(--go)}
 .tray{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
 .tray button{min-height:52px;padding:4px 2px;border-radius:12px;background:#fff;border:1.5px solid var(--edge);box-shadow:0 2px 0 var(--edge);font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .tray button i{width:30px;height:9px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(20,40,70,.25)}
+.tray.five{grid-template-columns:repeat(5,1fr)}
+.book{width:100%;margin-top:8px;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;font-size:15px;font-variant-numeric:tabular-nums}
+.book th{padding:5px 8px;background:#2f6b5e;color:#fff;font-size:12.5px}
+.book td{padding:6px 8px;border-top:1px solid var(--edge);text-align:right}
+.book td:first-child{text-align:left;font-weight:bold}
+.book .bad{background:#fde3a8}
+.form{margin-top:8px}
+.form small{display:block;font-size:13px;font-weight:bold;line-height:1.5}
 .tray button.ng{background:#fbdcd5;border-color:#d9705c}
 .plans{display:grid;gap:4px;margin-top:8px}
 .plans small{font-weight:bold}
@@ -289,8 +297,10 @@ input.name:focus{outline:3px solid #a9cdf0;border-color:var(--go)}
 #sheet:has(.steps,.grid) .top{margin-inline:-16px;padding-inline:16px}
 #sheet>div:has(>.steps){display:grid;grid-template-columns:40% 1fr;column-gap:14px;align-content:start}
 #sheet>div:has(>.steps)>*{grid-column:2}
-#sheet>div:has(>.steps)>.stage,#sheet>div:has(>.steps)>canvas{grid-column:1;grid-row:1/span 4;width:100%;margin-top:8px;align-self:start}
+#sheet>div:has(>.steps)>:is(.stage,canvas,.book,.form){grid-column:1;grid-row:1/span 4;width:100%;margin-top:8px;align-self:start}
 #sheet .steps{margin-top:7px}
+#sheet>div:has(>.steps):has(>.book,>.form){grid-template-columns:54% 1fr}
+#sheet .form .list>*{padding-block:4px}
 #sheet .steps:has(button:nth-child(5)){grid-template-columns:1fr 1fr}
 #sheet:has(.steps button:nth-child(3)) .steps button{min-height:40px}
 #sheet .steps:has(button:nth-child(4)){gap:5px}

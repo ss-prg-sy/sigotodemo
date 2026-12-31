@@ -68,7 +68,7 @@ const RAISE_QS = [
   { q: '「今期は予算がきびしくてね」', a: ['「では、どこまでできれば次に上がるか、基準を決めさせてください」', '「わかりました。半年後に、もう一度相談させてください」', '「わかりました。だいじょうぶです」', '「それなら、仕事の量をへらしてください」'], why: 'ことわられても、つぎの条件を決めておくと、話が前に進む。' },
 ];
 function raiseFacts() { const a = aplNow(), avg = a.n ? a.s / a.n : 0, r = k => Math.max(0, S.rec[k] - (a.rec[k] || 0)); return { d: a.d, avg, rel: r('rel'), clean: r('clean'), saved: r('saved') }; }
-const raiseWait = () => S.sal >= SAL_MAX ? 'もう上限まで上がった' : S.ch.plan ? '転職が決まっている' : aplNow().d < RAISE_DAYS ? '働いた日 ' + aplNow().d + '/' + RAISE_DAYS : isHoliday() ? '平日に' : !S.worked || working() ? '今日の仕事のあとで' : '';
+const raiseWait = () => S.sal >= SAL_MAX ? 'もう上限まで上がった' : S.ch.plan ? '転職が決まっている' : aplNow().d < RAISE_DAYS ? '働いた日 ' + aplNow().d + '/' + RAISE_DAYS : isHoliday() ? '仕事の日に' : !S.worked || working() ? '今日の仕事のあとで' : '';
 function raiseHome() {
   const f = raiseFacts(), wait = raiseWait(), y = s => yearPay(myCo(), S.role, s).toLocaleString('ja-JP') + '万円';
   sheet('昇給をお願いする', '上司に、これまでの仕事ぶりをアピールします。集めた星と実績、そして話し方で決まります。', RAISES.map(([p, , t], i) => ({ label: t + '（+' + Math.round(p * 100) + '%）', note: wait || y(S.sal) + ' → ' + y(Math.min(SAL_MAX, S.sal * (1 + p))), main: i === 0 && !wait, off: !!wait, on: () => raiseTalk(i) })).concat({ label: 'キャリアノートにもどる', main: !!wait, on: careerNote }),

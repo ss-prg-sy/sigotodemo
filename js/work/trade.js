@@ -1,5 +1,5 @@
-// IT以外の業種。ここに1つ書き足すと、起業・子会社・就活・転職・オフィスの見た目まで、まとめてふえる
-// biz=会社のお金（BIZ_KIND と同じ形） / co=会社の種類 / near=面接で、まぎらわしい相手になる種類 / fit=面接の答え（FIT_QS の順） / look=オフィスの色 / sale=営業で聞く話 / cost=ときどきかかる出費
+// IT以外の業種。ここに1つ書き足すと、起業・子会社・就活・転職・オフィスの見た目まで、まとめてふえる（銀行と役場は desk.js）
+// biz=会社のお金（BIZ_KIND と同じ形。ないと、起業ではえらべない） / co=会社の種類 / near=面接で、まぎらわしい相手になる種類 / fit=面接の答え（FIT_QS の順） / look=オフィスの色 / sale=営業で聞く話 / cost=ときどきかかる出費
 const TRADE = {
   food: {
     biz: { name: 'お店・飲食', unit: 26500, wage: 19000, wave: 0.35, fame: 1.15, flow: 'own', about: 'お店を出して、町の人をよろこばせる。毎日の仕事は、調理・仕入れ・接客。', names: ['こんがりキッチン', 'おかわり食堂', 'ゆげの向こう'] },
@@ -13,7 +13,7 @@ const TRADE = {
   },
   build: {
     biz: { name: 'まちづくり', unit: 37000, wage: 27000, wave: 0.7, fame: 0.9, flow: 'prime', about: '建物を作る・直す・動かす。仕事の波は大きめ。毎日の仕事は、図面・クレーン・打合せ。', names: ['まちかど組', 'つみき建設', 'いしずえ工業'] },
-    co: { name: 'まちづくり', c: '#5f7f4a', about: '建物を作り、直し、動かす。仕事は、図面・クレーン・打合せ。' }, near: ['big', 'sier', 'inhouse'], wave: 0.5,
+    co: { name: '建設・まちづくり', c: '#5f7f4a', about: '建物を作り、直し、動かす。仕事は、図面・クレーン・打合せ。' }, near: ['big', 'sier', 'inhouse'], wave: 0.5,
     value: '長く残るものを、安全に作ること', motive: '「家族が何十年も安心して使える建物を、作りたいです」', ch: '「画面の中だけでなく、町に残る仕事がしたいです」',
     fit: ['「あとから直せない所ほど、先に確かめることです」', '「部室の棚を設計して、10年使える物を残しました」', '「けがや事故につながるほうを、先に止めます」', '「前を通るたびに、自分の関わった建物が見えるときです」'],
     job: ['図面の確認、クレーンの操作、建て主さんとの打合せ。', '工事ごとにチームを組む。安全がいちばん。'], proj: ['図書館の建てかえ', '川ぞいの新しい橋', '駅前の広場づくり'],
@@ -21,10 +21,12 @@ const TRADE = {
     sale: { need: ['お店の改装', '倉庫の屋根', '入口のスロープ', '事務所の引っこし', '看板のかけかえ'], plan: { cost: '使える所は残して、直す所だけ工事する', fast: '夜と休みの日に進めて、早く終わらせる', care: '終わったあとも、毎年見に行く' },
       care: { cost: ['はじめの見積もりを見て、いすから落ちそうになってね。', 'まだ使える所も多いと思うんだけど。', '今年は、機械も買いかえたばかりなんです。'], fast: ['工事のあいだ、店を閉めるわけにもいかなくて。', '梅雨に入る前に、とは思っているんです。', '再来週には、荷物がどっと届くんですよ。'], care: ['前に直した所から、また水がもれてきてね。', '子どもやお年寄りも、毎日通る場所なんです。', '工事のあと、連絡がつかなくなった所もあって。'] } },
   },
+  ...TRADE_DESK,
 };
+const FIELDS = ['it', 'food', 'hall', 'bank', 'build'];       // 会社さがしにならぶ順
 Object.keys(TRADE).forEach(k => {
-  const t = TRADE[k]; BIZ_KIND[k] = t.biz; CO_TYPES[k] = t.co; NEAR[k] = t.near; VALUE[k] = t.value; MOTIVE[k] = t.motive; CH_MOTIVE[k] = t.ch; FIT_QS.forEach((f, i) => { f.by[k] = t.fit[i]; });
-  JOB_TEXT[k] = t.job; PROJ_NAMES[k] = t.proj; CO_NEWS[k] = t.news; CO_WAVE[k] = t.wave; OFFICE_LOOK[k] = t.look; FREE_WEAR.push(k);
+  const t = TRADE[k]; if (t.biz) BIZ_KIND[k] = t.biz; CO_TYPES[k] = t.co; NEAR[k] = t.near; VALUE[k] = t.value; MOTIVE[k] = t.motive; CH_MOTIVE[k] = t.ch; FIT_QS.forEach((f, i) => { f.by[k] = t.fit[i]; });
+  JOB_TEXT[k] = t.job; PROJ_NAMES[k] = t.proj; CO_NEWS[k] = t.news; CO_WAVE[k] = t.wave; OFFICE_LOOK[k] = t.look; if (t.biz) FREE_WEAR.push(k);
 });
 // 本業の事業：はじめの1つは小さく早く始められ、ほかの会社より2つ多く持てて、少し当たりやすい
 const MAIN_VEN = { web: 'app', game: 'app', food: 'food', build: 'build' }, isMain = (b, c) => MAIN_VEN[b.kind] === c, firstVen = (b, c) => isMain(b, c) && !venOf(b).some(v => v.c === c);

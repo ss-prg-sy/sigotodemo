@@ -32,7 +32,7 @@ function helpSend(c, n) {
 function helpBack(b) { grpList(b.gid).forEach(c => { const h = aidOf(c).help; if (!h || h.end !== townDay()) return; b.f += 1; b.say.push(['応援の社員が帰ってきた', '「' + c.name + '」から、' + menText(h.n) + 'がもどりました。「いい経験になりました！」\n評判+1']); }); }
 
 // ---- 仕事をわたす ----
-const PASS_KEEP = 3, PASS_FULL = 8, sideOf = k => k === 'food' || k === 'build' ? k : 'it';       // 手もとには3日ぶん残す。おまかせは、8日ぶんをこえたとき
+const PASS_KEEP = 3, PASS_FULL = 8, sideOf = k => IT_TYPES.includes(k) ? 'it' : k;       // 手もとには3日ぶん残す。おまかせは、8日ぶんをこえたとき
 function passRoom(c) { const a = aidOf(c), w = Math.floor(townDay() / 7), all = c.people * (coMonth(c).tone < 0.9 ? 3 : 2) * (sideOf(c.type) === sideOf(S.biz.kind) ? 1 : 0.5); return Math.max(0, Math.floor(all - (a.pw && a.pw.w === w ? a.pw.n : 0))); }
 const passOver = b => Math.max(0, Math.floor(b.work - (b.n + 1 - awayOf(b)) * PASS_KEEP)), passSum = b => grpList(b.gid).reduce((a, c) => a + passRoom(c), 0);
 const passDays = (b, x) => { const d = x / (b.n + 1 - awayOf(b)); return (d < 10 ? Math.round(d * 10) / 10 : Math.round(d)).toLocaleString('ja-JP') + '日ぶん'; };

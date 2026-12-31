@@ -36,7 +36,7 @@ const grpName = c => { const t = grpTag(c), p = t && (S.biz ? [S.biz] : []).conc
 const grpFree = gid => { if (!gid) return; S.firms.forEach(f => { if (f.grp === gid) f.grp = ''; }); Object.keys(S.bought).forEach(k => { if (S.bought[k] === gid) delete S.bought[k]; }); };
 // 作ってきた会社は話が早く、ほかの会社は高い。ほかの会社は、自分たちのほうが大きくないと話を聞いてもらえない
 const buyCost = c => Math.max(5e6, Math.round(c.people * (c.firm ? 6e5 : 1e6) / 1e6) * 1e6);
-const buyNo = c => { const b = S.biz, all = b.n + 1 + grpMen(b.gid); return !c.firm && all < c.people ? '社員が' + menText(c.people) + 'になったら' : b.cash < buyCost(c) ? 'お金がたりない' : ''; };
+const buyNo = c => { const b = S.biz, all = b.n + 1 + grpMen(b.gid); return c.type === 'hall' ? '役場は、みんなのもの' : !c.firm && all < c.people ? '社員が' + menText(c.people) + 'になったら' : b.cash < buyCost(c) ? 'お金がたりない' : ''; };
 function groupHome() { S.biz ? bizHome('grp') : closeSheet(); }
 // 経営の「グループ」のタブ
 function bizGrp(b, body) {
@@ -48,7 +48,7 @@ function bizGrp(b, body) {
 }
 function buyHome() {
   const b = S.biz; if (!b) return closeSheet();
-  const mine = grpList(b.gid), rest = COMPANIES.filter(c => !mine.includes(c) && !grpName(c)).sort((x, y) => buyCost(x) - buyCost(y)), opts = [], row = c => ({ label: c.name, note: menText(c.people) + '・' + bigYen(buyCost(c)) + (buyNo(c) ? '\n' + buyNo(c) : ''), on: () => groupCard(c) }), add = (t, l) => { if (l.length) opts.push({ head: t }, ...l); };
+  const mine = grpList(b.gid), rest = COMPANIES.filter(c => c.type !== 'hall' && !mine.includes(c) && !grpName(c)).sort((x, y) => buyCost(x) - buyCost(y)), opts = [], row = c => ({ label: c.name, note: menText(c.people) + '・' + bigYen(buyCost(c)) + (buyNo(c) ? '\n' + buyNo(c) : ''), on: () => groupCard(c) }), add = (t, l) => { if (l.length) opts.push({ head: t }, ...l); };
   add('自分たちが作ってきた会社', rest.filter(c => c.firm).map(row)); add('いま買える会社', rest.filter(c => !c.firm && !buyNo(c)).map(row)); const no = rest.filter(c => !c.firm && buyNo(c)); add('まだ買えない会社' + (no.length > 5 ? '（近い5社）' : ''), no.slice(0, 5).map(row));
   sheet('会社を買う', '会社のお金で、ほかの会社をなかまにできます。会社の名前や社員はそのままで、平日ごとに利益の3割が入ります。\n会社のお金：' + bigYen(b.cash), opts.concat({ label: 'グループにもどる', on: groupHome })); setFree('グループ', groupHome);
 }

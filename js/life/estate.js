@@ -30,7 +30,7 @@ function enterOwn(b) {
 }
 const ownRows2 = l => l.k === 'villa' ? [['大きさ', l.t + 1 + ' / ' + (UP_MAX + 1)], ['あるもの', VILLA_UP.slice(0, l.t + 1).join('・')]] : [['部屋', TAWA_ROOMS[l.t] + '部屋'], ['住んでいる', tawaLet(l) + '部屋（' + Math.round((l.fill || 0) * 100) + '%）'], ['家賃（4週ごと）', yen(TAWA_RENT[l.r == null ? 1 : l.r][1])], ['毎週入るお金', bigYen(Math.round(myRent(l))) + (l.o ? '\n持ち分 ' + Math.floor(lotMine(l) * 100) + '%' : '')]];
 function stayAt(b) {
-  const go = () => { S.stay = b.id; sleep(false); }, work = !S.biz && !hunting() && (S.day % 7) < 5;       // S.day % 7 は、あしたの曜日
+  const go = () => { S.stay = b.id; sleep(false); }, work = !S.biz && !hunting() && !offDays(myCo()).includes(S.day % 7);       // S.day % 7 は、あしたの曜日
   const text = (S.t < 20 * 60 ? 'まだ' + clockText(S.t) + 'です。寝ると、明日の朝になります。' : 'ゆっくり休みましょう。') + (work ? '\n明日は仕事の日です。会社へは、駅から電車で行きます。' : '');
   if (!S.biz && !hunting() && !isHoliday() && !S.worked && S.t < 16 * 60) return sure('仕事はどうする？', '今日はまだ仕事をしていません。このまま寝ると、お休みになります。\n' + text, 'それでも泊まる', go);
   sure('ここに泊まる？', text, '泊まる', go);

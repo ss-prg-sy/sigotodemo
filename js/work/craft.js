@@ -68,6 +68,7 @@ const CRAFT = {
     extra: [['設計の人', 'あ、おつかれさまです。', 'いま、すごく細い線をかいてたところ。'], ['となりの現場の人', 'そちら、順調ですか？', 'うちの現場、明日が引きわたしなんです。'], ['営業の人', 'これから見積もりに行ってきます。', '名刺、切らしちゃった。'], ['模型を作る人', 'この木、つまようじで作ったんです。', 'くしゃみをすると、町がたおれます。'], ['安全の担当の人', '足もと、よし！', '今日も、けがゼロです。'], ['企画の人', '橋の名前、募集中です。', '公園のベンチの向きで、2時間話しました。'], ['応援で来ている人', 'この現場、お茶がおいしいですね。', 'ヘルメット、似合ってます？'], ['測量の人', 'このへん、2ミリ下がってますね。', '歩はばは、ぴったり70センチです。'], ['研究の人', '地震にたえる柱を調べてます。', 'きょうは、模型を3回ゆらしました。']],
     dept: ['設計部', '工事部', '総務と経理', '内装デザイン部', '材料の研究室'],
   },
+  ...CRAFT_DESK,
 };
 // ITの会社も、種類によって段取りと打合せの中身が少し変わる（もとの問題にまぜて出す）
 const KIND_SETS = {
@@ -96,7 +97,8 @@ function craftRoom(m, type, x, n) {
   const B = boxer(m), steel = [0.82, 0.84, 0.86], dark = [0.2, 0.23, 0.3];
   for (let i = 0; i < n; i++) {
     const a = x + i;
-    if (type === 'food') {
+    if (CRAFT_DESK[type]) deskRoom(m, B, type, i, n, a);
+    else if (type === 'food') {
       if (i === n - 1) { B(a + 0.06, 0, 0.1, 0.88, 1.6, 0.8, [0.9, 0.92, 0.94]); B(a + 0.06, 1.02, 0.9, 0.88, 0.02, 0.02, dark); B(a + 0.14, 1.12, 0.9, 0.05, 0.36, 0.05, dark); B(a + 0.14, 0.55, 0.9, 0.05, 0.4, 0.05, dark); continue; }
       B(a + 0.02, 0, 0.1, 0.96, 0.74, 0.8, steel); B(a + 0.02, 0.74, 0.08, 0.96, 0.04, 0.84, dark); B(a + 0.14, 0.16, 0.9, 0.72, 0.42, 0.02, [0.3, 0.33, 0.4]); m.tube(a + 0.5, 0.78, 0.5, 1.02, 0.25, 0.25, i ? [0.9, 0.72, 0.3] : [0.82, 0.34, 0.26], 12); m.ball(a + 0.5, 1.04, 0.5, 0.05, 0.05, 0.05, dark, 6, 4); B(a + 0.02, 1.5, 0.1, 0.96, 0.14, 0.6, steel);
     } else {
@@ -128,18 +130,24 @@ function kitchenStage(stack, how, lid, hits) {
   return stage(720, 360, parts, { x: 0, y: 1.12, z: 0, yaw: 0, pitch: 0.2, dist: 5.6, tan: 0.21 }, inLight());
 }
 function playCook(done) {
-  const total = 4, body = el('div'), [bar, em] = timeBar(), note = el('div', 'ask'), tray = el('div', 'tray'); let n = 0, good = 0, miss = 0, over = false, wait = false, dish = makeDish(0), at = 0, pic = kitchenStage([], 0);
-  const s = sheet('調理', '下から順に重ねよう。お客さんのひと言に注意。', null, body); body.append(bar, pic, note, tray);
-  const show = (how, lid) => { const p = kitchenStage(dish.list.slice(0, at), how, lid); pic.replaceWith(p); pic = p; };
-  const mark = () => [...tray.children].forEach(b => { if (b.textContent === dish.list[at]) b.dataset.ok = 1; else delete b.dataset.ok; });
-  const finish = () => { if (over) return; over = true; clock.stop(); done(good === total && miss < 3 ? 3 : good >= 2 ? 2 : 1, total + '皿のうち ' + good + '皿を、注文どおりに出せた' + (miss ? '（まちがい ' + miss + '回）' : '')); };
-  const card = () => { s.querySelector('h2').textContent = '調理（' + (n + 1) + '/' + total + '皿）'; note.replaceChildren(el('small', '', '伝票（下から）'), el('b', '', dish.base.join(' → ')), el('span', '', dish.say)); mark(); };
-  Object.keys(INGS).forEach(t => { const b = el('button', '', t), i = el('i'); i.style.background = 'rgb(' + INGS[t][0].map(v => Math.round(v * 255)).join(',') + ')'; b.prepend(i); tray.append(b); b.onclick = () => {
-    if (over || wait) return; lockCard(); if (t !== dish.list[at]) { miss++; clock.minus(2); playSe('bad'); show(-1); b.classList.add('ng'); setTimeout(() => b.classList.remove('ng'), 350); return; }
-    if (++at < dish.list.length) { show(0); return mark(); }
-    good++; wait = true; playSe('good'); show(1, true); setTimeout(() => { if (over || !body.isConnected) return; if (++n === total) return finish(); dish = makeDish(n); at = 0; wait = false; show(0); card(); }, 650);
+  trayGame({
+    title: '調理', lead: '下から順に重ねよう。お客さんのひと言に注意。', unit: '皿', total: 4, sec: 48, make: makeDish, keys: Object.keys(INGS).map(t => [t, t, inkOf(INGS[t][0])]),
+    draw: (d, at, how) => kitchenStage(d.list.slice(0, at), how, how > 0), note: d => ['伝票（下から）', d.base.join(' → '), d.say], end: (n, all) => all + '皿のうち ' + n + '皿を、注文どおりに出せた',
+  }, done);
+}
+// 下のボタンを、正しい順に押していく。make(n)=n回目の問題（list が正しい順） / keys=[値, 名前, 色] / draw(問題, いくつ押したか, 気持ち)=絵 / note=お題 [小見出し, 本文, ひと言]
+function trayGame(o, done) {
+  const total = o.total, body = el('div'), [bar, em] = timeBar(), note = el('div', 'ask'), tray = el('div', 'tray'); let n = 0, good = 0, miss = 0, over = false, wait = false, d = o.make(0), at = 0, pic = o.draw(d, 0, 0);
+  const s = sheet(o.title, o.lead, null, body); body.append(bar, pic, note, tray); if (o.keys.length === 5) tray.classList.add('five');
+  const show = how => { const p = o.draw(d, at, how); pic.replaceWith(p); pic = p; };
+  const card = () => { s.querySelector('h2').textContent = o.title + '（' + (n + 1) + '/' + total + o.unit + '）'; const [a, b, c] = o.note(d, at); note.replaceChildren(el('small', '', a), el('b', '', b), el('span', '', c)); [...tray.children].forEach((b, i) => { if (o.keys[i][0] === d.list[at]) b.dataset.ok = 1; else delete b.dataset.ok; }); };
+  const finish = () => { if (over) return; over = true; clock.stop(); done(good === total && miss < 3 ? 3 : good >= total / 2 ? 2 : 1, o.end(good, total) + (miss ? '（まちがい ' + miss + '回）' : '')); };
+  o.keys.forEach(([v, name, ink]) => { const b = el('button', '', name), i = el('i'); i.style.background = ink; b.prepend(i); tray.append(b); b.onclick = () => {
+    if (over || wait) return; lockCard(); if (v !== d.list[at]) { miss++; clock.minus(2); playSe('bad'); show(-1); b.classList.add('ng'); setTimeout(() => b.classList.remove('ng'), 350); return; }
+    if (++at < d.list.length) { show(0); return card(); }
+    good++; wait = true; playSe('good'); show(1); setTimeout(() => { if (over || !body.isConnected) return; if (++n === total) return finish(); d = o.make(n); at = 0; wait = false; show(0); card(); }, o.fast ? 320 : 650);
   }; });
-  const clock = countdown(tired() ? 36 : 48, em, finish); card();
+  const clock = countdown(tired() ? o.sec * 0.75 : o.sec, em, finish); card();
 }
 
 // ---- 仕入れ：たのむ数を計算する ----

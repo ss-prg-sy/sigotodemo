@@ -17,7 +17,7 @@ function putMe(t) { me = makeWalker(t.x, t.y, 4.6); wantPlace = null; overview =
 // ---- 電車 ----
 const RIDE_MIN = 25;
 function trainEvent(toCity) {
-  const h = S.t / 60, r = Math.random(), rush = !isHoliday() && (h < 9.5 && toCity || h > 17 && h < 20 && !toCity);
+  const h = S.t / 60, r = Math.random(), rush = !isWeekend() && (h < 9.5 && toCity || h > 17 && h < 20 && !toCity);
   if (rush && toCity && r < 0.12) { S.t += 18; S.delay = true; return '線路の点検で18分おくれ。「遅延証明書」をもらった'; }
   if (rush && r < 0.55) { addSta(-4); return 'ぎゅうぎゅうの満員電車。体力-4'; }
   if (r < 0.75) { addSta(3); return 'すわれた！ ひと息つけた。体力+3'; }

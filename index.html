@@ -13,7 +13,7 @@
 <link rel="icon" href="icon/180.png">
 <link rel="apple-touch-icon" href="icon/180.png">
 <title>まちぐらし</title>
-<link rel="stylesheet" href="css/style.css?v=124">
+<link rel="stylesheet" href="css/style.css?v=125">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -51,7 +51,7 @@
 <section id="title">
   <button id="btnSet0" class="set"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>設定</span></button>
   <h1>まちぐらし</h1>
-  <p>働いて、寄り道して、帰って寝る。<br>町とオフィス街のIT暮らし。</p>
+  <p>働いて、寄り道して、帰って寝る。<br>町とオフィス街で、すきな仕事を。</p>
   <button id="btnCont" class="main" hidden>つづきから</button>
   <button id="btnNew" class="main">はじめから</button>
   <button id="btnHow">あそびかた</button>
@@ -63,70 +63,71 @@
 <div id="back" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 
 <!-- 読みこむ順番には意味があります（あとのものが、前のものを使う）。フォルダ：base=もとになるもの（言葉・会社・セーブ・画面の部品） / world=町とオフィスの絵 / work=会社の仕事とキャリア / job=就活と転職 / life=毎日の暮らし -->
-<script src="js/base/data.js?v=124"></script>
-<script src="js/base/companies.js?v=124"></script>
-<script src="js/base/state.js?v=124"></script>
-<script src="js/world/town.js?v=124"></script>
-<script src="js/world/art.js?v=124"></script>
-<script src="js/world/mesh.js?v=124"></script>
-<script src="js/world/outfit.js?v=124"></script>
-<script src="js/world/outer.js?v=124"></script>
-<script src="js/world/maru.js?v=124"></script>
-<script src="js/world/city.js?v=124"></script>
-<script src="js/world/field.js?v=124"></script>
-<script src="js/world/floor.js?v=124"></script>
-<script src="js/world/office.js?v=124"></script>
-<script src="js/world/ceo.js?v=124"></script>
-<script src="js/world/view3d.js?v=124"></script>
-<script src="js/world/still.js?v=124"></script>
-<script src="js/base/ui.js?v=124"></script>
-<script src="js/base/sound.js?v=124"></script>
-<script src="js/work/jobart.js?v=124"></script>
-<script src="js/work/work.js?v=124"></script>
-<script src="js/work/career.js?v=124"></script>
-<script src="js/work/remote.js?v=124"></script>
-<script src="js/life/places.js?v=124"></script>
-<script src="js/life/commute.js?v=124"></script>
-<script src="js/job/askbook.js?v=124"></script>
-<script src="js/job/hunt.js?v=124"></script>
-<script src="js/job/webhunt.js?v=124"></script>
-<script src="js/job/change.js?v=124"></script>
-<script src="js/job/bulk.js?v=124"></script>
-<script src="js/job/offer.js?v=124"></script>
-<script src="js/life/life.js?v=124"></script>
-<script src="js/life/homelife.js?v=124"></script>
-<script src="js/life/baton.js?v=124"></script>
-<script src="js/world/guide.js?v=124"></script>
-<script src="js/life/grow.js?v=124"></script>
-<script src="js/life/land.js?v=124"></script>
-<script src="js/life/estate.js?v=124"></script>
-<script src="js/life/mall.js?v=124"></script>
-<script src="js/life/council.js?v=124"></script>
-<script src="js/life/move.js?v=124"></script>
-<script src="js/life/diary.js?v=124"></script>
-<script src="js/work/biz.js?v=124"></script>
-<script src="js/work/request.js?v=124"></script>
-<script src="js/work/appeal.js?v=124"></script>
-<script src="js/work/party.js?v=124"></script>
-<script src="js/work/group.js?v=124"></script>
-<script src="js/work/report.js?v=124"></script>
-<script src="js/work/aid.js?v=124"></script>
-<script src="js/work/sales.js?v=124"></script>
-<script src="js/work/newbiz.js?v=124"></script>
-<script src="js/work/tree.js?v=124"></script>
-<script src="js/work/trade.js?v=124"></script>
-<script src="js/work/craft.js?v=124"></script>
-<script src="js/life/lotmove.js?v=124"></script>
-<script src="js/life/memory.js?v=124"></script>
-<script src="js/life/fest.js?v=124"></script>
-<script src="js/world/shop.js?v=124"></script>
-<script src="js/world/storey.js?v=124"></script>
-<script src="js/life/bet.js?v=124"></script>
-<script src="js/life/school.js?v=124"></script>
-<script src="js/life/townmap.js?v=124"></script>
-<script src="js/life/skip.js?v=124"></script>
-<script src="js/base/howto.js?v=124"></script>
-<script src="js/base/update.js?v=124"></script>
-<script src="js/main.js?v=124"></script>
+<script src="js/base/data.js?v=125"></script>
+<script src="js/base/companies.js?v=125"></script>
+<script src="js/base/state.js?v=125"></script>
+<script src="js/world/town.js?v=125"></script>
+<script src="js/world/art.js?v=125"></script>
+<script src="js/world/mesh.js?v=125"></script>
+<script src="js/world/outfit.js?v=125"></script>
+<script src="js/world/outer.js?v=125"></script>
+<script src="js/world/maru.js?v=125"></script>
+<script src="js/world/city.js?v=125"></script>
+<script src="js/world/field.js?v=125"></script>
+<script src="js/world/floor.js?v=125"></script>
+<script src="js/world/office.js?v=125"></script>
+<script src="js/world/ceo.js?v=125"></script>
+<script src="js/world/view3d.js?v=125"></script>
+<script src="js/world/still.js?v=125"></script>
+<script src="js/base/ui.js?v=125"></script>
+<script src="js/base/sound.js?v=125"></script>
+<script src="js/work/jobart.js?v=125"></script>
+<script src="js/work/work.js?v=125"></script>
+<script src="js/work/career.js?v=125"></script>
+<script src="js/work/remote.js?v=125"></script>
+<script src="js/life/places.js?v=125"></script>
+<script src="js/life/commute.js?v=125"></script>
+<script src="js/job/askbook.js?v=125"></script>
+<script src="js/job/hunt.js?v=125"></script>
+<script src="js/job/webhunt.js?v=125"></script>
+<script src="js/job/change.js?v=125"></script>
+<script src="js/job/bulk.js?v=125"></script>
+<script src="js/job/offer.js?v=125"></script>
+<script src="js/life/life.js?v=125"></script>
+<script src="js/life/homelife.js?v=125"></script>
+<script src="js/life/baton.js?v=125"></script>
+<script src="js/world/guide.js?v=125"></script>
+<script src="js/life/grow.js?v=125"></script>
+<script src="js/life/land.js?v=125"></script>
+<script src="js/life/estate.js?v=125"></script>
+<script src="js/life/mall.js?v=125"></script>
+<script src="js/life/council.js?v=125"></script>
+<script src="js/life/move.js?v=125"></script>
+<script src="js/life/diary.js?v=125"></script>
+<script src="js/work/biz.js?v=125"></script>
+<script src="js/work/request.js?v=125"></script>
+<script src="js/work/appeal.js?v=125"></script>
+<script src="js/work/party.js?v=125"></script>
+<script src="js/work/group.js?v=125"></script>
+<script src="js/work/report.js?v=125"></script>
+<script src="js/work/aid.js?v=125"></script>
+<script src="js/work/sales.js?v=125"></script>
+<script src="js/work/newbiz.js?v=125"></script>
+<script src="js/work/tree.js?v=125"></script>
+<script src="js/work/desk.js?v=125"></script>
+<script src="js/work/trade.js?v=125"></script>
+<script src="js/work/craft.js?v=125"></script>
+<script src="js/life/lotmove.js?v=125"></script>
+<script src="js/life/memory.js?v=125"></script>
+<script src="js/life/fest.js?v=125"></script>
+<script src="js/world/shop.js?v=125"></script>
+<script src="js/world/storey.js?v=125"></script>
+<script src="js/life/bet.js?v=125"></script>
+<script src="js/life/school.js?v=125"></script>
+<script src="js/life/townmap.js?v=125"></script>
+<script src="js/life/skip.js?v=125"></script>
+<script src="js/base/howto.js?v=125"></script>
+<script src="js/base/update.js?v=125"></script>
+<script src="js/main.js?v=125"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@ const KID_LINES = [
   ['きょう、学校でねこが動いたんだよ！', 'まちがいさがし、とくいになった！', 'つぎの教室、いつ？'],
   ['部活のあとに、ゲームを作ってます。', '小学校の教室、なつかしいな。', '数学って、プログラムで使うんですね。'],
   ['文化祭の受付アプリを作ることになって。', 'はじめて人に使ってもらえました。', '進路、IT系にしようかなって。'],
-  ['先生の教室がきっかけで、IT企業を受けます。', 'ES、名前のところだけ書けました。', '面接で、あの教室の話をしようと思って。'],
+  ['先生の教室がきっかけで、いろんな会社を受けてます。', 'ES、名前のところだけ書けました。', '面接で、あの教室の話をしようと思って。'],
   ['先生に教わったこと、いまも役に立ってます。', '名刺、いちばんに先生へ渡したかったんです。', 'こんどは、ぼくたちが教える番ですね。'],
 ];
 const kidStage = k => { const n = townDay() - k.at; let s = 0; while (s < 4 && n >= KID_GROW[s]) s++; return s; };
@@ -18,7 +18,7 @@ const kidBody = {};
 function kidPerson(k) {
   const s = kidStage(k), id = k.key + s; if (kidBody[id]) return kidBody[id];
   const old = !s && PEOPLE.find(p => p.name === k.key); if (old) return kidBody[id] = old;
-  return kidBody[id] = Object.assign({ key: k.key, name: k.n + (s > 2 ? 'さん' : ''), job: s === 3 ? '大学生・就活中（教え子）' : s === 4 ? 'IT企業の新人（教え子）' : KID_STEP[s] + (s ? '（教え子）' : ''), home: k.home, work: !s ? 'school' : s === 3 ? 'library' : 'station', fun: s === 3 ? 'cafe' : 'park', c: k.c, hair: k.hair, lines: KID_LINES[s] }, s ? { kid: 1 } : { small: 1 }, s && s !== 3 ? { commute: 1 } : {});
+  return kidBody[id] = Object.assign({ key: k.key, name: k.n + (s > 2 ? 'さん' : ''), job: s === 3 ? '大学生・就活中（教え子）' : s === 4 ? '社会人1年目（教え子）' : KID_STEP[s] + (s ? '（教え子）' : ''), home: k.home, work: !s ? 'school' : s === 3 ? 'library' : 'station', fun: s === 3 ? 'cafe' : 'park', c: k.c, hair: k.hair, lines: KID_LINES[s] }, s ? { kid: 1 } : { small: 1 }, s && s !== 3 ? { commute: 1 } : {});
 }
 // 町にいる教え子。社会人になった子は、新しい3人だけが町に残る
 function kidFolk() { const l = kidHere(), up = l.filter(k => kidStage(k) === 4).slice(0, -3); return l.filter(k => !up.includes(k)).map(kidPerson); }
@@ -46,10 +46,10 @@ function kidMorning() {
     const s = kidStage(k); if (s === k.st) return; k.st = s;
     if (s === 1) { const n = newKid(k.home); list.push(k.n + 'が中学生になった。小学校には、' + n + 'が入ってきた'); }
     if (s === 2) list.push(k.n + 'が高校生になった');
-    if (s === 3) { const t = '教え子の' + k.n + 'が、IT企業をめざして就活をはじめた'; list.push(t); remember(t, 'life'); cards.push([k, k.n + 'が、就活をはじめた', '「先生の教室がきっかけで、IT企業を受けます」\n\nバトンをわたすとき、つぎの主人公にえらべます。\n教室でおぼえた分、' + (kidSkill(k) ? '実力が+' + kidSkill(k) + 'の状態から始まります。' : 'やる気は十分です。')]); }
+    if (s === 3) { const t = '教え子の' + k.n + 'が、就活をはじめた'; list.push(t); remember(t, 'life'); cards.push([k, k.n + 'が、就活をはじめた', '「先生の教室がきっかけで、やりたいことが見つかりました」\n\nバトンをわたすとき、つぎの主人公にえらべます。\n教室でおぼえた分、' + (kidSkill(k) ? '実力が+' + kidSkill(k) + 'の状態から始まります。' : 'やる気は十分です。')]); }
     if (s === 4) {
       k.co = S.company === -1 || !hunting() ? S.company : MY_FIRST; const c = COMPANIES[k.co], t = '教え子の' + k.n + 'が、「' + c.name + '」に入社した'; list.push(t); remember(t, 'life');
-      cards.push([k, k.n + 'が、社会人になった', '「' + c.name + '」に入社しました。\n' + (hunting() ? '一足先に、ITの世界へ。' : c.id === -1 && !S.biz.n ? '社員をやとうと、席について働きはじめます。' : '同じ会社の後輩です。会社で会えます。') + '\n\n「名刺、いちばんに先生へ渡したかったんです」']);
+      cards.push([k, k.n + 'が、社会人になった', '「' + c.name + '」に入社しました。\n' + (hunting() ? '一足先に、社会人の世界へ。' : c.id === -1 && !S.biz.n ? '社員をやとうと、席について働きはじめます。' : '同じ会社の後輩です。会社で会えます。') + '\n\n「名刺、いちばんに先生へ渡したかったんです」']);
     }
   });
   if (!list.length) return null;
@@ -59,16 +59,16 @@ function kidMorning() {
 }
 
 // ---- 学校の中 ----
-const kidTime = () => isHoliday() ? S.t >= 540 && S.t < 1000 : S.t < 900;
+const kidTime = () => isWeekend() ? S.t >= 540 && S.t < 1000 : S.t < 900;
 const TEACHER = { mob: 1, name: '先生', job: 'みなと小学校の先生', c: '#6f8f7a', hair: '#3a2c28', lines: ['こんにちは。ゆっくり見ていってください。'] };
 const CLASSMATES = ['#e0a83a', '#5b8fc0', '#d0607a', '#6aa06a', '#9a7ac0', '#d9804a'].map((c, i) => ({ mob: 1, small: 1, name: '小学生', job: 'みなと小学校の子', c, hair: ['#2b2623', '#5a3524', '#3a2c28', '#6b4028'][i % 4], lines: [''] }));
 const schoolFolk = () => shopF ? [] : townFolk().filter(p => p.work === 'school' && (p.small ? kidTime() : true)).sort((a, b) => !!a.small - !!b.small);
 ROOMS.kids = { w: 11, h: 9, rug: WOOD, wall: '#f5efdc', verb: '先生と話す', out: '学校を出る', hello: '「こんにちは！」と、元気な声。', black: 'プログラミング教室は、土日の10時から', pc: 1, say: ['きょうの給食、カレーだった！', 'ねこって、プログラムで動くの？', 'さか上がり、できるようになったよ。', '大人も、学校に来るんだね。'], n: 7, till: [4, 2, 3], at: [5, 3], clerk: [5, 1, 'down'], put: [1, 3, 7, 9].flatMap(x => [4, 6].map(y => ['desk', x, y])), pic: [['black', 2.5, 0.7, 6, 1.3]] };
 ROOM_OF.school = 'kids'; UP_ROOM.kids = [['same', '上級生の教室'], ['seat', '図書コーナー']];
 
-function classOff() { return !isHoliday() ? '土日の10:00から' : S.visited.class ? '今日はもう教えた' : S.t < 600 ? '10:00から' : S.t > 900 ? '15:00まで' : S.sta < 12 ? '体力が足りない' : ''; }
+function classOff() { return !isWeekend() ? '土日の10:00から' : S.visited.class ? '今日はもう教えた' : S.t < 600 ? '10:00から' : S.t > 900 ? '15:00まで' : S.sta < 12 ? '体力が足りない' : ''; }
 function schoolHome() {
-  const b = byId('school'), no = classOff(), see = S.visited.classSee ? '今日はもう見た' : isHoliday() ? '平日の15:00まで' : S.t > 870 ? '今日の授業はおわった' : '', K = S.kids;
+  const b = byId('school'), no = classOff(), see = S.visited.classSee ? '今日はもう見た' : isWeekend() ? '平日の15:00まで' : S.t > 870 ? '今日の授業はおわった' : '', K = S.kids;
   const opts = [{ label: 'プログラミングを教える', note: (no || 'お礼 ' + yen(CLASS_PAY) + '・' + (hunting() ? '基礎力アップ' : '経験アップ')) + '\n90分 体力-12', main: !no, off: !!no, on: teachStart },
     { label: '授業を見学する', note: (see || '気分+8') + '\n30分', off: !!see, on: () => { S.visited.classSee = 1; S.t += 30; addMood(8); S.log.push('小学校の授業を見学した'); updateHud(); toast('みんな、いっせいに手をあげた。気分+8'); schoolHome(); } },
     { label: '教え子の名簿', note: K.l.length ? kidHere().length + '人' : '教えると、のる', off: !K.l.length, on: kidList }];

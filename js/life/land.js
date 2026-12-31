@@ -72,7 +72,7 @@ function fieldNews() {
 }
 
 // ---- 手放した会社は、町に残る。人がふえつづけ、つぎの主人公の就職先にもなる ----
-const BASE_CO = COMPANIES.length, BASE_NAMES = COMPANIES.map(c => c.name), BASE_MEN = COMPANIES.map(c => c.people), coByFirm = f => COMPANIES[BASE_CO + S.firms.indexOf(f)];
+const BASE_NAMES = COMPANIES.map(c => c.name), BASE_MEN = COMPANIES.map(c => c.people), coByFirm = f => COMPANIES[BASE_CO + S.firms.indexOf(f)];
 const toFirm = (b, by) => ({ gid: b.gid, cash: b.cash, keep: { f: b.f, sal: b.sal, pays: b.pays, cus: b.cus, ven: b.ven, sell: b.sell, won: b.won, ipo: b.ipo, auto: b.auto, paid: b.paid || 0, free: b.free || 0, bld: b.bld, gid: b.gid }, name: b.name, kind: b.kind, n: b.n, days: b.days, flex: b.flex, wage: wageY(b), own: b.own || 0, off: b.off, lot: lotOf(b), born: b.born, bld: b.own ? null : siteId(b), site: b.site || null, gen: S.gen, by });
 function syncFirms() {
   CITY.concat(FIELD).forEach(x => { if (x.co) x.co = x.co.filter(c => !c.firm); }); COMPANIES.length = BASE_CO; COMPANIES.forEach((c, i) => { c.name = S.coName[i] || BASE_NAMES[i]; c.people = BASE_MEN[i] + Object.values((S.aid[i] || {}).hire || {}).reduce((a, n) => a + n, 0); });      // 買った会社は、名前を変えられる

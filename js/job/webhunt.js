@@ -8,12 +8,13 @@ function webHome() {
   const iv = COMPANIES.filter(onlineOk), opts = iv.map(c => ({ label: c.name + 'の' + ivName(c), note: officeHours() ? S.sta < 10 ? '体力が足りない' : 'オンライン 50分' : '平日9〜18時', main: 1, off: !officeHours() || S.sta < 10, on: () => interview(c) }));
   opts.push(...esOption(iv.length ? 0 : 1), ...bulkOption());
   opts.push({ label: 'いま応募できる会社', note: openCount() + '社', on: () => webList('open') });
-  coTypes().forEach(k => opts.push({ label: CO_TYPES[k].name, note: '応募できる ' + COMPANIES.filter(c => c.type === k && canApply(c)).length + '/' + COMPANIES.filter(c => c.type === k).length + '社', on: () => webList(k) }));
+  opts.push({ head: '業界でさがす（応募できる数）' }, ...kindRows(FIELDS, l => l.filter(canApply).length, webList));
   sheet('就活サイト', '家のパソコンで会社をさがせます。ES、説明会、最終より前の面接はオンラインでOK。最終面接は会社へ行きます。\n一度落ちた会社には、もう応募できません。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() })); setFree('わが家', enterHome);
 }
 function webList(k) {
+  if (k === 'it') { sheet('IT企業', FIELD_ABOUT, kindRows(IT_TYPES, l => l.filter(canApply).length, webList).concat({ label: '就活サイトにもどる', main: 1, on: webHome })); return setFree('就活サイト', webHome); }
   const list = COMPANIES.filter(c => k === 'open' ? canApply(c) : c.type === k).sort((a, b) => a.need - b.need), b = { web: k };
-  sheet(k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'open' ? '入りやすい順にならんでいます。' : CO_TYPES[k].about, (k === 'open' ? bulkOption() : []).concat(list.map(c => ({ label: c.name, note: appState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + (k === 'open' ? CO_TYPES[c.type].name : '平均' + c.pay + '万円'), on: () => coDetail(c, b) }))).concat({ label: '就活サイトにもどる', main: 1, on: webHome })); setFree('就活サイト', webHome);
+  sheet(k === 'open' ? 'いま応募できる会社' : CO_TYPES[k].name, k === 'open' ? '入りやすい順にならんでいます。' : CO_TYPES[k].about, (k === 'open' ? bulkOption() : []).concat(list.map(c => ({ label: c.name, note: appState(c) + (S.likes.includes(c.id) ? ' ★' : '') + '\n' + (k === 'open' ? CO_TYPES[c.type].name : '平均' + c.pay + '万円'), on: () => coDetail(c, b) }))).concat(IT_TYPES.includes(k) ? { label: 'IT企業の一覧にもどる', main: 1, on: () => webList('it') } : { label: '就活サイトにもどる', main: 1, on: webHome })); IT_TYPES.includes(k) ? setFree('IT企業', () => webList('it')) : setFree('就活サイト', webHome);
 }
 // ビデオ通話の画面
 function callView(c, who, tag) {

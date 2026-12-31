@@ -17,10 +17,12 @@ const CITY = [
   { id: 'cown', name: '自社ビル', x: 16, y: 17, w: 5, h: 4, kind: 'tower', tall: 5.6, wall: '#e8eef4', roof: '#1f66c1', rooms: 0, glass: 1, ant: 1.6, lv: 1e9 },       // 自社ビル。起業して建てるまでは広場（biz.js の syncBiz が lv を変える）
 ].map(b => Object.assign({ w: 3, h: 3, lv: 1, sign: b.name, tall: b.kind === 'shop' ? 2.75 : 1.8, tall0: b.kind === 'shop' ? 1.8 : 0, flat: b.kind === 'shop', verb: b.kind === 'tower' ? 'ビルに入る' : b.kind === 'hall' ? '駅に入る' : '店に入る' }, b));
 { // 会社をビルの階にわりふる
-  const rest = COMPANIES.map(c => c.id).filter(i => i !== MY_FIRST); let k = 0;
+  const rest = COMPANIES.slice(0, OLD_CO).map(c => c.id).filter(i => i !== MY_FIRST); let k = 0;
   CITY.filter(b => b.rooms).forEach(b => {
     b.co = []; for (let i = 0; i < b.rooms; i++) { const c = b.id === 'c2' && i === 3 ? MY_FIRST : rest[k++ * 11 % rest.length]; COMPANIES[c].bld = b; COMPANIES[c].floor = i + 2; b.co.push(COMPANIES[c]); }
   });
+  COMPANIES.slice(OLD_CO).forEach((c, i) => { const b = CITY.find(x => x.id === ['c3', 'c2', 'c1', 'c4', 'c3', 'c5', 'c2', 'c1', 'c6', 'c4'][i % 10]); c.bld = b; c.floor = b.co.length + 2; b.co.push(c); });      // あとから足した会社は、上の階へ
+  CITY.forEach(b => { if (b.co) b.rooms = b.co.length; });
 }
 const CITY_ROAD_X = [6, 14, 22], CITY_ROAD_Y = [6, 14, 22];
 const CITY_TREES = [[0, 8], [2, 8], [4, 8], [8, 8], [10, 8], [12, 8], [17, 8], [19, 8], [21, 8], [24, 8], [26, 8], [28, 8], [12, 10], [12, 12], [0, 24], [2, 24], [4, 24], [8, 24], [10, 24], [12, 24], [17, 24], [19, 24], [21, 24], [24, 24], [26, 24], [28, 24], [17, 18], [19, 18], [21, 18], [17, 20], [19, 20], [21, 20], ...MARU_ROW.map(x => [x, 16])];
@@ -54,7 +56,7 @@ function makeCityMesh(uv) {
 
 // ---- 行きかう人 ----
 const CROWD_LOOKS = ['#39466b', '#5b6472', '#7a5d52', '#4f7a78', '#8a5870', '#3f3f4a', '#a08a5a', '#55709a', '#6f6f8f'].map((c, i) => ({ mob: 1, name: '通りがかりの人', job: 'オフィス街ではたらく人', c, hair: ['#2b2623', '#4a3026', '#6b4a34', '#33272a'][i % 4], lines: ['あ、次の会議に遅れそう…！', '今日のランチ、そばかラーメンか。', '名刺、持ってきたかな。', 'このあたり、ビルが多くて迷いますよね。', 'くじらタワーの上のほう、見晴らしがいいらしいですよ。', '金曜の夜は、けむり屋が混むんです。'] }));
-function crowdSize(t) { const h = t / 60; if (isHoliday()) return 8; return h < 6.5 ? 4 : h < 9.3 ? 26 : h < 11.8 ? 10 : h < 13.2 ? 22 : h < 17.4 ? 10 : h < 20 ? 24 : h < 22 ? 12 : 5; }
+function crowdSize(t) { const h = t / 60; if (isWeekend()) return 8; return h < 6.5 ? 4 : h < 9.3 ? 26 : h < 11.8 ? 10 : h < 13.2 ? 22 : h < 17.4 ? 10 : h < 20 ? 24 : h < 22 ? 12 : 5; }
 function cityTrip(n) {
   if (scene === 'field') return fieldTrip(n);
   const h = S.t / 60, st = byId('cstation'), b = pick(CITY.filter(x => x.rooms)), shop = pick(CITY.filter(x => x.kind === 'shop'));
