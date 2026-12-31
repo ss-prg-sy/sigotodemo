@@ -41,7 +41,7 @@ function napHere() {
 Object.assign(ACTS, { stairs: floorList, nap: napHere });
 
 // ---- 会社のビル：自社ビルを持つ会社は、ほかの階へも行ける ----
-// 20階建てでも選びやすいように、行き先は意味のある8か所まで。同じ部署が続く階は「3〜6階　開発部」とまとめる。会社が大きくなるほど、行き先がふえる
+// 26階建てでも選びやすいように、行き先は意味のある8か所まで。同じ部署が続く階は「3〜6階　開発部」とまとめる。会社が大きくなるほど、行き先がふえる
 const FLOOR_DEPT = [['開発部', null], ['営業部', 'consul'], ['総務と経理', 'inhouse'], ['デザイン部', 'web'], ['研究室', 'game']];
 const coOwn = c => c.id === -1 ? S.biz && S.biz.own ? S.biz : null : c.firm && S.firms[c.id - BASE_CO].own ? S.firms[c.id - BASE_CO] : null;
 const coFloors = c => { const b = coOwn(c); return b ? ownFloors(b) : 0; }, floorNow = () => offF || officeCo().floor;

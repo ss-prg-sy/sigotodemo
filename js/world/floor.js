@@ -1,7 +1,7 @@
 // オフィスの間取り。会社の人数で5段階に変わり、床や机の色と、置いてあるものは業種で変わる
-const FLOOR_NAMES = ['小さな一室', '小さめのオフィス', 'ワンフロア', '広いフロア', '大企業のフロア'];
-const FLOOR_CAP = [25, 99, 399, 2999, 19999];            // その広さに入れる社員の数
-const floorTier = c => c.id === -1 ? (S.biz ? S.biz.off : 0) : FLOOR_CAP.findIndex(n => c.people <= n);
+const FLOOR_NAMES = ['小さな一室', '小さめのオフィス', 'ワンフロア', '広いフロア', '大企業のフロア', '町いちばんの本社'];      // 6つめは自社ビルだけ
+const FLOOR_CAP = [25, 99, 399, 2999, 19999, 50000];            // その広さに入れる社員の数
+const floorTier = c => { const i = c.id === -1 ? (S.biz ? S.biz.off : 0) : FLOOR_CAP.findIndex(n => c.people <= n); return i < 0 ? 4 : Math.min(4, i); };       // 間取りは5段階。いちばん大きな本社は、階の数だけがふえる
 const ELEV = { id: 'elev', name: 'エレベーター', x: 0, y: 10, w: 4, h: 3, tall: 1.9, door: { x: 2, y: 13 }, verb: 'エレベーターに乗る' };
 const MEET = { id: 'meet', name: '会議室A', x: 2, y: 1, w: 3, h: 2, tall: 0.5, door: { x: 5, y: 2 }, face: 'left', verb: '打合せの席につく' };
 const spotAt = {

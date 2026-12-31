@@ -25,6 +25,7 @@ function howGoals() {
       ['新しい事業を始める', 'アプリ、お店、まちづくり。当たると大きくのびる', '社長になって\n会社のお金 ' + man(100) + 'から', own && !!(S.biz.ven || []).length, own ? S.biz.cash / 1e6 : 0],
       ['子会社を作る', '社長のまま、もう1つの会社を持てる', '社長になって・社員' + SUB_MIN + '人\n会社のお金 ' + man(500), own && subMine(S.biz) > 0, own ? low((S.biz.n + 1) / SUB_MIN, S.biz.cash / 5e6) : 0],
       ['子会社の自社ビルを建てる', '子会社の利益がふえて、町のながめも変わる', 'お金 ' + bigYen(OWN_BUILD[1][0] * 0.6) + 'から', own && builders(S.biz).some(c => firmOf(c).own), own && builders(S.biz).length ? S.biz.cash / (OWN_BUILD[1][0] * 0.6) : 0],
+      ['町いちばんの本社を建てる', '社員を5万人までふやせる。2万人をこえられるのは、町で1社だけ', '社員' + GIANT_FROM.toLocaleString('ja-JP') + '人・利益が町で1番\n会社のお金 ' + bigYen(OWN_BUILD[GIANT][0] * 0.6) + 'から', own && S.biz.own === GIANT, own && !giantOf() ? low((S.biz.n + 1) / GIANT_FROM, S.biz.cash / (OWN_BUILD[GIANT][0] * 0.6), topCo() === S.biz ? 1 : 0.5) : 0],
       ['お客さまと契約する', '社長が営業に行って、1年の契約をとる', '社長になってから', own && cusOf(S.biz).length > 0, 0]],
     'くらし': [
       ['車を買う', '電車に乗らずに通勤、休みの日はドライブ', 'お金 ' + man(CARS.kei.price) + 'から', all.length > 0, work ? cash(CARS.kei.price) : 0],

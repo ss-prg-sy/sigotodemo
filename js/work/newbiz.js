@@ -102,7 +102,7 @@ function venMorning() {
 }
 
 // ---- 子会社 ----
-const SUB_MAN = 6e5, SUB_MIN = 5, subMen = b => Math.max(10, b.n), subMine = b => S.firms.filter(f => f.sub && f.grp === b.gid && b.gid).length, subSlots = b => Math.min(8, 1 + Math.floor((b.n + 1) / 20));
+const SUB_MAN = 6e5, SUB_MIN = 5, subMen = b => clamp(b.n, 10, FLOOR_CAP[4]), subMine = b => S.firms.filter(f => f.sub && f.grp === b.gid && b.gid).length, subSlots = b => Math.min(8, 1 + Math.floor((b.n + 1) / 20));
 const subNo = b => b.n + 1 < SUB_MIN ? '社員が' + SUB_MIN + '人になったら' : subMine(b) >= subSlots(b) ? (subSlots(b) < 8 ? 'つぎは、社員が' + subSlots(b) * 20 + '人になったら' : 'これ以上は作れない') : b.cash < 5e6 ? '会社のお金が ' + bigYen(5e6) + 'から' : '';
 const subOpt = b => ({ label: '新しい会社を作る（子会社）', note: subNo(b) || 'いまの社長のまま', off: !!subNo(b), on: subHome });
 function subHome() {

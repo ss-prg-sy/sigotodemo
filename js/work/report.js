@@ -1,6 +1,6 @@
 // グループの会社の業績：会社ごとに、月ごとの売上・費用・利益が変わる。グループに入るお金は、利益の3割
 // 保存はしない。会社と月から、いつも同じ数字が出る（作った会社だけ、人数のうつりかわりを f.men に6か月ぶん残す）
-const SHARE = 0.3, SHARE_DAYS = 20, GAIN = GRP_DAY * SHARE_DAYS / SHARE;       // GAIN=社員1人あたりの、ふつうの月の利益
+const SHARE = 0.3, SHARE_DAYS = 20, GAIN = GRP_DAY * SHARE_DAYS / SHARE, bigMen = n => n <= BIG_MEN ? n : BIG_MEN + (n - BIG_MEN) * 0.55;       // GAIN=社員1人あたりの、ふつうの月の利益 / bigMen=2万人をこえた分は、利益がのびにくい
 const CO_WAVE = { sier: 0.25, inhouse: 0.18, big: 0.2, consul: 0.35, web: 0.45, venture: 0.75, game: 0.8 };       // 仕事の種類ごとの、波の大きさ
 const CO_NEWS = {
   sier: ['大きなシステムの納品が重なって、いそがしい月になりました。', 'つぎの案件が始まるまで、少し手が空いています。'], inhouse: ['使いやすくしたしくみが、社内で好評です。', '古い機械の入れかえに、お金がかかりました。'],
@@ -15,7 +15,7 @@ function coTone(c, m) {       // 調子：1がふつう。ゆっくりした波�
 function menAt(c, ago) { const m = grpMonth() - ago; if (ago && !c.firm) return Math.max(1, c.people - Object.entries(aidOf(c).hire || {}).reduce((a, [k, n]) => a + (+k > m ? n : 0), 0)); const l = c.firm && S.firms[c.id - BASE_CO].men || []; return !ago || !c.firm ? c.people : l[l.length - ago] || Math.max(1, Math.round(c.people / Math.pow(1.05, ago))); }
 function coMonth(c, ago) {
   const m = grpMonth() - (ago || 0), n = c.firm && m < Math.floor((S.firms[c.id - BASE_CO].born - 1) / 28) ? 0 : menAt(c, ago || 0),       // できる前の月は0
-    tone = coTone(c, m) + adUp(c, m) + helpUp(c, m), job = jobGain(c, m), gain = n * GAIN * tone * (1 + gearUp(c, m) + ownUp(c)) + job, pay = n * c.pay * 1e4 / 12 * 1.16, etc = pay * 0.25 + n * 80000;       // 1.16=会社がはらう保険料など
+    tone = coTone(c, m) + adUp(c, m) + helpUp(c, m), job = jobGain(c, m), gain = bigMen(n) * GAIN * tone * (1 + gearUp(c, m) + ownUp(c)) + job, pay = n * c.pay * 1e4 / 12 * 1.16, etc = pay * 0.25 + n * 80000;       // 1.16=会社がはらう保険料など
   return { m, tone, gain, job, pay, etc, sales: gain + pay + etc };
 }
 const coDay = c => Math.round(coMonth(c).gain * SHARE / SHARE_DAYS / 100) * 100, toneWord = t => t > 1.25 ? '絶好調' : t > 1.07 ? '好調' : t > 0.9 ? 'ふつう' : t > 0.65 ? 'ひと休み' : '苦戦中';

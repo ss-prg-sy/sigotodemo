@@ -33,7 +33,7 @@ function syncField() {
   FIELD.forEach((b, i) => {
     if (b.land) {
       const l = F.lots[b.id], w = F.build[b.id], hq = landFirm(b.id); b.work = !!w; b.up = 0; b.glass = 0; delete SHOPS[b.id]; ACTS[b.id] = lotCard; b.verb = '土地を見る';
-      if (hq) { const o = hq.own; Object.assign(b, { kind: o ? 'tower' : 'lot', tall: o ? 0.9 + ownFloors(hq) * 0.95 : 0.05, tall0: 2, name: hq.name + ' 本社', wall: '#e8eef4', roof: '#1f66c1', glass: 1, work: !!hq.site, verb: 'ビルに入る' }); if (o) ACTS[b.id] = enterBuilding; }
+      if (hq) { const o = hq.own; Object.assign(b, { kind: o ? 'tower' : 'lot', tall: o ? 0.9 + ownFloors(hq) * 0.95 : 0.05, tall0: 2, name: hq.name + ' 本社', wall: '#e8eef4', roof: '#1f66c1', glass: 1, crown: o === GIANT, work: !!hq.site, verb: 'ビルに入る' }); if (o) ACTS[b.id] = enterBuilding; }
       else if (l) { const k = LAND[l.k]; Object.assign(b, { kind: k.kind, tall0: k.tall, up: l.t, tall: k.tall + UP_TALL[k.kind][l.t] * (k.kind === 'tower' ? 2.4 : 1), name: l.name || k.name, glass: k.glass || 0, wall: wall[i % 3], roof: k.roof, verb: k.items || k.mine ? '入る' : '建物を見る' }); if (k.mine) ACTS[b.id] = enterOwn; if (l.k === 'villa') Object.assign(b, { up: Math.min(1, l.t), tall: k.tall + (l.t ? 0.9 : 0), wall: '#e6d3ae' }); if (k.items) { SHOPS[b.id] = { lead: k.lead, items: k.items }; delete ACTS[b.id]; } }
       else Object.assign(b, { kind: 'lot', tall0: 0.05, tall: w ? 2 : 0.05, name: b.spotName });
       b.sign = b.name; return;
