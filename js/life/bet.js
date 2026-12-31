@@ -37,13 +37,13 @@ function betOdds() {
 function betTable(kind) {
   const K = BET_KIND[kind], body = el('div', 'bet'), cv = el('canvas'), msg = el('p', 'bmsg'), row = el('div', 'bnum'), num = el('input', 'name'), info = el('div', 'binfo'), box = el('div', 'opts'), less = el('button', '', '−'), more = el('button', '', '＋');
   cv.width = 640; cv.height = 430; msg.setAttribute('aria-live', 'polite'); num.type = 'text'; num.inputMode = 'numeric'; num.maxLength = 10; num.setAttribute('aria-label', '1回にかけるお金（円）'); less.setAttribute('aria-label', 'へらす'); more.setAttribute('aria-label', 'ふやす');
-  row.append(less, num, el('b', '', '円'), more); body.append(cv, msg, row, info, box);
+  row.append(less, num, el('b', '', '円'), more); const quick = dialChips([['最小', () => BET_MIN], ['半分', () => betNow / 2], ['2倍', () => betNow * 2], ['最大', () => top()]], v => { setBet(v); idle(); }); body.append(cv, msg, row, quick, info, box);
   const V = kind === 'slot' ? slotView(cv) : pachiView(cv); let timers = [], skip = null, left = 0;
   const top = () => clamp(S.money, BET_MIN, BET_MAX), later = (f, ms) => timers.push(setTimeout(f, ms)), calm = () => { timers.forEach(clearTimeout); timers = []; };
   const setBet = v => { betNow = clamp(Math.round(v) || BET_MIN, BET_MIN, top()); num.value = betNow.toLocaleString('ja-JP'); };
   const say = (t, big) => { msg.textContent = t; msg.classList.toggle('big', !!big); }, tell = () => { info.replaceChildren(el('span', '', '所持金 ' + yen(S.money)), el('span', betDay() < 0 ? 'down' : '', '今日 ' + plus(betDay()))); };
   const btns = list => box.replaceChildren(...list.map(o => { const b = el('button', o.main ? 'main' : ''); b.append(el('span', '', o.label)); if (o.note) b.append(el('small', '', o.note)); b.disabled = !!o.off; b.onclick = o.on; return b; }));
-  const lock = on => { if (on) lockCard(); else if (card) { card.lock = false; showExit(); } [less, more, num].forEach(e => { e.disabled = on; }); };
+  const lock = on => { if (on) lockCard(); else if (card) { card.lock = false; showExit(); } [less, more, num, ...quick.children].forEach(e => { e.disabled = on; }); };
   const idle = () => {
     skip = null; lock(false); setBet(betNow); tell(); const poor = S.money < BET_MIN, no = n => S.money < betNow * n || betLate(kind, n);
     if (poor) say(hunting() ? 'さいふが、からっぽ…。バイトしよう。' : 'さいふが、からっぽ…。');

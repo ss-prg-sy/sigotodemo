@@ -67,13 +67,16 @@ function foundName(k) {
   sheet('会社の名前', '12文字まで。すきな名前をつけてください（あとから変えられます）。', [{ label: 'この名前にする', main: 1, on: () => { const n = inp.value.trim(); if (!n) return toast('名前を入れてください'); foundRules(k, n); } }, { label: 'もどる', on: foundHome }], body); setFree('起業する', foundHome);
 }
 const rulesOf = b => ({ kind: b.kind, days: b.days == null ? 3 : b.days, flex: b.flex == null ? 1 : b.flex, wage: wageY(b) });
-// 金額を決めるところ：つまみでも、数字を打ちこんでもよい
-function moneyDial(min, max, now, set) {
+// お金を決めるところの下にならべるボタン。list = [[名前, おしたときの金額を返す関数]]
+function dialChips(list, go) { const c = el('div', 'chips'); list.forEach(([t, f]) => { const b = el('button', '', t); b.onclick = () => go(f()); c.append(b); }); return c; }
+const dialPlus = (min, max, now) => [[10, '+10万'], [100, '+100万'], [1000, '+1,000万'], [10000, '+1億']].filter(([n]) => n < max - min && n * 1000 >= max).map(([n, t]) => [t, () => now() + n]);
+// 年収を決めるところ：つまみ・数字の打ちこみ・ボタン。mid = [名前, 金額]（半分のかわりに置くボタン）
+function moneyDial(min, max, now, set, mid) {
   const d = el('div', 'dial'), bar = el('input'), num = el('input', 'name'); bar.type = 'range'; bar.min = min; bar.max = max; bar.step = max > 20000 ? 50 : 5; num.type = 'text'; num.inputMode = 'numeric'; num.maxLength = 5; bar.setAttribute('aria-label', '年収のつまみ'); num.setAttribute('aria-label', '年収（万円）');
-  const go = (v, from) => { v = clamp(Math.round(v), min, max); if (from !== bar) bar.value = v; if (from !== num) num.value = v; set(v); };
-  bar.oninput = () => go(+bar.value, bar); num.oninput = () => { const v = +num.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\D/g, ''); if (v >= min && v <= max) go(v, num); };
-  num.onchange = () => go(+num.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\D/g, '') || now, null);
-  const row = el('div', 'num'); row.append(num, el('b', '', '万円')); d.append(row, bar, el('small', '', bigYen(min * 1e4) + '〜' + bigYen(max * 1e4))); bar.value = num.value = now; return d;
+  let at = now; const go = (v, from) => { v = at = clamp(Math.round(v), min, max); if (from !== bar) bar.value = v; if (from !== num) num.value = v; set(v); };
+  bar.oninput = () => go(+bar.value, bar); num.oninput = () => { const v = numOf(num.value); if (v >= min && v <= max) go(v, num); };
+  num.onchange = () => go(numOf(num.value) || at, null);
+  const row = el('div', 'num'); row.append(num, el('b', '', '万円')); d.append(row, bar, el('small', '', bigYen(min * 1e4) + '〜' + bigYen(max * 1e4)), dialChips([...dialPlus(min, max, () => at), mid ? [mid[0], () => mid[1]] : ['半分', () => max / 2], ['最大', () => max], ['最小', () => min], ['いまのまま', () => now]], v => go(v, null))); bar.value = num.value = now; return d;
 }
 // 会社の決まりを決めるところ（会社を作るときと、経営のときで共通）。r = rulesOf の形
 function rulesBody(r) {
@@ -85,7 +88,7 @@ function rulesBody(r) {
   const chips = (title, list, key) => { const c = el('div', 'chips'); list.forEach(([v, t]) => { const b = el('button', r[key] === v ? 'on' : '', t); b.onclick = () => { r[key] = v; [...c.children].forEach((x, i) => { x.className = list[i][0] === v ? 'on' : ''; }); see(); }; c.append(b); }); body.append(el('h3', 'part', title), c); };
   chips('リモートできる日（週に）', [0, 1, 2, 3, 4, 5].map(n => [n, n ? n + '日' : 'なし']), 'days');
   chips('フレックス', [[1, 'あり'], [0, 'なし（9時に始業）']], 'flex');
-  body.append(el('h3', 'part', '社員の平均年収（ふつうは' + base + '万円）'), moneyDial(Math.ceil(base * 0.6 / 5) * 5, Math.floor(base * 2.5 / 5) * 5, r.wage, v => { r.wage = v; see(); }), el('h3', 'part', 'こうなりそう'), box); see();
+  body.append(el('h3', 'part', '社員の平均年収（ふつうは' + base + '万円）'), moneyDial(Math.ceil(base * 0.6 / 5) * 5, Math.floor(base * 2.5 / 5) * 5, r.wage, v => { r.wage = v; see(); }, ['ふつう', base]), el('h3', 'part', 'こうなりそう'), box); see();
   return body;
 }
 function foundRules(k, name) {
@@ -103,14 +106,12 @@ function salNext(b) { const men = b.n + 1, k = men < 100 ? 10 : men < 1000 ? 100
 // お金をいくら出すか：つまみ・数字の打ちこみ・足すボタン。1万円きざみで、つまみは小さい額ほど細かく動く（min・max・now は万円）
 const numOf = t => +t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\D/g, '');
 function cashDial(min, max, now, set) {
-  const d = el('div', 'dial'), bar = el('input'), num = el('input', 'name wide'), row = el('div', 'num'), say = el('small'), chips = el('div', 'chips'), wide = Math.log(max / min) || 1; let v = now;
+  const d = el('div', 'dial'), bar = el('input'), num = el('input', 'name wide'), row = el('div', 'num'), say = el('small'), wide = Math.log(max / min) || 1; let v = now;
   bar.type = 'range'; bar.min = 0; bar.max = 1000; bar.setAttribute('aria-label', '金額のつまみ'); num.type = 'text'; num.inputMode = 'numeric'; num.maxLength = 9; num.setAttribute('aria-label', '金額（万円）');
   const go = (x, from) => { v = clamp(Math.round(x), min, max); if (from !== bar) bar.value = Math.log(v / min) / wide * 1000; if (from !== num) num.value = v; say.textContent = bigYen(v * 1e4) + '（' + bigYen(max * 1e4) + 'まで出せる）'; set(v * 1e4); };
   bar.oninput = () => { const x = min * Math.exp(bar.value / 1000 * wide), k = Math.pow(10, Math.max(0, Math.floor(Math.log10(x)) - 1)); go(+bar.value === 1000 ? max : Math.round(x / k) * k, bar); };
   num.oninput = () => { const x = numOf(num.value); if (x >= min) go(x, num); }; num.onchange = () => go(numOf(num.value) || v, null);
-  const chip = (t, f) => { const b = el('button', '', t); b.onclick = () => go(f(), null); chips.append(b); };
-  [[10, '+10万'], [100, '+100万'], [1000, '+1,000万'], [10000, '+1億']].filter(([n]) => n < max && n * 1000 >= max).forEach(([n, t]) => chip(t, () => v + n)); chip('半分', () => max / 2); chip('全部', () => max); chip('最小にもどす', () => min);
-  row.append(num, el('b', '', '万円')); d.append(row, say, bar, chips); go(now, null); return d;
+  row.append(num, el('b', '', '万円')); d.append(row, say, bar, dialChips([...dialPlus(min, max, () => v), ['半分', () => max / 2], ['最大', () => max], ['最小', () => min]], x => go(x, null))); go(now, null); return d;
 }
 function bizSalary() {
   const b = S.biz; let v = b.sal; const body = el('div'), box = el('div'), see = () => box.replaceChildren(listBox([['えらんだ年収', bigYen(v * 1e4)], ['1日あたり', '約' + yen(Math.round(v * 1e4 / 260 / 100) * 100)], ['いまの上限', bigYen(salMax(b) * 1e4)], ['つぎの上限', salNext(b)], ['会社のお金', bigYen(b.cash)]]));
