@@ -17,5 +17,5 @@ function treeHome() {
   ul.append(...vs.map(v => { const li = el('li'); li.append(treeBox('事業', 'ven', v.name, VEN_ITEM[v.t][1] + '・' + v.who, v.st === 'dev' ? [[venKind(v).on + 'まで', venLeft(v)], ['かけたお金', moneyWord(v.put)]] : [['調子', VEN_RES[v.res]], ['売上', moneyWord(venSales(v))], ['利益', moneyWord(venMonth(v))]], () => venCard(v))); return li; }), ...treeOf(b.gid));
   if (!vs.length && !l.length) ul.append((() => { const li = el('li'); li.append(el('p', 'hint', 'まだ、事業も子会社もありません。')); return li; })());
   body.append(box, el('p', 'hint', '箱をさわると、くわしく見られます。売上と利益は1か月分で、子会社と事業は今月の見こみです。いまの会社の売上には、グループと事業から入ったお金もふくみ、利益は、事業を始めたり会社を買ったりしたお金もひいた残りです。'));
-  sheet('グループの組織図', '', [venOpt(b), subOpt(b), { label: '会社を買う・グループ', on: groupHome }, { label: '経営にもどる', on: () => bizHome('co') }], body); setFree('経営', () => bizHome('co'));
+  sheet('グループの組織図', '', null, body); setFree('グループ', groupHome);
 }

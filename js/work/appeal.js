@@ -26,7 +26,7 @@ function newAppeals(quiet) {
   const free = shuffle(crewOf(b).filter(s => { const k = fkey(s.p), p = b.pays[k]; return !b.apl.some(a => a.k === k) && (b.met[k] == null || S.day - b.met[k] >= 56) && (!p || p.p < RAISE_CAP - 0.02); }));
   const n = (Math.random() < 0.6 ? 1 : 0) + (b.n >= 10 && Math.random() < 0.5 ? 1 : 0), come = free.slice(0, n);
   come.forEach(s => { const r = Math.random(); b.apl.push({ k: fkey(s.p), i: Math.floor(Math.random() * APPEALS.length), s: r < 0.3 ? 1 : r < 0.7 ? 2 : 3, ask: pick([0.03, 0.05, 0.08]), d: S.day }); });
-  if (come.length && !quiet) b.say.push([come.map(s => s.p.name).join('と') + 'が、話したいそうです', '仕事ぶりを聞いてほしいとのこと。「経営」の「社員のアピールを聞く」で、昇給を決められます。']);
+  if (come.length && !quiet) b.say.push([come.map(s => s.p.name).join('と') + 'が、話したいそうです', '仕事ぶりを聞いてほしいとのこと。「経営」の「人」にある「社員のアピールを聞く」で、昇給を決められます。']);
 }
 function giveRaise(b, a, k) {
   const p = b.pays[a.k] || (b.pays[a.k] = { p: 0, w: 0 }), up = Math.min(RAISE_CAP - p.p, a.ask * k); p.p += up; p.w += up * [0, 0, 1.1, 1.7][a.s]; b.met[a.k] = S.day; aplDrop(b, a); syncBiz();

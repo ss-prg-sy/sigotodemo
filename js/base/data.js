@@ -11,39 +11,39 @@ const WORK_START = 9 * 60;
 const BUILDINGS = [
   { id: 'cityhall', name: 'みなと町役場', x: 8, y: 0, w: 6, h: 5, kind: 'tower', tall: 4.4, wall: '#d9e2e6', roof: '#6d8494', open: [8, 20], verb: '役場に入る' },
   { id: 'station', name: 'みなと駅', x: 24, y: 1, w: 6, h: 4, kind: 'hall', tall: 2.3, wall: '#f1e4cf', roof: '#b5533c', open: [5, 24], verb: '駅に入る' },
-  { id: 'school', name: 'みなと小学校', x: 24, y: 8, w: 6, h: 5, kind: 'hall', tall: 3.1, wall: '#f5efe2', roof: '#7f98a8' },
-  { id: 'super', name: 'スーパーこまねこ', x: 0, y: 9, w: 5, h: 4, kind: 'shop', tall: 2, wall: '#f7ead0', roof: '#4f9a63', open: [7, 23] },
-  { id: 'cafe', name: '喫茶こもれび', x: 16, y: 10, kind: 'shop', wall: '#efd9b8', roof: '#8a5a3c', open: [7, 21] },
-  { id: 'furn', name: '家具と雑貨 ころりん堂', x: 19, y: 10, kind: 'shop', wall: '#e4e6ee', roof: '#4a6fa5', open: [10, 20] },
-  { id: 'bakery', name: 'パン工房 むぎ', x: 24, y: 18, kind: 'shop', wall: '#fbeed3', roof: '#d08a3a', open: [7, 20] },
-  { id: 'home', name: 'わが家', sign: 'ひだまり荘', verb: '家に入る', x: 0, y: 25, w: 5, h: 3, kind: 'apart', tall: 2.4, wall: '#f3dcc0', roof: '#b8553a' },
-  { id: 'sento', name: '銭湯 とびうおの湯', sign: 'とびうおの湯', x: 8, y: 17, w: 5, h: 4, kind: 'sento', tall: 1.9, wall: '#f4efe4', roof: '#3d5a73', open: [15, 24], lv: 2 },
-  { id: 'flower', name: '花屋 はなうた', x: 27, y: 18, kind: 'shop', wall: '#f6e9ee', roof: '#c9668a', open: [9, 20], lv: 2 },
-  { id: 'book', name: '本屋 しおり堂', x: 16, y: 2, kind: 'shop', wall: '#f2e6cf', roof: '#7a4b7d', open: [10, 21], lv: 3 },
-  { id: 'izakaya', name: '居酒屋 よりみち', x: 19, y: 2, kind: 'shop', wall: '#d9b48a', roof: '#a33b2e', open: [17, 24], lv: 4 },
+  { id: 'school', name: 'みなと小学校', x: 0, y: 8, w: 6, h: 5, kind: 'hall', tall: 3.1, wall: '#f5efe2', roof: '#7f98a8' },
+  { id: 'super', name: 'スーパーこまねこ', x: 0, y: 18, w: 5, h: 4, kind: 'shop', tall: 2, wall: '#f7ead0', roof: '#4f9a63', open: [7, 23] },
+  { id: 'cafe', name: '喫茶こもれび', x: 16, y: 19, kind: 'shop', wall: '#efd9b8', roof: '#8a5a3c', open: [7, 21] },
+  { id: 'furn', name: '家具と雑貨 ころりん堂', x: 19, y: 19, kind: 'shop', wall: '#e4e6ee', roof: '#4a6fa5', open: [10, 20] },
+  { id: 'bakery', name: 'パン工房 むぎ', x: 8, y: 19, kind: 'shop', wall: '#fbeed3', roof: '#d08a3a', open: [7, 20] },
+  { id: 'home', name: 'わが家', sign: 'ひだまり荘', verb: '家に入る', x: 8, y: 35, w: 5, h: 3, kind: 'apart', tall: 2.4, wall: '#f3dcc0', roof: '#b8553a' },
+  { id: 'sento', name: '銭湯 とびうおの湯', sign: 'とびうおの湯', x: 0, y: 25, w: 5, h: 4, kind: 'sento', tall: 1.9, wall: '#f4efe4', roof: '#3d5a73', open: [15, 24], lv: 2 },
+  { id: 'flower', name: '花屋 はなうた', x: 11, y: 19, kind: 'shop', wall: '#f6e9ee', roof: '#c9668a', open: [9, 20], lv: 2 },
+  { id: 'book', name: '本屋 しおり堂', x: 24, y: 19, kind: 'shop', wall: '#f2e6cf', roof: '#7a4b7d', open: [10, 21], lv: 3 },
+  { id: 'izakaya', name: '居酒屋 よりみち', x: 27, y: 19, kind: 'shop', wall: '#d9b48a', roof: '#a33b2e', open: [17, 24], lv: 4 },
   { id: 'shrine', name: 'みなと神社', x: 1, y: 34, w: 4, h: 3, kind: 'shrine', tall: 1.4, wall: '#efe3cc', roof: '#4d6b5e', open: [5, 24], lv: 4 },
-  { id: 'mansion', name: 'グランみなと', x: 16, y: 24, w: 5, h: 4, kind: 'tower', tall: 5.6, wall: '#ecdccb', roof: '#a5715a', lv: 5 },
-  { id: 'library', name: '町の図書館', x: 8, y: 34, w: 6, h: 4, kind: 'hall', tall: 2.6, wall: '#dfe5dc', roof: '#5f7f6b', open: [9, 21], lv: 6 },
-  { id: 'game', name: 'ゲームセンター ピコ', x: 24, y: 35, kind: 'shop', tall: 2.4, wall: '#4d4a78', roof: '#e0607e', open: [10, 24], lv: 7 },
-  { id: 'tower', name: 'みなとタワー', x: 16, y: 34, w: 5, h: 4, kind: 'tower', tall: 9, wall: '#d5e2ea', roof: '#c9502c', open: [10, 23], lv: 8 },
+  { id: 'mansion', name: 'グランみなと', x: 24, y: 9, w: 5, h: 4, kind: 'tower', tall: 5.6, wall: '#ecdccb', roof: '#a5715a', lv: 5 },
+  { id: 'library', name: '町の図書館', x: 8, y: 9, w: 6, h: 4, kind: 'hall', tall: 2.6, wall: '#dfe5dc', roof: '#5f7f6b', open: [9, 21], lv: 6 },
+  { id: 'game', name: 'ゲームセンター ピコ', x: 27, y: 26, kind: 'shop', tall: 2.4, wall: '#4d4a78', roof: '#e0607e', open: [10, 24], lv: 7 },
+  { id: 'tower', name: 'みなとタワー', x: 16, y: 1, w: 5, h: 4, kind: 'tower', tall: 9, wall: '#d5e2ea', roof: '#c9502c', open: [10, 23], lv: 8 },
   { id: 'home4', name: 'タワーかもめ', x: 0, y: 0, w: 5, h: 5, kind: 'tower', tall: 16, glass: 1, ant: 1.8, wall: '#c7d9e2', roof: '#4a6a80' },
-  { id: 'home2', name: 'メゾンかわせみ', x: 16, y: 42, w: 5, h: 4, kind: 'apart', tall: 3.2, wall: '#e9e3ee', roof: '#6b6a94' },
-  { id: 'home3', name: '一軒家', x: 24, y: 43, w: 4, h: 3, tall: 1.8, wall: '#fbf3e2', roof: '#3f7f86' },
+  { id: 'home2', name: 'メゾンかわせみ', x: 16, y: 34, w: 5, h: 4, kind: 'apart', tall: 3.2, wall: '#e9e3ee', roof: '#6b6a94' },
+  { id: 'home3', name: '一軒家', x: 24, y: 35, w: 4, h: 3, tall: 1.8, wall: '#fbf3e2', roof: '#3f7f86' },
   { id: 'estate', name: 'なぎさねこ不動産', x: 8, y: 43, kind: 'shop', wall: '#e3efe6', roof: '#4f8f6d', open: [9, 20] },
   { id: 'carshop', name: 'みなとモータース', x: 11, y: 43, kind: 'shop', tall: 2, wall: '#e9edf2', roof: '#c9502c', open: [9, 20] },
-  { id: 'h1', x: 0, y: 43, roof: '#c66a4a' }, { id: 'h2', x: 3, y: 43, roof: '#5b87a8' },
-  { id: 'h3', x: 0, y: 18, roof: '#6a9a6d' }, { id: 'h4', x: 3, y: 18, roof: '#c98a3f' },
-  { id: 'h5', x: 16, y: 18, roof: '#8b6fa0' }, { id: 'h6', x: 19, y: 18, roof: '#c66a4a' },
-  { id: 'h7', x: 8, y: 25, roof: '#5b87a8' }, { id: 'h8', x: 11, y: 25, roof: '#c98a3f' },
-  { id: 'h9', x: 24, y: 25, roof: '#6a9a6d' }, { id: 'h10', x: 27, y: 25, roof: '#c66a4a' },
-  { id: 'h11', x: 27, y: 35, roof: '#5b87a8' },
+  { id: 'h1', x: 0, y: 41, roof: '#c66a4a' }, { id: 'h2', x: 3, y: 41, roof: '#5b87a8' },
+  { id: 'h3', x: 0, y: 45, roof: '#6a9a6d' }, { id: 'h4', x: 3, y: 45, roof: '#c98a3f' },
+  { id: 'h5', x: 16, y: 41, roof: '#8b6fa0' }, { id: 'h6', x: 19, y: 41, roof: '#c66a4a' },
+  { id: 'h7', x: 16, y: 45, roof: '#5b87a8' }, { id: 'h8', x: 19, y: 45, roof: '#c98a3f' },
+  { id: 'h9', x: 24, y: 41, roof: '#6a9a6d' }, { id: 'h10', x: 27, y: 41, roof: '#c66a4a' },
+  { id: 'h11', x: 24, y: 45, roof: '#5b87a8' },
   // 南の区画：レベル9から少しずつ建つ
   { id: 'cinema', name: '映画館 なみおと座', x: 8, y: 51, w: 6, h: 4, kind: 'hall', tall: 2.8, roof: '#8a4a5c', open: [9, 24], lv: 9 },
   { id: 'gym', name: 'ジム ちからこぶ', x: 24, y: 51, w: 5, h: 4, kind: 'shop', tall: 2.1, roof: '#3f7fb0', open: [6, 23], lv: 11 },
-  { id: 'sushi', name: '寿司 いそかぜ', x: 1, y: 52, kind: 'shop', roof: '#2f5f7a', open: [11, 23], lv: 13 },
-  { id: 'museum', name: 'みなと美術館', x: 16, y: 51, w: 5, h: 4, kind: 'hall', tall: 3, roof: '#6d8494', open: [9, 19], lv: 16 },
+  { id: 'sushi', name: '寿司 いそかぜ', x: 24, y: 26, kind: 'shop', roof: '#2f5f7a', open: [11, 23], lv: 13 },
+  { id: 'museum', name: 'みなと美術館', x: 16, y: 9, w: 5, h: 4, kind: 'hall', tall: 3, roof: '#6d8494', open: [9, 19], lv: 16 },
   // 4つのお店が合体してできる（life/mall.js）。それまでは地図に出ない
-  { id: 'mall', name: 'ショッピングモール みなと', sign: 'みなとモール', x: 16, y: 8, w: 6, h: 5, kind: 'hall', tall: 3.3, roof: '#c9502c', open: [7, 23], verb: 'モールに入る', lv: 1e9 },
+  { id: 'mall', name: 'ショッピングモール みなと', sign: 'みなとモール', x: 16, y: 17, w: 6, h: 5, kind: 'hall', tall: 3.3, roof: '#c9502c', open: [7, 23], verb: 'モールに入る', lv: 1e9 },
 ].map(b => Object.assign({ w: 3, h: 3, kind: 'house', name: '住人の家', wall: '#f6ecda', lv: 1, sign: b.name, tall: b.kind === 'shop' ? 1.8 : 1.45 }, b));
 
 // 町の壁の色：白いコンクリートと、あたたかい木の色のお店でそろえる
@@ -51,14 +51,13 @@ const SHOP_WALL = ['#dcc096', '#cfae7e', '#e6d3ae'];
 function paintWalls(list) { list.forEach((b, i) => { if (b.kind === 'shop' && b.id !== 'game') b.wall = SHOP_WALL[i % 3]; else if (b.kind === 'tower' || b.kind === 'hall') b.wall = ['#eef0f2', '#e2e6ea', '#f1efe9'][i % 3]; else if (b.kind === 'house' || b.kind === 'apart') b.wall = ['#f4f1ea', '#ece6d8', '#e9ecef'][i % 3]; }); }
 paintWalls(BUILDINGS);
 
-const PARK = { x: 8, y: 8, w: 6, h: 6 };
-const POND = [[10, 10], [11, 10], [10, 11], [11, 11]];
-const LAMPS = [[5, 5], [8, 5], [13, 5], [16, 5], [21, 5], [24, 5], [5, 13], [16, 13], [21, 13], [24, 13], [5, 21], [8, 21], [13, 21], [16, 21], [21, 21], [24, 21],
-  [5, 28], [8, 28], [16, 28], [24, 28], [12, 12], [5, 38], [8, 38], [16, 38], [24, 38], [21, 38], [5, 46], [14, 47], [21, 46], [5, 55], [21, 55]];
-const TREES = [[8, 8], [10, 8], [12, 8], [13, 10], [8, 11], [13, 13], [8, 13], [5, 0], [5, 9], [5, 11], [5, 17], [5, 25], [5, 27],
-  [16, 8], [18, 8], [20, 8], [1, 16], [3, 16], [17, 16], [20, 16], [25, 16], [28, 16], [13, 17], [13, 19], [21, 25], [21, 27], [1, 8], [3, 8], [1, 24], [3, 24],
-  [8, 29], [12, 29], [17, 29], [20, 29], [26, 29], [29, 29], [25, 24], [29, 24], [16, 0], [18, 0], [21, 0],
-  [0, 33], [5, 33], [0, 35], [5, 35], [0, 37], [5, 37], [9, 33], [12, 33], [17, 33], [21, 35], [25, 33], [28, 33], [21, 33], [1, 42], [4, 42], [9, 42], [12, 42], [21, 43], [25, 42], [28, 42], [0, 55], [8, 55], [16, 55], [29, 55], [29, 52]];
+// 川ぞいの大きな公園（まんなかに噴水の池）。STREET=れんが道の商店街の列（車は入らない）
+const STREET = 22, PARK = { x: 8, y: 24, w: 14, h: 6, cx: 15, cz: 27, gate: { x: 15, y: 24 } };
+const POND = [[13, 26], [14, 26], [15, 26], [16, 26], [13, 27], [14, 27], [15, 27], [16, 27]];
+const LAMPS = [5, 8, 13, 16, 21, 24].flatMap(x => [[x, 5], [x, 13], [x, 21], [x, 38]]).concat([5, 24].flatMap(x => [[x, 28], [x, 46], [x, 55]]), [[14, 47], [21, 46], [21, 55], [12, 24], [17, 24], [9, 29], [20, 29]]);
+const TREES = [[1, 16], [4, 16], [8, 16], [10, 16], [12, 16], [13, 17], [16, 16], [18, 16], [20, 16], [25, 16], [28, 16], [8, 17], [24, 17], [29, 17], [5, 1], [5, 4], [21, 2], [21, 4], [13, 8], [21, 9], [21, 12], [16, 8], [18, 8], [29, 9], [29, 12],
+  [0, 24], [3, 24], [5, 27], [25, 24], [28, 24], [29, 29], [8, 25], [10, 24], [19, 24], [21, 25], [8, 28], [21, 28], [11, 27], [18, 27], [9, 26], [20, 26],
+  [0, 34], [5, 33], [0, 37], [5, 36], [13, 34], [13, 37], [8, 33], [13, 33], [21, 34], [21, 37], [24, 33], [28, 33], [27, 46], [28, 47], [29, 45], [27, 48], [13, 41], [8, 41], [1, 52], [3, 52], [1, 54], [4, 54], [2, 53], [16, 52], [18, 51], [20, 52], [17, 54], [19, 54], [16, 55], [29, 52], [29, 55]];
 
 const TOWN_LEVELS = [0, 30, 90, 170, 270, 390, 530, 700];   // にぎわいポイントの節目。この先もずっと続く（state.js の levelNeed）
 

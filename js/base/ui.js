@@ -33,8 +33,11 @@ function showExit() {
   const s = $('sheet'), bk = s.querySelector('.bk'), p = above(), two = !!(canShut() && (p || card.up) && !s.querySelector('.steps'));
   if (bk) { bk.hidden = !two; if (two) bk.textContent = '‹ ' + shortName(p ? p.title : card.up.name); s.querySelector('.top').classList.toggle('two', two); }
   const b = s.querySelector('.exit'), x = exitOf(); if (!b) return;
-  if (two || canShut() && !p) { b.hidden = false; b.textContent = 'とじる'; return; }
-  b.hidden = !x; b.textContent = card && !card.out && !p ? 'とじる' : card && card.outName || 'もどる';
+  if (two || canShut() && !p) { b.hidden = false; b.textContent = 'とじる'; }
+  else { b.hidden = !x; b.textContent = card && !card.out && !p ? 'とじる' : card && card.outName || 'もどる'; }
+  // 上に同じはたらきのボタンがあるときは、下の「もどる」「とじる」をかくす（ほかにボタンがないカードでは、そのまま残す）
+  const low = [...s.querySelectorAll('.opts .dup')], only = low.length === s.querySelectorAll('.opts button').length;
+  low.forEach(e => { e.hidden = !only && !b.hidden && (two || b.textContent !== 'とじる' || e.classList.contains('shut')); });
 }
 function goBack() {
   const p = above(); if (!p) return closeSheet();
@@ -44,7 +47,7 @@ function goBack() {
 }
 // いつ開き直しても損も得もしない画面。TOP は道のはじまり（ここより上はない）
 const TOP = ['enterHome', 'enterBuilding', 'huntNote', 'careerNote', 'placeList', 'bizHome'];
-const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'schoolHome', 'kidList', 'kidCard', 'enterEstate', 'enterCarShop', 'carDetail', 'sellList', 'parkHome', 'garageHome', 'betHome', 'betTable', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'moveMap', 'plotHome', 'splitList', 'enterOwn', 'rentPick', 'reqHome', 'timeline', 'feteHome', 'bossHome', 'salesHome', 'venHome', 'venPick', 'venCard', 'subHome', 'treeHome', 'lotMove', 'hqMove', 'groupHome', 'groupCard', 'groupAsk', 'groupRename', 'passHome', 'fundHome', 'fundPlan', 'helpHome', 'coOffice', 'coOfficeList', 'coLand'];
+const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'schoolHome', 'kidList', 'kidCard', 'enterEstate', 'enterCarShop', 'carDetail', 'sellList', 'parkHome', 'garageHome', 'betHome', 'betTable', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'moveMap', 'plotHome', 'splitList', 'enterOwn', 'rentPick', 'reqHome', 'timeline', 'feteHome', 'bossHome', 'salesHome', 'venHome', 'venPick', 'venCard', 'subHome', 'treeHome', 'lotMove', 'hqMove', 'groupHome', 'buyHome', 'groupCard', 'groupAsk', 'groupRename', 'passHome', 'fundHome', 'fundPlan', 'helpHome', 'coOffice', 'coOfficeList', 'coLand'];
 function setMenus() {
   MENU.forEach(n => { const f = window[n]; window[n] = (...a) => {
     if (TOP.includes(n)) { from = null; deskSet(n === 'bizHome' && S.biz ? 1 : 0); }
@@ -84,7 +87,7 @@ function sheet(title, lead, opts, body) {
       if (o.head) return box.append(el('h3', 'part', o.head));       // 小見出し
       // low=ひかえめな「もどる」
       const low = !o.main && opts.length > 1 && (BACK.test(o.label) || o.on === closeSheet && /^とじる$|^閉じる$/.test(o.label)), b = el('button', o.main ? 'main' : low ? 'low' : ''); b.append(el('span', '', o.label));
-      if (o.note) b.append(el('small', '', o.note));
+      if (o.note) b.append(el('small', '', o.note)); else if (o.on === closeSheet ? /もどる$|(閉|と)じる$|出る$/.test(o.label) : BACK.test(o.label) && !/^社長|^あとで/.test(o.label)) b.classList.add('dup', ...(o.on === closeSheet ? ['shut'] : []));
       b.disabled = !!o.off; b.onclick = !BACK.test(o.label) ? o.on : e => { if (o.on === closeSheet && above()) return goBack(); from = card && card.prev; o.on(e); }; box.append(b);
     });
     s.append(box); if (opts.after) s.append(opts.after);       // after=ボタンの下に置く長い表

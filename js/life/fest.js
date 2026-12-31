@@ -22,7 +22,7 @@ let festDrawn = '';        // いま町に描いてある行事
 function nextFest() { for (let n = 1; n <= YEAR; n++) { const f = festOn(S.day + n); if (f && townDom(townDay(S.day + n)) === f.d[0]) return { f, n }; } return null; }
 const festSoon = () => { const f = festNow(), x = nextFest(); return f ? 'いま「' + f.name + '」' : x.f.name + '（あと' + x.n + '日）'; };
 // 会場：みなと公園の中。建物の名簿には入れず、行事の間だけ町の場所に足す
-const FEST_AT = { id: 'fest', x: 10, y: 12, w: 2, h: 1, kind: 'lot', tall: 1.4, lv: 1, name: '行事の会場', wall: '#ffffff', roof: '#d9482f', open: [9, 22], door: { x: 11, y: 13 }, verb: '会場に入る' }, FEST_SIDE = [[9, 9], [12, 9]];
+const FEST_AT = { id: 'fest', x: 14, y: 28, w: 2, h: 1, kind: 'lot', tall: 1.4, lv: 1, name: '行事の会場', wall: '#ffffff', roof: '#d9482f', open: [9, 22], door: { x: 15, y: 29 }, verb: '会場に入る' }, FEST_SIDE = [[12, 25], [17, 25]];
 let festList = null;
 function townPlaces() { const f = festNow(); if (!f) return BUILDINGS; FEST_AT.name = f.name + 'の会場'; return festList || (festList = BUILDINGS.concat(FEST_AT)); }
 
@@ -64,20 +64,20 @@ function festStall(m, x, z, w, col, goods) {
 const lantern = (m, x, y, z, c, k) => { k = k || 1; m.box(x - 0.07 * k, y - 0.1 * k, z - 0.07 * k, x + 0.07 * k, y + 0.1 * k, z + 0.07 * k, c, true); m.box(x - 0.045 * k, y + 0.1 * k, z - 0.045 * k, x + 0.045 * k, y + 0.13 * k, z + 0.045 * k, [0.2, 0.18, 0.2]); };
 function festMesh(m) {
   const f = festNow(); if (!f) return; const col = rgb(f.roof), lamp = f.lamp.map(c => rgb(c)), goods = { hana: ['#f3a6bd', '#ffffff', '#8fbf5a'], star: ['#f0c04a', '#5f8fd0'], natsu: ['#e2513a', '#f0c04a', '#8a5a3c'], aki: ['#e08a2e', '#8b4f9a', '#7fa83f'], xmas: ['#d9402f', '#f7d774'], new: ['#ffffff', '#f5efe0'], yuki: ['#ffffff', '#bfe3fa'] }[f.id].map(c => rgb(c));
-  festStall(m, 10, 12, 2, col, goods); festStall(m, 9, 9, 1, lamp[0], goods);
+  festStall(m, 14, 28, 2, col, goods); festStall(m, 12, 25, 1, lamp[0], goods);
   // 公園のまわりのちょうちん
-  const P = [[8.1, 8.1], [13.9, 8.1], [13.9, 13.9], [8.1, 13.9]]; P.forEach(([x, z]) => m.tube(x, 0, z, 1.95, 0.045, 0.035, [0.5, 0.36, 0.25], 6));
-  P.forEach(([x, z], i) => { if (i === 2) return; const q = P[(i + 1) % 4]; for (let k = 1; k < 9; k++) { const u = k / 9; lantern(m, x + (q[0] - x) * u, 1.85 - Math.sin(u * Math.PI) * 0.22, z + (q[1] - z) * u, lamp[k % 2], 1.1); } });
+  const P = [[13.8, 24.15], [8.15, 24.15], [8.15, 29.7], [21.85, 29.7], [21.85, 24.15], [16.2, 24.15]]; P.forEach(([x, z]) => m.tube(x, 0, z, 1.95, 0.045, 0.035, [0.5, 0.36, 0.25], 6));
+  P.forEach(([x, z], i) => { if (i === 5) return; const q = P[i + 1], n = Math.round(Math.hypot(q[0] - x, q[1] - z) * 1.5); for (let k = 1; k < n; k++) { const u = k / n; lantern(m, x + (q[0] - x) * u, 1.85 - Math.sin(u * Math.PI) * 0.22, z + (q[1] - z) * u, lamp[k % 2], 1.1); } });
   townLamps().forEach(([x, y]) => { m.box(x + 0.2, 1.3, y + 0.49, x + 0.8, 1.33, y + 0.52, [0.3, 0.33, 0.4]); lantern(m, x + 0.24, 1.16, y + 0.5, lamp[0], 1.25); lantern(m, x + 0.76, 1.16, y + 0.5, lamp[1], 1.25); });
   if (f.id === 'xmas') {
     const C = ['#ffdf7a', '#ff8f7a', '#8fd4ff', '#a8f08f'].map(c => rgb(c)); townTrees().forEach(([x, y], i) => { for (let k = 0; k < 9; k++) { const a = k * 2.4 + i, h = 0.75 + (k % 3) * 0.24, r = [0.6, 0.6, 0.45][k % 3], X = x + 0.5 + Math.cos(a) * r, Z = y + 0.5 + Math.sin(a) * r; m.box(X - 0.055, h, Z - 0.055, X + 0.055, h + 0.11, Z + 0.055, C[(k + i) % 4], true); } });
-    const X = 12.5, Z = 9.5; m.tube(X, 0, Z, 0.4, 0.14, 0.12, [0.45, 0.3, 0.2], 8); [[0.35, 0.85, 1], [0.95, 0.68, 0.9], [1.5, 0.48, 0.85]].forEach(([y, r, h]) => m.tube(X, y, Z, y + h, r, 0.03, [0.13, 0.42, 0.24], 12)); m.box(X - 0.11, 2.32, Z - 0.11, X + 0.11, 2.54, Z + 0.11, [1, 0.88, 0.4], true);
+    const X = 17.5, Z = 25.5; m.tube(X, 0, Z, 0.4, 0.14, 0.12, [0.45, 0.3, 0.2], 8); [[0.35, 0.85, 1], [0.95, 0.68, 0.9], [1.5, 0.48, 0.85]].forEach(([y, r, h]) => m.tube(X, y, Z, y + h, r, 0.03, [0.13, 0.42, 0.24], 12)); m.box(X - 0.11, 2.32, Z - 0.11, X + 0.11, 2.54, Z + 0.11, [1, 0.88, 0.4], true);
     for (let k = 0; k < 34; k++) { const u = k / 34, a = k * 2.1, y = 0.42 + u * 1.75, r = 0.82 * (1 - u) + 0.05; m.box(X + Math.cos(a) * r - 0.045, y, Z + Math.sin(a) * r - 0.045, X + Math.cos(a) * r + 0.045, y + 0.09, Z + Math.sin(a) * r + 0.045, C[k % 4], true); }
-  } else festStall(m, 12, 9, 1, lamp[0], goods.slice().reverse());
-  if (f.id === 'star') [[8.5, 12.4], [13.4, 9.6], [13.4, 12.3], [8.6, 10.3]].concat(BUILDINGS.filter(b => built(b) && b.kind === 'shop').map(b => [doorOf(b).x + 1.35, b.y + b.h + 0.25])).forEach(([x, z], i) => { m.tube(x, 0, z, 3, 0.045, 0.02, [0.4, 0.65, 0.25], 6); for (let k = 0; k < 9; k++) { const a = k * 2.3 + i, y = 1.2 + k * 0.2, X = x + Math.cos(a) * 0.34, Z = z + Math.sin(a) * 0.34; m.box(X - 0.075, y - 0.3, Z - 0.01, X + 0.075, y, Z + 0.01, rgb(['#e2513a', '#f0c04a', '#5f8fd0', '#8b6fc0', '#ffffff'][(k + i) % 5])); m.ball(X, y + 0.06, Z, 0.13, 0.05, 0.13, [0.45, 0.72, 0.28], 5, 3); } });
+  } else festStall(m, 17, 25, 1, lamp[0], goods.slice().reverse());
+  if (f.id === 'star') [[12.4, 28.6], [17.7, 28.6], [11.5, 25.2], [18.6, 25.2]].concat(BUILDINGS.filter(b => built(b) && b.kind === 'shop').map(b => [doorOf(b).x + 1.35, b.y + b.h + 0.25])).forEach(([x, z], i) => { m.tube(x, 0, z, 3, 0.045, 0.02, [0.4, 0.65, 0.25], 6); for (let k = 0; k < 9; k++) { const a = k * 2.3 + i, y = 1.2 + k * 0.2, X = x + Math.cos(a) * 0.34, Z = z + Math.sin(a) * 0.34; m.box(X - 0.075, y - 0.3, Z - 0.01, X + 0.075, y, Z + 0.01, rgb(['#e2513a', '#f0c04a', '#5f8fd0', '#8b6fc0', '#ffffff'][(k + i) % 5])); m.ball(X, y + 0.06, Z, 0.13, 0.05, 0.13, [0.45, 0.72, 0.28], 5, 3); } });
   if (f.id === 'new') BUILDINGS.filter(b => built(b) && (b.kind === 'shop' || b.kind === 'sento' || b.kind === 'shrine')).forEach(b => [-0.8, 0.8].forEach(o => { const x = doorOf(b).x + 0.5 + o, z = b.y + b.h + 0.2; m.tube(x, 0, z, 0.24, 0.14, 0.14, [0.78, 0.6, 0.36], 8); [[-0.06, 0.62], [0, 0.78], [0.06, 0.54]].forEach(([a, h]) => m.tube(x + a, 0.2, z, h, 0.035, 0.035, [0.45, 0.72, 0.3], 6)); m.ball(x, 0.26, z + 0.08, 0.13, 0.07, 0.08, [0.2, 0.45, 0.2], 6, 4); m.ball(x + 0.09, 0.3, z + 0.12, 0.035, 0.035, 0.035, [0.85, 0.2, 0.15], 5, 3); }));
-  if (f.id === 'aki') [[12.4, 12.95], [9.5, 12.5], [8.4, 9.6]].forEach(([x, z], i) => { m.box(x - 0.28, 0, z - 0.18, x + 0.28, 0.22, z + 0.18, [0.68, 0.48, 0.3]); for (let k = 0; k < 6; k++) m.ball(x - 0.18 + (k % 3) * 0.18, 0.26, z - 0.08 + Math.floor(k / 3) * 0.16, 0.09, 0.08, 0.09, goods[(k + i) % 3], 6, 4); });
-  if (f.id === 'yuki') [[9.4, 12.5], [13.3, 12.4], [8.5, 9.6], [13.4, 9.7]].concat(townLamps().map(([x, y]) => [x + 0.15, y + 0.75])).forEach(([x, z]) => { m.ball(x, 0.02, z, 0.2, 0.3, 0.2, [0.95, 0.97, 1], 8, 5); m.box(x - 0.07, 0.04, z + 0.13, x + 0.07, 0.17, z + 0.21, [1, 0.82, 0.45], true); });
+  if (f.id === 'aki') [[16.5, 28.95], [13.5, 28.6], [13.5, 25.3]].forEach(([x, z], i) => { m.box(x - 0.28, 0, z - 0.18, x + 0.28, 0.22, z + 0.18, [0.68, 0.48, 0.3]); for (let k = 0; k < 6; k++) m.ball(x - 0.18 + (k % 3) * 0.18, 0.26, z - 0.08 + Math.floor(k / 3) * 0.16, 0.09, 0.08, 0.09, goods[(k + i) % 3], 6, 4); });
+  if (f.id === 'yuki') [[12.4, 28.4], [17.6, 28.4], [11.6, 25.2], [18.5, 25.2]].concat(townLamps().map(([x, y]) => [x + 0.15, y + 0.75])).forEach(([x, z]) => { m.ball(x, 0.02, z, 0.2, 0.3, 0.2, [0.95, 0.97, 1], 8, 5); m.box(x - 0.07, 0.04, z + 0.13, x + 0.07, 0.17, z + 0.21, [1, 0.82, 0.45], true); });
 }
 // 地面の色：桜の花びら・落ち葉・雪
 function paintFest(c) {

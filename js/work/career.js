@@ -139,7 +139,7 @@ const moveText = () => !S.move ? '' : { iv: roleIn(S.move.role).name + '：' + (
 let careerTab = 'now';
 function careerNote(tab) {
   const own = !!S.biz, got = chOpen().filter(x => chOf(x).st !== 'no').length + S.ch.scouts.length, asks = own ? [] : Object.keys(ROLES).filter(k => k !== S.role && canAsk(k));
-  const list = [['now', 'いま'], ['pay', '年収', !own && !raiseWait()], ['role', '職種', asks.length], ['road', '進路', got]].filter(x => !own || x[0] === 'now' || x[0] === 'road');
+  const list = [['now', 'いま'], ['pay', '年収', !own && !raiseWait()], ['role', '職種', asks.length], ['road', '進路', got || !own && bizCond().every(x => x[1]) || batonOk()]].filter(x => !own || x[0] === 'now' || x[0] === 'road');
   if (list.some(x => x[0] === tab)) careerTab = tab; else if (!list.some(x => x[0] === careerTab)) careerTab = 'now';
   const body = el('div'); body.append(tabBar(list, careerTab, careerNote)); const opts = { now: careerNow, pay: careerPay, role: careerRole, road: careerRoad }[careerTab](body, got, asks);
   sheet('キャリアノート', '', opts, body);
@@ -155,16 +155,11 @@ function careerNow(body, got, asks) {
   if (canBoss()) next.push(['社長にもどる', '信頼 ' + trustNow() + '/' + TRUST_MAX]);
   if (!batonOk()) next.push(['バトンをわたす', '条件 ' + batonCond().filter(x => x[1]).length + '/2']);
   next.push(['町の依頼', reqNow()], ['季節の行事', festSoon()]); body.append(listBox(rows), el('h3', 'part', 'これからの目標'), listBox(next));
-  // いまできることだけを、ここに集める
-  if (S.biz) todo.push({ label: '会社の経営', note: S.biz.name, main: 1, on: () => bizHome('now') });
+  // ほかのタブにあることは、ボタンを置かずに言葉で知らせる
+  const can = [!S.biz && !raiseWait() && '昇給のお願い（「年収」へ）', asks.length && '異動の希望（「職種」へ）', got && !S.ch.plan && '転職の動き ' + got + '社（「進路」へ）', !S.biz && bizCond().every(x => x[1]) && '起業（「進路」へ）', batonOk() && 'バトンをわたす（「進路」へ）'].filter(Boolean); if (can.length) body.append(el('p', 'gift', 'いま、できること\n・' + can.join('\n・')));
   if (canBoss()) todo.push({ label: '社長にもどる', note: S.trust >= TRUST_MAX ? 'みんなが待っている' : '信頼をためよう ' + trustNow() + '/' + TRUST_MAX, main: S.trust >= TRUST_MAX, on: () => bossHome() });
   if (S.req.said) todo.push({ label: '町の依頼を見る', note: reqNow(), on: () => reqHome() });
-  if (got && !S.ch.plan) todo.push({ label: '転職の動きを見る', note: got + '社', main: 1, on: () => chNote() });
-  if (!S.biz && !raiseWait()) todo.push({ label: '昇給をお願いする', note: '上司にアピール', main: 1, on: () => raiseHome() });
-  if (asks.length) todo.push({ label: '異動の希望を出せる', note: asks.map(k => roleIn(k).name.replace(/（.*/, '')).join('・'), on: () => careerNote('role') });
-  if (!S.biz && bizCond().every(x => x[1])) todo.push({ label: '起業できる', note: '自分の会社を作る', on: () => foundHome() });
-  if (batonOk()) todo.push({ label: 'バトンをわたせる', note: 'つぎの主人公へ', on: () => batonHome() });
-  return (todo.length ? [{ head: 'いまできること' }, ...todo] : []).concat({ head: 'もっと見る' }, { label: 'できることの一覧（目標）', note: '発展すると、できること', on: () => howHome('goal') }, { label: '思い出年表', note: S.tl.length + '件', on: () => timeline() });
+  return todo.concat({ label: 'できることの一覧（目標）', note: '発展すると、できること', on: () => howHome('goal') }, { label: '思い出年表', note: S.tl.length + '件', on: () => timeline() });
 }
 // 職種ごとの年収を、等級を切りかえてくらべる
 function careerPay(body) {

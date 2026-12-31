@@ -327,11 +327,9 @@ input.name:focus{outline:3px solid #a9cdf0;border-color:var(--go)}
 .bmsg{min-height:46px;margin-top:8px;display:grid;place-items:center;text-align:center;font-size:14.5px;line-height:1.5;white-space:pre-line}
 .bmsg.big{font-size:17px;font-weight:bold;color:#c0283f}
 .bnum{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
-.bnum button{flex:none;width:46px;min-height:44px;border-radius:13px;background:var(--soft);font-size:20px;font-weight:bold;color:var(--deep)}
-.bnum .name{flex:0 1 158px;min-width:0;margin:0;padding-inline:8px;text-align:center;font-size:18px}
-.bnum :disabled,.bet .chips :disabled{opacity:.45}
-.bet .chips{justify-content:center;margin-top:6px}
-.bet .chips button{min-height:38px;padding:4px 14px}
+.bnum button{flex:none;width:46px;min-height:44px;border-radius:13px;background:var(--soft);font-size:14px;font-weight:bold;color:var(--deep)}
+.bnum .name{flex:1 1 104px;max-width:170px;min-width:0;margin:0;padding-inline:2px;text-align:center;font-size:16px}
+.bnum :disabled{opacity:.45}
 @media(orientation:portrait) and (max-height:640px){#sheet .bet canvas{width:74%;margin:4px auto 0}.bmsg{min-height:40px;margin-top:4px}}
 .binfo{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:var(--sub)}
 .binfo .down{color:#c0283f}
@@ -344,17 +342,15 @@ input.name:focus{outline:3px solid #a9cdf0;border-color:var(--go)}
 #sheet:has(.bet) h2{font-size:18px}
 .bet{display:grid;grid-template-columns:52% 1fr;column-gap:14px;align-content:start}
 .bet>*{grid-column:2;min-width:0}
-#sheet .bet canvas{grid-column:1;grid-row:1/span 5;margin-top:4px;align-self:start}
+#sheet .bet canvas{grid-column:1;grid-row:1/span 4;margin-top:4px;align-self:start}
 .bet .bmsg{min-height:32px;margin-top:0}
 .bet .bnum{margin-top:0}
-.bet .chips{margin-top:4px}
-#sheet .bet .chips button{min-height:36px}
 .bet .binfo{margin-top:4px}
 .bet .opts{margin-top:5px}
 .bet .opts button{min-height:54px;font-size:14px}
 }
 /* あそびかた */
-.tabs:has(:nth-child(5)) button{padding:0;font-size:13.5px;white-space:nowrap}
+.tabs:has(:nth-child(5)) button{flex:1 1 auto;padding:0 2px;font-size:clamp(12px,3.6vw,13.5px);white-space:nowrap}
 #btnHow{background:rgba(255,255,255,.18);color:#fff;border:1.5px solid rgba(255,255,255,.75)}
 #title #btnHow{min-height:46px;font-size:16px}
 .how{display:flex;align-items:center;gap:13px;margin-top:10px;padding:9px 12px;border-radius:14px;background:var(--soft)}

@@ -97,7 +97,7 @@ function venMorning() {
   const b = S.biz; venOf(b).filter(v => v.st === 'dev' && townDay() >= v.end).forEach(v => {
     const k = venKind(v), s = 0.1 + Math.random() * 0.55 + (v.fit ? 0.22 : 0) + v.up + (isMain(b, v.c) ? 0.06 : 0) + Math.min(0.06, b.f / 1000) + Math.min(2, v.re) * 0.06, r = Math.random() < 0.03 || s > 0.88 ? 3 : s > 0.58 ? 2 : s > 0.36 ? 1 : 0, first = v.res < 0;
     v.res = Math.max(v.res, r); v.st = 'on'; v.day = townDay(); b.f += [0, 1, 3, 6][v.res]; addMood([-6, 4, 14, 26][v.res]); S.log.push('「' + v.name + '」が' + (first ? k.on : '新しく') + 'した。' + VEN_RES[v.res]); if (first ? v.res > 1 : v.res > 2) remember('「' + v.name + '」が' + VEN_RES[v.res] + 'した', 'work');
-    b.say.push(['「' + v.name + '」は、' + VEN_RES[v.res] + (v.res > 1 ? '！' : ''), (first ? k.on + 'しました。' : '新しくなりました。') + ['思ったより、人が集まりませんでした。「経営」の「新しい事業」で、もう一度町の声を聞いて、見なおせます。', '少しずつ、使ってくれる人がふえています。', '行列ができています。「経営」の「新しい事業」から、もっと広げられます。', '町じゅうが、この話でもちきりです！'][v.res] + '\n1日 ' + plusYen(venDay(v))]);
+    b.say.push(['「' + v.name + '」は、' + VEN_RES[v.res] + (v.res > 1 ? '！' : ''), (first ? k.on + 'しました。' : '新しくなりました。') + ['思ったより、人が集まりませんでした。「経営」の「会社」にある「新しい事業」で、もう一度町の声を聞いて、見なおせます。', '少しずつ、使ってくれる人がふえています。', '行列ができています。「経営」の「会社」にある「新しい事業」から、もっと広げられます。', '町じゅうが、この話でもちきりです！'][v.res] + '\n1日 ' + plusYen(venDay(v))]);
   });
 }
 

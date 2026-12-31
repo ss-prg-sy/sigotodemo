@@ -13,11 +13,14 @@ function startGame(st) {
   S = st; if (!S.tl) S.tl = oldMemories(); shapeMall(); syncBiz(); const grew = settleTown(); playing = true; dressHero(); homeSigns(); setScene('town'); morning(); save();
   $('title').hidden = true; $('hud').hidden = false; $('foot').hidden = false;
   if (hunting() && S.day > HUNT_DAYS) return graduation();
+  if (!S.laySaid) { S.laySaid = 1; save(); waiting.push(layNews); }
   if (grew.length) return showTownUp(grew, null, '町が、さらに育ちました');
   if (!hunting() && S.day > 5 && !S.field.said) return fieldNews();
   if (S.gen > 1 && S.day === 1) return genIntro();
   if (S.day === 1) { waiting.push(firstCard); howFirst(); }
+  if (waiting.length && !sheetOpen) waiting.shift()();
 }
+function layNews() { sheet('町が新しくなりました', 'まんなかに、れんが道の商店街と大きな公園ができました。駅と役場は北、住まいは川の南です。わが家の場所もかわっています。オフィス街は並木道の街に、「' + FIELD_NAME + '」は小川と田んぼの村になりました。\n\nお金・会社・建物の大きさ・合体したお店・仲良くなった人は、そのままです。まちづくり会議で動かした建物だけ、新しい並びにもどりました。', [{ label: 'わかった', main: 1, on: closeSheet }]); }
 function firstCard() {
   if (hunting()) sheet('就活、はじめます', '卒業まであと' + (HUNT_DAYS - 1) + '日。それまでに、入りたい会社の内定をめざそう。\n\n・自分の家で「自己分析」\n・スーパーで「アルバイト」、喫茶店で「勉強」、役場で「模擬面接」\n・家のパソコンで会社をさがして「ES」を出す（一次面接もオンライン）\n・最終面接とOB訪問は、電車でオフィス街へ\n\n実力がつくほど、応募できる会社が増えます。一度落ちた会社には、もう応募できません。いまは ' + openCount() + '社。', [{ label: 'よし、やるぞ', main: 1, on: closeSheet }]);
   else sheet('SIerに入社しました', '今日から「' + myCo().name + '」の新人です。会社は、電車で行くオフィス街の「' + myCo().bld.name + '」' + myCo().floor + '階。\n\nまずは「みなと駅」から電車に乗ろう。始業は9:00です。', [{ label: 'いってきます', main: 1, on: closeSheet }]);

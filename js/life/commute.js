@@ -108,7 +108,7 @@ function enterHall() {
   if (hunting()) o.push({ label: '模擬面接をする', note: S.visited.mock ? '今日はもうやった' : '話す力アップ\n60分 / 体力-7', main: 1, off: !!S.visited.mock || S.sta < 7, on: mockInterview });
   if (canGive()) o.push({ label: '建物を大きくする', note: Object.keys(S.build).length ? '工事中 ' + Object.keys(S.build).length + 'けん' : '好きな建物に、お金を出す', main: 1, on: growList });
   if (councilOk()) o.push(councilRow()); else if (!hunting()) info.push(['まちづくり会議', '町に100万円出すか、長くくらして町の人と仲良くなると、声がかかる']);
-  o.push({ label: '思い出年表', note: S.tl.length + '件', on: () => timeline() });
+  if (hunting()) o.push({ label: '思い出年表', note: S.tl.length + '件', on: () => timeline() });
   if (S.elders.length) o.push({ label: '歴代の記録', note: S.elders.length + '人', on: () => album(enterHall) });
   sheet('みなと町役場', '壁に「町のこれから」が貼ってある。\n' + (rows.length ? '町がにぎわうと、空き地に新しい建物ができます。' + (lv >= TOWN_LEVELS.length ? 'いまある建物も、レベルが上がるたびに大きくなります。' : '') : 'これからは、レベルが上がるたびに、いまある建物が大きくなります。よく行く場所ほど、早く育ちます。'), o.concat({ label: 'もどる', main: o.some(x => x.main) ? 0 : 1, on: closeSheet }), listBox(info.concat(rows)));
 }

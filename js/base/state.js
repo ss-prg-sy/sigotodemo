@@ -11,7 +11,7 @@ function newState() {
     home: 'apart', loan: null, car: null, cars: [], parks: 0, garage: 0, carAt: 'home', bet: { n: 0, put: 0, got: 0, top: 0, day: 0, put1: 0, got1: 0 }, owe: 0, drank: 0,
     cv: null, sal: 1, coDay: 1, hist: [], rec: { rel: 0, clean: 0, saved: 0 }, ch: { apps: {}, scouts: [], plan: null }, kept: 0, off: 0, elders: [], gone: [], lore: 0, gift: null, batonSaid: 0,
     up: {}, fund: {}, build: {}, fav: {}, grown: TOWN_LEVELS.length, gave: 0,
-    mall: 0, plan: newPlan(), stay: null, req: newReq(), cal0: 0, tl: null, tlv: 0, fest: '', festSaid: '', firms: [], trust: 0, bought: {}, coName: {}, aid: {}, wake: 9, field: { pop: 48, lots: {}, build: {}, said: 0 },
+    mall: 0, plan: newPlan(), stay: null, req: newReq(), cal0: 0, tl: null, tlv: 0, fest: '', festSaid: '', lay: 2, laySaid: 1, firms: [], trust: 0, bought: {}, coName: {}, aid: {}, wake: 9, field: { pop: 48, lots: {}, build: {}, said: 0 },
     kids: { l: [], pc: 0, next: 0 },
     // いまの主人公。世代交代のときは、ここを同僚や後輩（office.js の STAFF）に入れかえる。町・友だち・会社はそのまま残る
     gen: 1, hero: { name: 'あなた', c: '#39466b', hair: '#33272a' } };
@@ -30,6 +30,8 @@ function load() {
     if (s.biz && s.biz.born == null) s.biz.born = s.cal0 + s.biz.day;
     s.firms.forEach(b => { if (b.born == null) b.born = weeks(s.elders.slice(0, (b.gen || 1) - 1)) + 1; });
     oldLots(s);
+    // 町の区画を作りなおす前のセーブ：動かした建物は、新しい並びからはじめる。動かしている途中の工事は、お金をもどす
+    if (d.lay !== 2) { const w = s.plan.work; s.lay = 2; s.laySaid = 0; s.plan.at = {}; if (w && (w.kind === 'move' || w.kind === 'swap')) { s.plan.work = null; s.plan.next = 0; s.money += w.cost || 0; s.gave = Math.max(0, s.gave - (w.cost || 0)); } }
     return s;
   } catch (e) { return null; }
 }

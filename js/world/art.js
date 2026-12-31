@@ -27,6 +27,7 @@ const WALL_IN = 0.14;                 // 敷地のふちから壁までのすき
 
 function paintWall(c, l, b, w, h, front) {
   if (b.id === 'mall') return paintMall(c, l, b, w, h, front);
+  if (b.maru) return paintMaru(c, l, b, w, h, front);
   c.fillStyle = b.wall; c.fillRect(0, 0, w, h);
   const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(60,50,80,.07)');
   c.fillStyle = gr; c.fillRect(0, 0, w, h);
@@ -69,7 +70,7 @@ function paintWall(c, l, b, w, h, front) {
     if (w > 5) [1.2, 2.1, w - 1.82].forEach(x => win(c, l, x, h - 0.98, 0.62, 0.52));
     win(c, l, 0.22, h - 0.98, 0.62, 0.52); win(c, l, w - 0.84, h - 0.98, 0.62, 0.52);
   } else {
-    if (b.up) { const n = Math.max(2, Math.round(w / 0.95)), cw = (w - 0.3) / n; const st = (h - (b.tall0 || h)) / b.up; for (let r = 0; r < b.up; r++) for (let i = 0, y = h - (b.tall0 || h) - (r + 0.78) * st; i < n; i++) win(c, l, 0.15 + i * cw + 0.1, y, cw - 0.2, Math.min(0.55, st * 0.6), rnd(i + b.x, y) > 0.2, b.up >= 3); }
+    const U = b.up || (b.flat ? 1 : 0); if (U) { const n = Math.max(2, Math.round(w / 0.95)), cw = (w - 0.3) / n; const st = (h - (b.tall0 || h)) / U; for (let r = 0; r < U; r++) for (let i = 0, y = h - (b.tall0 || h) - (r + 0.78) * st; i < n; i++) win(c, l, 0.15 + i * cw + 0.1, y, cw - 0.2, Math.min(0.55, st * 0.6), rnd(i + b.x, y) > 0.2, b.up >= 3); }
     if (!front) { win(c, l, 0.4, h - 1.05, w - 0.8, 0.5); return; }
     const lw = dx - 0.95;
     win(c, l, 0.2, h - 0.84, Math.max(0.3, lw), 0.62, true, true); win(c, l, dx + 0.6, h - 0.84, Math.max(0.3, w - dx - 0.8), 0.62, true, true);
@@ -91,15 +92,24 @@ function paintGround(c, l) {
   // 川ぞいの道と、行き止まりの柵の前（x=14の道は川で終わり）
   c.fillStyle = '#d5d7d6'; c.fillRect(0, RIVER[0] - 0.25, MAP_W, 0.25); c.fillRect(0, RIVER[1], MAP_W, 0.25);
   BRIDGES.filter((_, i) => i % 2 === 0).forEach(x => { c.fillStyle = '#d3d6d8'; c.fillRect(x, RIVER[0] - 0.3, 2, RIVER[1] - RIVER[0] + 0.6); c.fillStyle = '#c3c7ca'; for (let y = RIVER[0] - 0.3; y < RIVER[1] + 0.3; y += 0.3) c.fillRect(x, y, 2, 0.04); });
-  // 公園
-  rr(c, PARK.x + 0.05, PARK.y + 0.05, 5.9, 5.9, 0.5, '#a5d95c');
-  c.strokeStyle = '#e8d9b0'; c.lineWidth = 0.7; c.beginPath(); c.roundRect(9.35, 9.35, 3.3, 3.3, 1.2); c.stroke();
-  rr(c, 9.93, 9.93, 2.14, 2.14, 0.95, '#cdbf98'); rr(c, 10.08, 10.08, 1.84, 1.84, 0.85, '#6fb3cf'); rr(c, 10.25, 10.2, 1.5, 0.8, 0.4, '#86c4dc');
+  paintStreet(c); paintPark(c);
   if (plazaOn()) paintPlaza(c);
   yards().forEach(b => paintYard(c, b));
   paintFest(c); paintFeet(c, l, BUILDINGS.filter(b => b.lv < 1e9), townLamps());
 }
 // 道：歩道・車道・白線・横断歩道
+// れんが道の商店街
+function paintStreet(c) {
+  const y0 = STREET - 0.12, h = 2.24; c.fillStyle = '#d9b892'; c.fillRect(0, y0, MAP_W, h);
+  for (let j = 0; j < 8; j++) for (let i = -1; i * 0.6 < MAP_W; i++) { c.fillStyle = rnd(i * 7, j * 9) > 0.5 ? '#e3c6a3' : '#cfa87f'; c.fillRect(i * 0.6 + (j % 2) * 0.3 + 0.02, y0 + j * 0.28 + 0.02, 0.56, 0.24); }
+  c.fillStyle = '#c98f63'; c.fillRect(0, y0, MAP_W, 0.1); c.fillRect(0, y0 + h - 0.1, MAP_W, 0.1);
+}
+function paintPark(c) {
+  const { x, y, w, h, cx, cz } = PARK, H = h - 0.35; rr(c, x - 0.05, y + 0.12, w + 0.1, H, 0.7, '#a5d95c');
+  c.strokeStyle = '#ecdfba'; c.lineWidth = 0.75; c.beginPath(); c.roundRect(cx - 4.6, cz - 1.9, 9.2, 3.8, 1.7); c.moveTo(x, cz); c.lineTo(cx - 4.6, cz); c.moveTo(cx + 4.6, cz); c.lineTo(x + w, cz); c.moveTo(cx, y + 0.12); c.lineTo(cx, cz - 1.9); c.stroke();
+  rr(c, cx - 2.15, cz - 1.15, 4.3, 2.3, 1.1, '#cdbf98'); rr(c, cx - 2, cz - 1, 4, 2, 0.95, '#6fb3cf'); rr(c, cx - 1.6, cz - 0.8, 3.2, 0.8, 0.4, '#86c4dc');
+  for (let i = 0; i < 50; i++) { const X = x + 0.6 + rnd(i, 3) * (w - 1.2), Y = y + 0.4 + rnd(i, 8) * 0.45 + (i % 2 ? H - 0.75 : 0); if (Math.abs(X - cx) < 0.7) continue; c.fillStyle = ['#f3b6c0', '#fff6d8', '#f2c14e', '#e88aa0'][i % 4]; c.beginPath(); c.arc(X, Y, 0.1, 0, 7); c.fill(); }
+}
 function paintRoads(c, xs, ys, W, H) {
   const box = (col, a, b2, w) => { c.fillStyle = col; xs.forEach(x => c.fillRect(x + a, 0, w, H - 1 + b2)); ys.forEach(y => c.fillRect(0, y + a, W, w)); };
   box('#b9bdc1', -0.16, 0, 2.32); box('#dcdfe1', -0.12, 0, 2.24); box('#c9cdd1', 0.2, 0, 1.6); box('#5f6673', 0.25, 0, 1.5);

@@ -20,16 +20,19 @@ function goals() {
   const l = places().filter(b => built(b) && canEnter(b) && !(scene === 'office' && guestNow() && ['desk', 'board', 'server'].includes(b.id)));
   return scene === 'town' ? l.concat(PARK_PLACE) : l;
 }
-const doorTo = b => b === PARK_PLACE ? { x: PARK.x + 1, y: PARK.y + PARK.h - 1 } : doorOf(b);
+const doorTo = b => b === PARK_PLACE ? PARK.gate : doorOf(b);
 function walkMin(b) { const t = tileOf(me), d = doorTo(b), p = findPath(t.x, t.y, d.x, d.y); return p ? Math.ceil(p.length / me.speed * MIN_PER_SEC) : null; }
 
 // ---- 行き先の一覧と、場所のカード ----
-function placeList() {
+// 多いときは、することごとのタブに分ける
+const PLACE_TABS = [['near', '家と駅', [0]], ['eat', '食べる', [1]], ['buy', '買う', [2]], ['fun', 'すごす', [3]], ['etc', 'ほか', [4, 5, 6, 7]]]; let placeTab = '';
+function placeList(tab) {
   const next = goalInfo()[1], list = goals().map(b => ({ b, m: walkMin(b), g: PLACE_GROUP.findIndex(x => x[1](b)) })).filter(o => o.m != null).sort((a, b) => a.g - b.g || isShut(a.b) - isShut(b.b) || a.m - b.m), opts = []; let was = -1;
   const row = ({ b, m }) => ({ label: placeName(b), note: (isShut(b) ? 'いまは閉店中' : m ? '歩いて' + m + '分' : 'すぐそこ') + '\n' + placeInfo(b), main: b === next, on: () => placeCard(b) });
   const first = list.find(o => o.b === next); if (first) opts.push({ head: 'つぎの目的地' }, row(first));
-  list.filter(o => o !== first).forEach(o => { if (o.g !== was) opts.push({ head: PLACE_GROUP[was = o.g][0] }); opts.push(row(o)); });
-  sheet('どこへ行く？', 'えらぶと、何ができるか見られます。', opts.concat({ label: 'とじる', on: closeSheet }));
+  const rest = list.filter(o => o !== first), tabs = PLACE_TABS.filter(x => rest.some(o => x[2].includes(o.g))), many = rest.length > 9 && tabs.length > 2; if (typeof tab === 'string') placeTab = tab; const on = tabs.find(x => x[0] === placeTab) || tabs[0];
+  rest.filter(o => !many || on[2].includes(o.g)).forEach(o => { if (o.g !== was && (!many || on[0] === 'etc')) opts.push({ head: PLACE_GROUP[was = o.g][0] }); else if (first && was < 0) opts.push({ head: on[1] }); was = o.g; opts.push(row(o)); });
+  const body = many ? el('div') : null; if (many) body.append(tabBar(tabs.map(x => [x[0], x[1]]), on[0], placeList)); sheet('どこへ行く？', many ? '' : 'えらぶと、何ができるか見られます。', opts.concat({ label: 'とじる', on: closeSheet }), body);
 }
 function placeCard(b) {
   const m = walkMin(b), shop = SHOPS[b.id], rows = [];
@@ -70,4 +73,4 @@ function drawTags() {
   });
 }
 const tagAt = (x, y) => tags.map(t => ({ t, d: Math.hypot(Math.max(0, Math.abs(t.x - x) - t.w / 2), Math.max(0, Math.abs(t.y - y) - t.h / 2)) })).filter(o => o.d < 12).sort((a, b) => a.d - b.d).map(o => o.t.b)[0];
-$('btnGo').onclick = placeList;
+$('btnGo').onclick = () => placeList();

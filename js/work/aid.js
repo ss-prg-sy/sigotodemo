@@ -91,7 +91,7 @@ function aidRows(c) {
 // 月のはじめに、グループの先月をまとめて知らせる
 function groupPaper(b) {
   const l = grpList(b.gid); if (!l.length || (townDay() - 1) % 28) return; const s = l.slice().sort((x, y) => coMonth(y).tone - coMonth(x).tone), bad = s.filter(c => coMonth(c).tone <= 0.65);
-  b.say.push(['グループの' + monthName(grpMonth() - 1) + 'のまとめ', l.length + '社の利益は、あわせて ' + bigYen(grpGain(b.gid, 1)) + '。\n今月、いちばん調子がいいのは「' + s[0].name + '」（' + toneWord(coMonth(s[0]).tone) + '）です。' + (bad.length ? '\n「' + bad[0].name + '」' + (bad.length > 1 ? 'など' + bad.length + '社' : '') + 'が苦戦しています。「経営」の「会社」の「グループ」から、予算をわたしたり、社員を応援に送ったりして立てなおせます。' : '')]);
+  b.say.push(['グループの' + monthName(grpMonth() - 1) + 'のまとめ', l.length + '社の利益は、あわせて ' + bigYen(grpGain(b.gid, 1)) + '。\n今月、いちばん調子がいいのは「' + s[0].name + '」（' + toneWord(coMonth(s[0]).tone) + '）です。' + (bad.length ? '\n「' + bad[0].name + '」' + (bad.length > 1 ? 'など' + bad.length + '社' : '') + 'が苦戦しています。「経営」の「グループ」から、予算をわたしたり、社員を応援に送ったりして立てなおせます。' : '')]);
 }
 
 // ---- 子会社のオフィス ----

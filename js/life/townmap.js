@@ -7,6 +7,7 @@ function townMap(o) {
   const c = cvs.getContext('2d'), X = x => x * MAP_K, Y = y => MAP_HEAD + y * MAP_K * MAP_Y, open = yards(), all = BUILDINGS.filter(b => built(b) || open.includes(b) || o.raw && standing(b) && !houseOn(b)).sort((a, b) => open.includes(b) - open.includes(a)).concat((o.pick || []).concat(o.from || []).filter(b => b.id === 'plaza')), went = (o.moved || []).map(v => v[0]), own = (o.moved || []).filter(v => !o.own || o.own.includes(v[0].plotOf || v[0].id)).map(v => v[0]), pick = o.pick || [], mid = b => [X(b.x + b.w / 2), Y(b.y + b.h / 2)];
   c.fillStyle = '#d7ebbd'; c.fillRect(0, 0, W, H); c.fillStyle = '#8fc6e6'; c.fillRect(0, Y(RIVER[0]), W, Y(RIVER[1]) - Y(RIVER[0]));
   c.fillStyle = '#fff'; ROAD_X.forEach(x => { c.fillRect(X(x), 0, X(2), x === 14 ? Y(RIVER[0]) : H); if (x === 14) c.fillRect(X(x), Y(RIVER[1]), X(2), H); }); ROAD_Y.forEach(y => c.fillRect(0, Y(y), W, Y(2) - Y(0)));
+  c.fillStyle = '#ecd3b4'; c.fillRect(0, Y(STREET), W, Y(2) - Y(0)); label(c, 'れんが通り', W / 2, Y(STREET + 1) + 1, 150, 19, '#8a5a34');
   rr(c, X(PARK.x), Y(PARK.y), X(PARK.w), Y(PARK.h) - Y(0), 10, '#a9d67c'); label(c, '公園', X(PARK.x + PARK.w / 2), Y(PARK.y + PARK.h / 2), 100, 20, '#3f6b2a');
   if (plazaOn() && !(o.from && o.from.id === 'plaza')) { rr(c, X(PLAZA.x), Y(PLAZA.y), X(PLAZA.w), Y(PLAZA.h) - Y(0), 10, '#ddd3bd'); label(c, '広場', X(PLAZA.x + PLAZA.w / 2), Y(PLAZA.y + PLAZA.h / 2), 100, 20, '#6b5d3e'); }
   all.forEach(b => {

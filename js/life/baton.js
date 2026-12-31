@@ -1,7 +1,7 @@
 // 世代交代：いまの主人公が一線をしりぞき、後輩・同僚・学生へ視点が移る。町・住人との仲・思い出はそのまま続く
 // S.elders = 歴代の主人公 / S.gone = 主人公になった人の名札（同僚や住人からはいなくなる） / S.lore = 先輩のノートの期限
 const BATON_DAYS = 56, LORE_DAYS = 28;
-const MEMO = [[10, 29], [19, 29], [27, 29], [11, 33], [19, 33], [27, 33], [2, 33], [25, 29]];     // 記念の桜を植える場所
+const MEMO = [[10, 29], [19, 29], [12, 29], [17, 29], [11, 33], [19, 33], [27, 33], [2, 33]];     // 記念の桜を植える場所
 const memoTrees = () => S && S.elders && S.elders.length ? MEMO.filter(clearOf(layout())).slice(0, S.elders.length) : [];
 const heroName = () => S.hero.name === 'あなた' ? '初代さん' : S.hero.name;
 const batonCond = () => [['はじめの日から8週間（' + Math.min(S.day, BATON_DAYS) + '/' + BATON_DAYS + '日）', S.day >= BATON_DAYS], ['上級の等級（経験' + Math.min(S.exp, RANKS[3].exp) + '/' + RANKS[3].exp + '）', rankIdx() >= 3]];

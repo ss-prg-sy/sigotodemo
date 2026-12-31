@@ -1,6 +1,6 @@
 // お金をかけて遊ぶコーナー（ゲームセンターの奥）。使うのはゲームの中のお金だけ。当たりは回す前にくじで決め、止める場所や玉の動きでは変わらない
 // ふつうの日は、平均で かけたお金の約93%がもどる。台ごとに、5日に1日くらい「出やすい日」（約111%）がある。ならすと約96〜97%＝長い目では減るが、勝って帰れる日もある
-const BET_MIN = 100, BET_MAX = 10000000, BET_STEP = [100, 500, 1000, 3000, 5000, 10000, 30000, 50000, 100000, 300000, 1000000, 3000000, 10000000];
+const BET_MIN = 100, BET_MAX = 10000000;
 const SLOT_WIN = [['cherry', 'さくらんぼ', 10, 2], ['bell', 'すず', 13, 7], ['cat', 'ねこ', 160, 15], ['fire', '花火', 1000, 50], ['seven', '7', 6000, 300]];       // 絵柄・名前・何回に1回・何倍
 const PACHI = { hit: 9, mul: 4, more: 0.52, max: 20 };       // 何回に1回・1回の当たりが何倍・もう1回つづく割合・つづく回数の上限
 const BET_KIND = { pachi: { name: 'パチンコ「夜空の花火」', min: 4, go: '玉をうつ' }, slot: { name: 'スロット「ねこ小町」', min: 2, go: '回す' } };
@@ -35,22 +35,22 @@ function betOdds() {
   sheet('当たりやすさ', '使うのは、ゲームの中のお金だけです。\n10,000円分遊ぶと、ふつうの日は平均で9,300円くらいもどります。\nどの台にも、5日に1日くらい「出やすい日」があり、当たりが' + BET_LUCK + '倍出ます。その日がいつかは、つぎの日までひみつです。\nそれでもならすと、長く遊ぶほど減ります。止めるタイミングや、前の結果では変わりません。', [{ label: '台をえらぶ', main: 1, on: () => betHome() }], body); setFree('台をえらぶ', betHome);
 }
 function betTable(kind) {
-  const K = BET_KIND[kind], body = el('div', 'bet'), cv = el('canvas'), msg = el('p', 'bmsg'), row = el('div', 'bnum'), num = el('input', 'name'), info = el('div', 'binfo'), box = el('div', 'opts'), less = el('button', '', '−'), more = el('button', '', '＋');
-  cv.width = 640; cv.height = 430; msg.setAttribute('aria-live', 'polite'); num.type = 'text'; num.inputMode = 'numeric'; num.maxLength = 10; num.setAttribute('aria-label', '1回にかけるお金（円）'); less.setAttribute('aria-label', 'へらす'); more.setAttribute('aria-label', 'ふやす');
-  row.append(less, num, el('b', '', '円'), more); const quick = dialChips([['最小', () => BET_MIN], ['半分', () => betNow / 2], ['2倍', () => betNow * 2], ['最大', () => top()]], v => { setBet(v); idle(); }); body.append(cv, msg, row, quick, info, box);
+  const K = BET_KIND[kind], body = el('div', 'bet'), cv = el('canvas'), msg = el('p', 'bmsg'), row = el('div', 'bnum'), num = el('input', 'name'), info = el('div', 'binfo'), box = el('div', 'opts'), half = el('button', '', '半分'), twice = el('button', '', '2倍'), full = el('button', '', '最大');
+  cv.width = 640; cv.height = 430; msg.setAttribute('aria-live', 'polite'); num.type = 'text'; num.inputMode = 'numeric'; num.maxLength = 10; num.setAttribute('aria-label', '1回にかけるお金（円）');
+  row.append(num, half, twice, full); body.append(cv, msg, row, info, box);
   const V = kind === 'slot' ? slotView(cv) : pachiView(cv); let timers = [], skip = null, left = 0;
   const top = () => clamp(S.money, BET_MIN, BET_MAX), later = (f, ms) => timers.push(setTimeout(f, ms)), calm = () => { timers.forEach(clearTimeout); timers = []; };
   const setBet = v => { betNow = clamp(Math.round(v) || BET_MIN, BET_MIN, top()); num.value = betNow.toLocaleString('ja-JP'); };
   const say = (t, big) => { msg.textContent = t; msg.classList.toggle('big', !!big); }, tell = () => { info.replaceChildren(el('span', '', '所持金 ' + yen(S.money)), el('span', betDay() < 0 ? 'down' : '', '今日 ' + plus(betDay()))); };
   const btns = list => box.replaceChildren(...list.map(o => { const b = el('button', o.main ? 'main' : ''); b.append(el('span', '', o.label)); if (o.note) b.append(el('small', '', o.note)); b.disabled = !!o.off; b.onclick = o.on; return b; }));
-  const lock = on => { if (on) lockCard(); else if (card) { card.lock = false; showExit(); } [less, more, num, ...quick.children].forEach(e => { e.disabled = on; }); };
+  const lock = on => { if (on) lockCard(); else if (card) { card.lock = false; showExit(); } [num, half, twice, full].forEach(e => { e.disabled = on; }); };
   const idle = () => {
     skip = null; lock(false); setBet(betNow); tell(); const poor = S.money < BET_MIN, no = n => S.money < betNow * n || betLate(kind, n);
     if (poor) say(hunting() ? 'さいふが、からっぽ…。バイトしよう。' : 'さいふが、からっぽ…。');
     btns([{ label: K.go, note: betLate(kind, 1) ? 'もうすぐ閉店' : yen(betNow), main: 1, off: poor || no(1), on: () => play(1) }, { label: '10回まとめて', note: betLate(kind, 10) ? '時間がたりない' : yen(betNow * 10), off: no(10), on: () => play(10) }]);
   };
-  const step = d => { const l = BET_STEP, i = d > 0 ? l.find(v => v > betNow) : l.slice().reverse().find(v => v < betNow); setBet(i || betNow); idle(); };
-  less.onclick = () => step(-1); more.onclick = () => step(1); num.onfocus = () => { num.value = betNow; num.select(); }; num.onchange = () => { setBet(numOf(num.value)); idle(); };
+  const put = v => { setBet(v); idle(); };
+  half.onclick = () => put(betNow / 2); twice.onclick = () => put(betNow * 2); full.onclick = () => put(top()); num.onfocus = () => { num.value = betNow; num.select(); }; num.onchange = () => { setBet(numOf(num.value)); idle(); };
   // 払う → 回す → 受けとる
   function play(n) {
     const bet = betNow, cost = bet * n; if (S.money < cost || betLate(kind, n)) return idle(); lock(true);

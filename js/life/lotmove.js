@@ -4,6 +4,8 @@ const FMAP_K = 16, FMAP_Y = 0.72, LOT_CARRY = [6e6, 12e6, 3e7], HQ_FAR = 5e7;
 function fieldMap(o) {
   const box = el('div', 'tmap'), cvs = document.createElement('canvas'), W = FIELD_W * FMAP_K, H = Math.round(FIELD_H * FMAP_K * FMAP_Y), c = cvs.getContext('2d'), X = x => x * FMAP_K, Y = y => y * FMAP_K * FMAP_Y, pick = o.pick || []; cvs.width = W; cvs.height = H;
   c.fillStyle = '#d7ebbd'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; FIELD_ROAD_X.forEach(x => c.fillRect(X(x), 0, X(2), H)); FIELD_ROAD_Y.forEach(y => c.fillRect(0, Y(y), W, Y(2)));
+  c.strokeStyle = '#8fc6e6'; c.lineWidth = X(2); c.beginPath(); for (let y = 0; y <= FIELD_H; y++) c.lineTo(X(brookX(y)), Y(y)); c.stroke(); c.fillStyle = '#d9b98c'; FIELD_ROAD_Y.forEach(y => c.fillRect(X(31.2), Y(y), X(3.8), Y(2)));
+  RICE.forEach(([x, y, w, h]) => rr(c, X(x), Y(y), X(w), Y(h), 4, '#a9dbd2')); c.fillStyle = '#5b9a3c'; c.beginPath(); c.arc(X(BIG_TREE[0]), Y(BIG_TREE[1]), X(1.4), 0, 7); c.fill();
   FIELD.filter(b => !b.land && built(b)).forEach(b => { rr(c, X(b.x) + 2, Y(b.y) + 2, X(b.w) - 4, Y(b.h) - 4, 6, '#b4bfc9'); if (b.kind !== 'house') label(c, b.id === 'fstation' ? '駅' : b.id === 'fsuper' ? '商店' : '役場', X(b.x + b.w / 2), Y(b.y + b.h / 2) + 1, X(b.w) - 8, 19, '#fff'); });
   fieldLots().forEach(b => {
     const x = X(b.x) + 2, y = Y(b.y) + 2, w = X(b.w) - 4, h = Y(b.h) - 4, on = pick.includes(b), sel = o.sel === b.id, t = lotTitle(b);
