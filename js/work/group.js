@@ -43,12 +43,13 @@ function bizGrp(b, body) {
   const mine = grpList(b.gid), opts = [{ label: '組織図を見る', note: '事業・子会社・売上と利益', on: () => treeHome() }, { label: '会社を買う', note: 'ほかの会社をなかまに', on: () => buyHome() }, subOpt(b)];
   if (!mine.length) body.append(el('p', 'say', 'ほかの会社を買ったり、新しい会社を作ったりすると、グループになります。平日ごとに、その会社の利益の3割が入ります。'));
   else body.append(statBox([['グループの会社', mine.length + '社', '社員 ' + menText(b.n + 1 + grpMen(b.gid))], ['今月の利益（見こみ）', bigYen(grpGain(b.gid)), vsText(grpGain(b.gid), grpGain(b.gid, 1))]]));
-  if (mine.length) { opts.unshift(...mine.slice().sort((x, y) => coMonth(x).tone - coMonth(y).tone).map(c => ({ label: c.name, note: toneWord(coMonth(c).tone) + (coMonth(c).tone <= 0.65 ? '・立てなおそう' : '') + '\n今月の利益 ' + bigYen(coMonth(c).gain), on: () => groupCard(c) })), { head: 'グループを大きくする' }); const more = el('div'); more.append(el('h3', 'part', '6か月の利益の合計（円）'), gainBars(k => grpGain(b.gid, k))); opts.after = more; }
+  if (mine.length) { opts.unshift(...mine.slice().sort((x, y) => coMonth(x).tone - coMonth(y).tone).map(c => ({ label: c.name, note: toneWord(coMonth(c).tone) + (coMonth(c).tone <= 0.65 ? '・立てなおそう' : '') + '\n今月の利益 ' + bigYen(coMonth(c).gain), on: () => groupCard(c) })), { head: 'グループを大きくする' }); if (mine.length > 1) opts.unshift({ label: 'まとめて手を打つ', note: '何社も選んで、\n予算や応援をいっきに', main: slumps(b).length > 0, on: aidMany }, { head: '会社ごと' }); const more = el('div'); more.append(el('h3', 'part', '6か月の利益の合計（円）'), gainBars(k => grpGain(b.gid, k))); opts.after = more; }
   return opts;
 }
 function buyHome() {
   const b = S.biz; if (!b) return closeSheet();
   const mine = grpList(b.gid), rest = COMPANIES.filter(c => c.type !== 'hall' && !mine.includes(c) && !grpName(c)).sort((x, y) => buyCost(x) - buyCost(y)), opts = [], row = c => ({ label: c.name, note: menText(c.people) + '・' + bigYen(buyCost(c)) + (buyNo(c) ? '\n' + buyNo(c) : ''), on: () => groupCard(c) }), add = (t, l) => { if (l.length) opts.push({ head: t }, ...l); };
+  const many = buyList(b).length; if (many > 1) opts.push({ label: 'まとめて買う', note: many + '社から選べる', main: 1, on: buyMany });
   add('自分たちが作ってきた会社', rest.filter(c => c.firm).map(row)); add('いま買える会社', rest.filter(c => !c.firm && !buyNo(c)).map(row)); const no = rest.filter(c => !c.firm && buyNo(c)); add('まだ買えない会社' + (no.length > 5 ? '（近い5社）' : ''), no.slice(0, 5).map(row));
   sheet('会社を買う', '会社のお金で、ほかの会社をなかまにできます。会社の名前や社員はそのままで、平日ごとに利益の3割が入ります。\n会社のお金：' + bigYen(b.cash), opts.concat({ label: 'グループにもどる', on: groupHome })); setFree('グループ', groupHome);
 }
@@ -83,9 +84,9 @@ function groupRename(c) {
   const inp = nameBox(c);
   sheet('会社の名前', '12文字まで。', [{ label: 'この名前にする', main: 1, on: () => { const n = newName(c, inp); if (!n) return; setCoName(c, n); toast('「' + n + '」になりました'); from = null; if (scene === 'office' && !shopIn) buildArt(); groupCard(COMPANIES[c.id]); } }, { label: '元の画面にもどる', on: () => groupCard(c) }], inp); setFree(c.name, () => groupCard(c));
 }
+function buyPut(b, c) { const cost = buyCost(c); newGid(b); b.cash -= cost; b.cur.o += cost; b.f += 3; if (c.firm) S.firms[c.id - BASE_CO].grp = b.gid; else S.bought[c.id] = b.gid; }
 function groupBuy(c, name) {
-  const b = S.biz, cost = buyCost(c); if (buyNo(c)) return groupHome();
-  newGid(b); b.cash -= cost; b.cur.o += cost; b.f += 3; if (c.firm) S.firms[c.id - BASE_CO].grp = b.gid; else S.bought[c.id] = b.gid;
+  const b = S.biz; if (buyNo(c)) return groupHome(); buyPut(b, c);
   addMood(20); S.log.push('「' + c.name + '」をグループにむかえた'); remember('「' + c.name + '」が、「' + b.name + '」グループに入った', 'work'); if (name) { setCoName(c, name); c = COMPANIES[c.id]; } updateHud();
   sheet('「' + c.name + '」が、なかまになった！', '「これから、よろしくお願いします」\n両方の社員が、名刺をこうかんしている。', [{ label: 'グループを見る', main: 1, on: groupHome }, { label: 'とじる', on: closeSheet }], listBox([['グループの会社', grpList(b.gid).length + '社'], ['グループから（1日）', '+' + bigYen(grpIn(b))], ['評判', '+3']])); setFree();
 }

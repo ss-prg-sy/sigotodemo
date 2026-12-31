@@ -12,23 +12,13 @@ const bulkSta = n => hunting() ? 0 : 3 + (n - 1);
 const bulkOption = () => { const n = S.ch && S.ch.plan ? 0 : bulkList().length; return n > 1 ? [{ label: hunting() ? 'まとめてエントリーする' : 'まとめて応募する', note: n + '社から選べる', main: 1, on: bulkPick }] : []; };
 
 function bulkPick() {
-  const list = bulkList(), on = new Set(), body = el('div'), box = el('div', 'picks'), stars = list.filter(c => S.likes.includes(c.id)), rows = [];
-  const go = el('button', 'main'), bar = el('div', 'opts go'), t1 = el('span'), t2 = el('small'); go.append(t1, t2); bar.append(go);
-  const draw = () => {
-    const n = on.size, late = n && S.t + bulkMin(n) > 24 * 60 - 5, weak = n && S.sta < bulkSta(n);
-    rows.forEach(([c, b]) => { b.classList.toggle('on', on.has(c)); b.setAttribute('aria-pressed', on.has(c)); });
-    t1.textContent = n ? n + '社に' + (hunting() ? 'エントリー' : '応募') + 'する' : '会社を選んでください'; t2.textContent = !n ? '' : late ? '今日は時間がたりない' : weak ? '体力がたりない' : bulkMin(n) + '分' + (bulkSta(n) ? ' / 体力-' + bulkSta(n) : ''); go.disabled = !n || !!late || !!weak;
-  };
-  const add = c => { if (on.has(c)) on.delete(c); else if (on.size >= BULK_MAX) toast('いちどに選べるのは' + BULK_MAX + '社まで'); else on.add(c); };
-  if (stars.length) { const b = el('button', 'all', '「気になる」の' + stars.length + '社を選ぶ'); b.onclick = () => { stars.forEach(c => { if (!on.has(c)) add(c); }); draw(); }; box.append(b); }
-  list.forEach(c => {
-    const b = el('button'), d = el('span'), hint = hunting() ? S.hunt.know[c.id] ? 'メモあり' : '' : chState(c);
-    d.append(el('b', '', c.name + (S.likes.includes(c.id) ? ' ★' : '')), el('small', '', CO_TYPES[c.type].name + '・平均' + c.pay + '万円' + (hint ? '・' + hint : '')));
-    b.append(el('i'), d); b.onclick = () => { add(c); draw(); }; rows.push([c, b]); box.append(b);
-  });
-  go.onclick = () => { const cs = list.filter(c => on.has(c)); if (hunting()) bulkEntry(cs); else sure(cs.length + '社に応募する？', cs.map(c => '・' + c.name).join('\n'), '応募する', () => bulkDocs(cs)); };
-  body.append(box, bar); draw();
-  sheet(hunting() ? 'まとめてエントリー' : 'まとめて応募', '応募したい会社をタップして選ぼう（' + BULK_MAX + '社まで）。' + (hunting() ? '\nESはあとから、1社ずつ書きます。' : ''), null, body); setFree(hunting() ? '就活サイト' : '転職サイト', hunting() ? webHome : chHome);
+  const list = bulkList(), stars = list.filter(c => S.likes.includes(c.id)), word = hunting() ? 'エントリー' : '応募';
+  sheet('まとめて' + word, '応募したい会社をタップして選ぼう（' + BULK_MAX + '社まで）。' + (hunting() ? '\nESはあとから、1社ずつ書きます。' : ''), null, pickMany(list, {
+    row: c => { const hint = hunting() ? S.hunt.know[c.id] ? 'メモあり' : '' : chState(c); return [c.name + (S.likes.includes(c.id) ? ' ★' : ''), CO_TYPES[c.type].name + '・平均' + c.pay + '万円' + (hint ? '・' + hint : '')]; },
+    no: (c, on) => on.length < BULK_MAX ? '' : 'いちどに選べるのは' + BULK_MAX + '社まで', quick: stars.length ? [['「気になる」の' + stars.length + '社を選ぶ', stars]] : [],
+    go: on => { const n = on.length, late = n && S.t + bulkMin(n) > 24 * 60 - 5, weak = n && S.sta < bulkSta(n); return [n ? n + '社に' + word + 'する' : '会社を選んでください', !n ? '' : late ? '今日は時間がたりない' : weak ? '体力がたりない' : bulkMin(n) + '分' + (bulkSta(n) ? ' / 体力-' + bulkSta(n) : ''), !n || late || weak]; },
+    done: cs => hunting() ? bulkEntry(cs) : sure(cs.length + '社に応募する？', cs.map(c => '・' + c.name).join('\n'), '応募する', () => bulkDocs(cs)),
+  })); setFree(hunting() ? '就活サイト' : '転職サイト', hunting() ? webHome : chHome);
 }
 // 就活：まとめてエントリー。ESは「やること」にのこり、1社ずつ書く
 function bulkEntry(cs) {

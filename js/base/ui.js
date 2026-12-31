@@ -95,6 +95,14 @@ function sheet(title, lead, opts, body) {
   $('back').hidden = false; sheetOpen = true; showExit();
   return s;
 }
+// しるしをつけて、いくつも選ぶ一覧。o = { row:品→[名前, 小さい字], no:(品, 選んだ物)→選べないわけ, quick:[[ボタンの名前, まとめて選ぶ品]], go:選んだ物→[ボタンの字, 小さい字, 押せない], done:決めたとき }
+function pickMany(list, o) {
+  const on = new Set(), body = el('div'), box = el('div', 'picks'), rows = [], go = el('button', 'main'), bar = el('div', 'opts go'), t1 = el('span'), t2 = el('small'), now = () => list.filter(c => on.has(c)); go.append(t1, t2); bar.append(go);
+  const draw = () => { rows.forEach(([c, b]) => { b.classList.toggle('on', on.has(c)); b.setAttribute('aria-pressed', on.has(c)); }); const [a, b, off] = o.go(now()); t1.textContent = a; t2.textContent = b; go.disabled = !!off; };
+  (o.quick || []).forEach(([name, l]) => { const b = el('button', 'all', name); b.onclick = () => { let no = '', n = 0; l.forEach(c => { if (on.has(c)) return; const w = o.no(c, now()); if (w) no = no || w; else { on.add(c); n++; } }); if (!n) l.forEach(c => on.delete(c)); else if (no) toast(no); draw(); }; box.append(b); });       // もう一度押すと、はずれる
+  list.forEach(c => { const b = el('button'), d = el('span'), [name, sub] = o.row(c); d.append(el('b', '', name), el('small', '', sub)); b.append(el('i'), d); b.onclick = () => { const w = on.has(c) ? '' : o.no(c, now()); if (w) return toast(w); if (!on.delete(c)) on.add(c); draw(); }; rows.push([c, b]); box.append(b); });
+  go.onclick = () => o.done(now()); body.append(box, bar); draw(); return body;
+}
 let waiting = [];         // 朝の知らせが重なったとき、閉じるたびに次を出す
 function closeSheet() { deskSet(0); $('back').hidden = true; sheetOpen = false; card = from = null; if (waiting.length) waiting.shift()(); }
 // タブ：1つのカードを何枚かに分ける。list = [[名前, 見出し, しるし]]

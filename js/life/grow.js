@@ -54,9 +54,24 @@ function growList() {
   const body = el('div'), all = growSpots(), opts = [], add = (head, l) => { if (l.length) opts.push({ head }, ...l.map(b => ({ label: placeName(b), note: growNote(b), on: () => growCard(b) }))); };
   body.append(statBox([['町のレベル', String(townLv()), 'つぎまで あと' + townNext()], ['人口', people4().toLocaleString('ja-JP') + '人', ''], ['自分のお金', bigYen(S.money), ''], ['町に出したお金', bigYen(S.gave), gaveTitle() || '50万円で「町の応援団」']]));
   const wait = all.filter(b => S.build[b.id]), some = all.filter(b => !wait.includes(b) && S.fund[b.id] > 0 && upOf(b) < UP_MAX), top = all.filter(b => upOf(b) >= UP_MAX), rest = all.filter(b => ![wait, some, top].some(l => l.includes(b))).sort((a, b) => upLeft(a) - upLeft(b));
+  if (upMany().length > 1) opts.push({ label: 'まとめて大きくする', note: '何けんも選んで、いっきに', main: 1, on: growMany });
   if (!S.mall) opts.push({ head: '町の大きな計画' }, mallOption());
   add('工事中', wait); add('お金を集めている', some); add('お店や、使える場所', rest.filter(b => SHOPS[b.id])); add('町の建物', rest.filter(b => !SHOPS[b.id])); add('いちばん大きくなった', top);
   sheet('建物を大きくする', 'お金を出すと、えらんだ建物が大きくなります。何回かに分けて出してもだいじょうぶ。', opts.concat({ label: '役場にもどる', on: enterHall }), body); setFree('役場', enterHall);
+}
+// 何けんもえらんで、のこりのお金をいっきに出す（すぐに工事がはじまる）
+const upMany = () => growSpots().filter(b => !S.build[b.id] && !mallWait(b) && !isKept(b) && upOf(b) < UP_MAX && upLeft(b) <= S.money).sort((a, b) => upLeft(a) - upLeft(b)), upSum = l => l.reduce((a, b) => a + upLeft(b), 0);
+function growMany() {
+  const l = upMany(), left = on => S.money - upSum(on);
+  sheet('まとめて大きくする', '大きくしたい建物をタップして選ぼう。のこりのお金を全部出すので、すぐに工事がはじまります。\n自分のお金：' + bigYen(S.money), null, pickMany(l, {
+    row: b => [placeName(b), upName(b) + ' → ' + upName(b, upOf(b) + 1) + '・' + bigYen(upLeft(b))], no: (b, on) => left(on) < upLeft(b) ? 'お金がたりません。あと ' + bigYen(left(on)) : '', quick: [['安いほうから、出せるだけ選ぶ', l]],
+    go: on => on.length ? [on.length + 'けんに出す', bigYen(upSum(on)) + '（のこり ' + bigYen(left(on)) + '）'] : ['建物を選んでください', '', 1],
+    done: on => sure(on.length + 'けんを大きくする？', '自分のお金 ' + bigYen(S.money) + ' から、' + bigYen(upSum(on)) + ' を出します。\n出したお金は、もどりません。', '出す', () => growAll(on)),
+  })); setFree('建物を大きくする', growList);
+}
+function growAll(l) {
+  const sum = upSum(l), days = l.map(upDays); if (!l.length || S.money < sum) return growList(); pay(sum); S.gave += sum; l.forEach(b => { S.fund[b.id] = 0; S.build[b.id] = S.day + upDays(b); }); S.log.push(l.length + 'けんの建物に、あわせて' + bigYen(sum) + '出した'); updateHud(); if (scene === 'town') refreshTown(); addMood(10);
+  sheet(l.length + 'けんの工事がはじまりました！', '町のあちこちから、トンカンと音がします。できあがりは、' + [...new Set([Math.min(...days), Math.max(...days)])].join('〜') + '日後です。', [{ label: 'たのしみ！', main: 1, on: closeSheet }, { label: 'ほかの建物も見る', on: growList }], listBox([['出したお金', bigYen(sum)], ['町に出したお金', bigYen(S.gave)]].concat(gaveTitle() ? [['町での呼ばれ方', gaveTitle()]] : []))); passBy();
 }
 const giveRows = (b, left) => (S.money >= left ? [{ label: 'のこりを全部出す', note: bigYen(left) + '\n工事がはじまる', main: 1, on: () => giveSure(b, left) }] : []).concat({ label: '金額を決めて出す', note: S.money < 1e4 ? 'お金がたりない' : '1万円から', main: S.money < left, off: S.money < 1e4, on: () => giveFree(b) });
 function growCard(b) {
