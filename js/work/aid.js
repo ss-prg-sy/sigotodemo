@@ -1,0 +1,96 @@
+// グループの経営：予算をわたす・仕事をわたす・子会社のオフィス
+// 会社ごとの記録は、作った会社なら S.firms[i].aid、もとからある会社なら S.aid[会社の番号]。月は grpMonth の番号
+// { p: わたした予算の合計, hire: { 月: ふやした人 }, g: 設備に使ったお金, gp: その前の額, gm: ふえた月, u: { m: 宣伝を始めた月, k: 上がる調子 }, job: { 月: わたした仕事の利益 }, pw: { w: 週, n: わたした仕事の量 } }
+const AID_NONE = {}, aidOf = c => (c.firm ? S.firms[c.id - BASE_CO].aid : S.aid[c.id]) || AID_NONE, firmOf = c => c.firm ? S.firms[c.id - BASE_CO] : null;
+const aidEdit = c => c.firm ? firmOf(c).aid = firmOf(c).aid || {} : S.aid[c.id] = S.aid[c.id] || {};
+const AD_LONG = 3, FUND_MAN = 1e6, GEAR_MAN = 250000, AD_MAN = 35000, PASS_FEE = 0.1, PASS_GAIN = 0.25;       // 宣伝がきく月の数 / 1人あたりの、人をふやす・設備・宣伝にいるお金 / わたした仕事の、紹介料と、わたした先の利益
+const adUp = (c, m) => { const u = aidOf(c).u; return u && m >= u.m && m < u.m + AD_LONG ? u.k : 0; };
+const gearRate = (g, men) => 0.25 * Math.min(1, (g || 0) / (men * GEAR_MAN)), gearUp = (c, m) => { const a = aidOf(c); return gearRate(a.gm > m ? a.gp : a.g, c.people); };
+const roomy = f => f.n + 1 <= FLOOR_CAP[f.own], ownUp = c => { const f = firmOf(c); return f && f.own ? roomy(f) ? 0.15 : 0.05 : 0; };      // 自社ビルは家賃がいらない。いっぱいになると、よさがへる
+const jobGain = (c, m) => (aidOf(c).job || {})[m] || 0, coNew = c => COMPANIES[c.id] || c, inGroup = c => !!S.biz && grpList(S.biz.gid).includes(c);
+const slumps = b => grpList(b.gid).filter(c => coMonth(c).tone <= 0.65), builders = b => grpList(b.gid).filter(c => c.firm);
+
+// ---- 仕事をわたす ----
+const PASS_KEEP = 3, PASS_FULL = 8, sideOf = k => k === 'food' || k === 'build' ? k : 'it';       // 手もとには3日ぶん残す。おまかせは、8日ぶんをこえたとき
+function passRoom(c) { const a = aidOf(c), w = Math.floor(townDay() / 7), all = c.people * (coMonth(c).tone < 0.9 ? 3 : 2) * (sideOf(c.type) === sideOf(S.biz.kind) ? 1 : 0.5); return Math.max(0, Math.floor(all - (a.pw && a.pw.w === w ? a.pw.n : 0))); }
+const passOver = b => Math.max(0, Math.floor(b.work - (b.n + 1) * PASS_KEEP)), passSum = b => grpList(b.gid).reduce((a, c) => a + passRoom(c), 0);
+const passDays = (b, x) => { const d = x / (b.n + 1); return (d < 10 ? Math.round(d * 10) / 10 : Math.round(d)).toLocaleString('ja-JP') + '日ぶん'; };
+// 仕事をわたして、会社に入る紹介料を返す（お金は、よぶほうで足す）
+function passTo(b, c, x) {
+  const a = aidEdit(c), w = Math.floor(townDay() / 7), m = grpMonth(), v = x * bizUnit(b); b.work -= x; a.pw = { w, n: (a.pw && a.pw.w === w ? a.pw.n : 0) + x };
+  a.job = Object.fromEntries(Object.entries(a.job || {}).filter(([k]) => +k > m - 6)); a.job[m] = Math.round((a.job[m] || 0) + v * PASS_GAIN); return Math.round(v * PASS_FEE);
+}
+function passAll(b, x) { let fee = 0; grpList(b.gid).map(c => [c, passRoom(c)]).sort((p, q) => q[1] - p[1]).forEach(([c, r]) => { const n = Math.min(x, r); if (n > 0) { fee += passTo(b, c, n); x -= n; } }); return fee; }
+const passOpt = b => ({ label: '仕事をグループにわたす', note: b.pass ? 'あふれたら、おまかせでわたす' : passOver(b) ? 'いま ' + loadWord(b).split('（')[1].replace('）', '') : 'いまは、あふれていない', main: bizLoad(b) > 12 && passSum(b) > 0, on: () => passHome() });
+function passHome() {
+  const b = S.biz; if (!b) return careerNote(); const l = grpList(b.gid), over = passOver(b), sum = passSum(b), most = Math.min(over, sum), done = (fee, t) => { b.cash += fee; b.cur.i += fee; S.log.push('グループに仕事をわたした'); updateHud(); toast(t + '。紹介料 +' + bigYen(fee)); passHome(); };
+  sheet('仕事をグループにわたす', '「うちで引き受けますよ！」\n自分の会社には、' + PASS_KEEP + '日ぶんを残します。わたすと、売上の1割が紹介料として入り、相手の会社の利益もふえます。', [
+    { label: 'まとめてわたす', note: most ? passDays(b, most) + '・紹介料 +' + bigYen(most * bizUnit(b) * PASS_FEE) : over ? '今週は、どこもいっぱい' : 'いまは、あふれていない', main: most > 0, off: !most, on: () => done(passAll(b, most), passDays(b, most) + 'をわたした') },
+    { label: b.pass ? 'おまかせをやめる' : 'あふれたら、おまかせでわたす', note: b.pass ? 'いまは、毎日自動でわたしている' : PASS_FULL + '日ぶんをこえたら自動で\nスキップ中もきく', on: () => { b.pass = b.pass ? 0 : 1; toast(b.pass ? 'あふれた仕事は、グループが引き受けます' : 'おまかせをやめた'); passHome(); } },
+    { head: '1社だけにわたす' }, ...l.map(c => { const n = Math.min(over, passRoom(c)); return { label: c.name, note: (n ? passDays(b, n) + 'わたせる' : passRoom(c) ? 'まだ引き受けられる' : '今週はいっぱい') + (sideOf(c.type) === sideOf(b.kind) ? '' : '\n業種がちがうので、少なめ'), off: !n, on: () => done(passTo(b, c, n), '「' + c.name + '」に' + passDays(b, n) + 'わたした') }; }), { label: '経営にもどる', on: () => bizHome() }], listBox([['いまの仕事', loadWord(b)], ['グループが引き受けられる量', passDays(b, sum) + '\n毎週、もとにもどる'], ['会社のお金', bigYen(b.cash)]])); setFree('経営', () => bizHome());
+}
+
+// ---- 予算をわたす ----
+const FUND = {
+  ad: { name: '宣伝・立てなおし', about: '調子が上がる。今月をふくめて' + AD_LONG + 'か月\n調子の悪い会社ほど、よくきく' }, men: { name: '人をふやす', about: '社員がふえて、利益もふえる\nずっとつづく' }, gear: { name: '新しい設備', about: '1人あたりの利益がふえる\nずっとつづく' },
+};
+const adTop = c => coTone(c, grpMonth()) < 0.9 ? 0.55 : 0.35;
+// その使い道で、いまわたせるいちばん多い額
+function fundMost(c, k) {
+  const a = aidOf(c), m = grpMonth(); if (k === 'ad') return adUp(c, m) ? 0 : c.people * AD_MAN;
+  if (k === 'gear') return Math.max(0, c.people * GEAR_MAN - (a.g || 0)); return Math.max(0, Math.max(10, Math.ceil(c.people * 0.2)) - ((a.hire || {})[m] || 0)) * FUND_MAN;
+}
+const fundOpt = c => ({ label: '予算をわたす', note: '人・宣伝・設備に使ってもらう', main: coMonth(c).tone < 0.9, on: () => fundHome(c) });
+function fundHome(c) {
+  c = coNew(c); const b = S.biz; if (!b || !inGroup(c)) return groupHome();
+  sheet('「' + c.name + '」に予算をわたす', '会社のお金を、何に使ってもらう？', Object.keys(FUND).map(k => { const most = fundMost(c, k), no = most < 1e4 ? k === 'ad' ? 'いま宣伝中。終わったら、またできる' : k === 'gear' ? '設備は、もう十分そろっている' : '今月は、もういっぱい' : b.cash < 1e4 ? 'お金がたりない' : ''; return { label: FUND[k].name, note: no || FUND[k].about, main: k === 'ad' && !no && coMonth(c).tone < 0.9, off: !!no, on: () => fundPlan(c, k) }; }).concat({ label: '会社の画面にもどる', on: () => groupCard(c) }), listBox([['いまの調子', toneWord(coMonth(c).tone)], ['社員', menText(c.people)], ['1日に入るお金', '+' + bigYen(coDay(c))], ['いままでの予算', bigYen(aidOf(c).p || 0)], ['会社のお金', bigYen(b.cash)]])); setFree(c.name, () => groupCard(c));
+}
+function fundPlan(c, k) {
+  c = coNew(c); const b = S.biz; if (!b || !inGroup(c)) return groupHome(); const top = Math.floor(Math.min(b.cash, fundMost(c, k)) / 1e4), low = k === 'men' ? FUND_MAN / 1e4 : 1; if (top < low) { toast('会社のお金がたりません'); return fundHome(c); }
+  const m = grpMonth(), a = aidOf(c), tone = coMonth(c).tone, box = el('div'), body = el('div'), men = n => Math.floor(n / FUND_MAN), day = (p, t, g) => p * GRP_DAY * t * (1 + g + ownUp(c)), was = day(c.people, tone, gearUp(c, m)); let n = 0;
+  const up = () => k === 'ad' ? adTop(c) * Math.min(1, n / (c.people * AD_MAN)) : 0, then = () => k === 'men' ? day(c.people + men(n), tone, gearRate(a.g, c.people + men(n))) : k === 'gear' ? day(c.people, tone, gearRate((a.g || 0) + n, c.people)) : day(c.people, tone + up(), gearUp(c, m));
+  const see = () => { const d = then() - was; box.replaceChildren(listBox([k === 'men' ? ['社員', menText(c.people) + ' → ' + menText(c.people + men(n))] : k === 'gear' ? ['設備のよさ', '利益 +' + Math.round(gearUp(c, m) * 100) + '% → +' + Math.round(gearRate((a.g || 0) + n, c.people) * 100) + '%'] : ['調子', toneWord(tone) + ' → ' + toneWord(tone + up())], ['1日に入るお金', '約 +' + bigYen(Math.round(d)) + (k === 'ad' ? '\n' + townMonth((m + AD_LONG - 1) * 28 + 1) + '月のおわりまで' : '')], ...(k !== 'ad' && d > 0 ? [['出したお金がもどるまで', '約 ' + spanText(Math.max(28, Math.ceil(n / d / SHARE_DAYS) * 28))]] : []), ['会社のお金', bigYen(b.cash) + ' → ' + bigYen(b.cash - n)]])); };
+  body.append(cashDial(low, top, Math.max(low, Math.floor(top / 2)), x => { n = k === 'men' ? men(x) * FUND_MAN : x; see(); }), el('p', 'hint', k === 'men' ? bigYen(FUND_MAN) + 'につき、1人ふえます。1か月に入れるのは、いまの人数の2割（小さな会社は10人）まで。' : k === 'gear' ? '社員1人につき' + bigYen(GEAR_MAN) + 'で、いちばんよい設備がそろいます。人がふえると、また足りなくなります。' : 'たくさん出すほど、調子が上がります。'), box);
+  sheet(FUND[k].name, '「' + c.name + '」に、いくらわたす？', [{ label: 'この予算をわたす', main: 1, on: () => sure(bigYen(n) + 'をわたす？', '「' + c.name + '」の「' + FUND[k].name + '」に使います。\nわたしたお金は、もどせません。', 'わたす', () => fundGive(c, k, n, men(n), up())) }, { label: 'もどる', on: () => fundHome(c) }], body); setFree(c.name, () => groupCard(c));
+}
+function fundGive(c, k, n, men, up) {
+  c = coNew(c); const b = S.biz, m = grpMonth(); if (b.cash < n || fundMost(c, k) < n) return fundHome(c);
+  const a = aidEdit(c), was = coDay(c), all = grpIn(b); a.p = (a.p || 0) + n; b.cash -= n; b.cur.o += n;
+  if (k === 'ad') a.u = { m, k: up }; if (k === 'gear') { if (a.gm !== m) { a.gp = a.g || 0; a.gm = m; } a.g = (a.g || 0) + n; }
+  if (k === 'men') { a.hire = a.hire || {}; a.hire[m] = (a.hire[m] || 0) + men; if (c.firm) firmOf(c).n = Math.min(19998, firmOf(c).n + men); syncBiz(); showField(); c = coNew(c); }
+  addMood(6); S.log.push('「' + c.name + '」に予算をわたした'); updateHud();
+  sheet('予算をわたした', { ad: '「この機会に、もう一度お客さまを回ってきます！」', men: '「新しい机を、いそいで用意しますね！」', gear: '「新しい機械、みんなで取りあいです！」' }[k], [{ label: 'この会社を見る', main: 1, on: () => groupCard(c) }, { label: 'グループを見る', on: groupHome }], listBox([['いまの調子', toneWord(coMonth(c).tone)], ['社員', menText(c.people)], ['この会社から（1日）', bigYen(was) + ' → ' + bigYen(coDay(c))], ['グループから（1日）', bigYen(all) + ' → ' + bigYen(grpIn(b))], ['会社のお金', bigYen(b.cash)]])); setFree(c.name, () => groupCard(c)); passBy();
+}
+// 会社の画面に出す、いまきいていること
+function aidRows(c) {
+  const a = aidOf(c), m = grpMonth(), g = gearUp(c, m), o = ownUp(c), r = []; if (a.p) r.push(['いままでの予算', bigYen(a.p)]);
+  if (adUp(c, m)) r.push(['宣伝', townMonth((a.u.m + AD_LONG - 1) * 28 + 1) + '月のおわりまで']); if (g) r.push(['設備', '利益 +' + Math.round(g * 100) + '%']); if (o) r.push(['自社ビル', '利益 +' + Math.round(o * 100) + '%' + (o < 0.1 ? '\nいっぱい。大きくできる' : '')]); if (jobGain(c, m)) r.push(['わたした仕事の利益（今月）', '+' + bigYen(jobGain(c, m))]); return r;
+}
+// 月のはじめに、グループの先月をまとめて知らせる
+function groupPaper(b) {
+  const l = grpList(b.gid); if (!l.length || (townDay() - 1) % 28) return; const s = l.slice().sort((x, y) => coMonth(y).tone - coMonth(x).tone), bad = s.filter(c => coMonth(c).tone <= 0.65);
+  b.say.push(['グループの' + monthName(grpMonth() - 1) + 'のまとめ', l.length + '社の利益は、あわせて ' + bigYen(grpGain(b.gid, 1)) + '。\n今月、いちばん調子がいいのは「' + s[0].name + '」（' + toneWord(coMonth(s[0]).tone) + '）です。' + (bad.length ? '\n「' + bad[0].name + '」' + (bad.length > 1 ? 'など' + bad.length + '社' : '') + 'が苦戦しています。「経営」の「会社」の「グループ」から、予算をわたして立てなおせます。' : '')]);
+}
+
+// ---- 子会社のオフィス ----
+const siteLeft = f => '工事中 あと' + Math.max(1, f.site.d - S.day) + '日';
+const coOfficeOpt = c => ({ label: 'オフィスを建てる・移る', note: firmOf(c).site ? siteLeft(firmOf(c)) : firmOf(c).own ? '自社ビル ' + ownFloors(firmOf(c)) + '階建て' + (roomy(firmOf(c)) ? '' : '\nいっぱい。大きくできる') : 'いまは「' + c.bld.name + '」を借りている', on: () => coOffice(c) });
+function coOfficeList(lot) {
+  const b = S.biz; if (!b) return careerNote(); const l = builders(b).filter(c => !lot || !firmOf(c).own && !firmOf(c).site);
+  sheet(lot ? 'どの会社のビルを建てる？' : 'グループのオフィス', lot ? byId(lot).spotName + 'に、グループの会社の自社ビルを建てます。お金は「' + b.name + '」から出します。' : '子会社や、自分たちが作ってきた会社のオフィスを決められます。', l.map(c => lot ? { label: c.name, note: menText(c.people), on: () => coLand(c, lot) } : Object.assign(coOfficeOpt(c), { label: c.name })).concat(lot ? { label: 'もどる', on: () => lotCard(byId(lot)) } : { label: 'もどる', on: bizOffice })); lot ? setFree(byId(lot).spotName, () => lotCard(byId(lot))) : setFree('オフィス', bizOffice);
+}
+function coOffice(c) {
+  c = coNew(c); const b = S.biz, f = firmOf(c); if (!b || !f || !inGroup(c)) return groupHome(); const opts = [], here = tour === c.id ? '見学がおわってから' : '', back = { label: '会社の画面にもどる', on: () => groupCard(c) }, i = FLOOR_CAP.findIndex(x => x >= c.people);
+  if (f.site) opts.push({ label: f.own ? '建てかえ' : '自社ビル', note: siteLeft(f), off: true });
+  else if (f.own) opts.push({ head: '建てかえて大きくする' }, ...ownRows(f, lotOf(f), c), { head: '場所を変える' }, { label: 'ビルを引っこしする', note: here || 'オフィス街・' + FIELD_NAME, off: !!here, on: () => hqMove(c) });
+  else opts.push({ head: '自社ビルを建てる' }, { label: 'オフィス街に建てる', note: landFirm('cown') ? '「' + landFirm('cown').name + '」が使っている' : '広場が空いている', off: !!landFirm('cown'), on: () => coLand(c, 'cown') }, { label: 'いなか（' + FIELD_NAME + '）に建てる', note: freeLots().length ? '街の6割のお金・空き地' + freeLots().length + 'か所' : '空き地がない', off: !freeLots().length, on: () => coLand(c) }, { head: 'ほかのビルを借りる' }, ...Object.keys(SITES).map(id => { const cost = moveCost(i, id), same = f.bld === id, big = SITES[id].max < i; return { label: byId(id).name, note: here || (same ? 'いまのオフィス' : big ? '人が入りきらない' : '引っこし ' + bigYen(cost)), off: !!here || same || big || b.cash < cost, on: () => sure(byId(id).name + 'に引っこす？', '「' + b.name + '」のお金 ' + bigYen(b.cash) + ' から、' + bigYen(cost) + ' を使います。', '引っこす', () => { b.cash -= cost; b.cur.o += cost; f.bld = id; f.off = i; syncBiz(); S.log.push('「' + f.name + '」が、「' + byId(id).name + '」に移った'); updateHud(); toast('「' + f.name + '」が引っこした！'); from = null; groupCard(c); }) }; }));
+  sheet('「' + c.name + '」のオフィス', '自社ビルなら家賃がなくなり、利益が15%ふえて、人もふえやすくなります。いっぱいになると、そのよさは小さくなります。\nお金は「' + b.name + '」から出します。', opts.concat(back), listBox([['いまのオフィス', c.bld.name + (f.own ? '\n' + ownFloors(f) + '階建て・' + menText(FLOOR_CAP[f.own]) + 'まで' : ' ' + c.floor + '階')], ['社員', menText(c.people)], ['会社のお金', bigYen(b.cash)]])); setFree(c.name, () => groupCard(c));
+}
+function coLand(c, lot) {
+  c = coNew(c); const f = firmOf(c), up = () => coOffice(c);
+  if (!lot) { const on = x => coLand(c, x.id); sheet('どの土地に建てる？', '青い土地が、空いています。', freeLots().map(x => ({ label: x.spotName, note: '空いている', on: () => on(x) })).concat({ label: 'もどる', on: up }), fieldMap({ pick: freeLots(), on })); }
+  else sheet(lot === 'cown' ? 'オフィス街に建てる' : byId(lot).spotName, '「' + c.name + '」（' + menText(c.people) + '）のビルです。どのくらいの大きさにする？\n会社のお金：' + bigYen(S.biz.cash), ownRows(f, lot, c).concat({ label: 'もどる', on: up }));
+  setFree('オフィス', up);
+}
+// 朝：グループや、残した会社のビルの工事がおわる
+function firmSites(list) { S.firms.forEach(f => { if (!f.site || S.day < f.site.d) return; const big = f.own; f.own = f.off = f.site.i; f.site = null; list.push('「' + f.name + '」の自社ビルが' + (big ? '大きくなった' : '完成した')); remember('「' + f.name + '」の自社ビルが' + (big ? '大きくなった' : '完成した'), 'work'); }); }

@@ -85,12 +85,19 @@ function showTownUp(list, then, title) {
   sheet(title || '町がにぎやかになった！', list.map(t => '・' + t).join('\n'), [{ label: '見にいってみよう', main: 1, on: then || closeSheet }], listBox([['町のレベル', String(townLv())], ['人口', people4().toLocaleString('ja-JP') + '人'], ['つぎのレベルまで', 'あと' + townNext()]]));
 }
 
+// 用事のない日は、時間を進めて待てる
+const freeNow = () => hunting() || isHoliday() || S.worked || bossFree();
+function waitTo(h) { S.t = Math.max(S.t, h * 60); syncPeople(true); updateHud(); closeSheet(); }
+function shutCard(b) {
+  const h = b.open[0], wait = S.t < h * 60, late = wait && h < 24 && !freeNow();
+  sheet(b.name, 'いまは閉まっています。\n開いている時間 ' + h + ':00〜' + b.open[1] + ':00' + (late ? '\n今日は仕事があるので、帰りに寄ろう。' : ''), [...(wait && freeNow() ? [{ label: h + ':00まで待つ', note: '散歩をしながら待って、開いたら入る', main: 1, on: () => { waitTo(h); enterPlace(b); } }] : []), { label: 'もどる', main: !wait || !freeNow() ? 1 : 0, on: closeSheet }]);
+}
 function enterPlace(b, inner) {
   if (b.face) { me.dir = b.face; me.sit = !!b.sit; }
   if (!canEnter(b)) return toast(livesText(b));
   const into = scene === 'town' && hostB(b);
   if (scene === 'town' && !shopIn && !inner && !['mall', 'station'].includes(b.id) && tenants(b).length && !hasRoom(b)) return enterShared(b);
-  if (!shopIn ? isShut(b) : (shopIn !== b || b.id === 'mall' || tenants(b).length) && selfShut(b)) return sheet(b.name, 'いまは閉まっています。\n開いている時間 ' + b.open[0] + ':00〜' + b.open[1] + ':00', [{ label: 'もどる', main: 1, on: closeSheet }]);
+  if (!shopIn ? isShut(b) : (shopIn !== b || b.id === 'mall' || tenants(b).length) && selfShut(b)) return shutCard(b);
   if (!shopIn && hasRoom(b)) return goShop(b);
   if (ACTS[b.id] && !(inner && b.id === 'mall')) return ACTS[b.id](b);
   const shop = SHOPS[b.id];
@@ -161,7 +168,8 @@ function dawn() {
   Object.assign(S, { day: S.day + 1, t: 7 * 60, worked: false, work: null, delay: false, visit: null, leaving: null, off: 0, drank: 0, visited: {}, talked: {}, log: [], earn: 0, spend: 0, rain: Math.random() < 0.22 });
   if (has('plant')) addMood(5);
   if (has('coffee')) addSta(8);
-  if (isHoliday()) { S.t = 9 * 60; addMood(8); if (hasBig('tv')) addMood(8); }
+  if (S.biz || isHoliday()) S.t = S.wake * 60;
+  if (isHoliday()) { addMood(8); if (hasBig('tv')) addMood(8); }
   let mails = null;
   if (hunting()) { S.t = 7 * 60; mails = huntMorning(); if (weekIdx() === 0) { S.money += 10000; mails.push(['実家', (S.bet.put - S.bet.got >= 5000 ? '仕送りを送ったよ。…まさか、遊びでなくしてないよね？' : '仕送りを送ったよ。ちゃんと食べてね') + '（+10,000円）']); } }
   const moved = hunting() ? null : applyMove(), changed = hunting() ? null : applyChange(), news = chMorning();

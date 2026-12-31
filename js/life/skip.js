@@ -9,6 +9,7 @@ const skipWaits = () => {       // 先にやったほうがいいこと
 function skipMenu() {
   const go = skipTarget(), wait = skipWaits(), opts = workSkips(), busy = opts.length > 0, left = hunting() ? HUNT_DAYS - S.day : 999;
   if (go && !busy) opts.push({ label: go, note: '場所のスキップ', on: askSkip });
+  const next = !busy && canSkip() && freeNow() && [[10, 'お店が開くころまで'], [12, 'お昼まで'], [17, '夕方まで'], [19, '夜まで']].find(([h]) => S.t < h * 60 - 15); if (next) opts.push({ label: next[1], note: next[0] + ':00へ', on: () => waitTo(next[0]) });
   if (canSkip()) [[1, '明日の朝まで'], [7, '1週間'], [28, '1か月（4週間）'], [84, '3か月（12週間）']].forEach(([n, name]) => { if (n < left || n === 1 && left > 0) opts.push({ label: name, note: dayText(S.day + n) + 'の朝へ', main: n === 7 && !busy, on: () => askDays(n, name) }); });
   if (canSkip() && left > 1 && left < 999) opts.push({ label: '卒業の日の前まで', note: dayText(HUNT_DAYS) + 'の朝へ', on: () => askDays(left, '卒業の日の前まで') });
   sheet('スキップ', canSkip() ? 'どこまで進める？' + (wait.length ? '\n\nまだやることがあります：' + wait.join('、') : '') : '面接が終わってから、スキップできます。', opts.concat({ label: 'もどる', on: closeSheet }));

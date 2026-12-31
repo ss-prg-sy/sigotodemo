@@ -17,7 +17,7 @@ const lotBusy = id => { const f = landFirm(id); return !!S.field.build[id] || !!
 const lotTitle = b => { const f = landFirm(b.id), l = S.field.lots[b.id], w = S.field.build[b.id]; return f ? f.name : l ? ownName(b) : w ? w.name || LAND[w.k].name : ''; };
 // 動かすお金。いまの会社の本社とお店は会社から、ほかは自分のお金から
 function lotCarry(id) { const f = landFirm(id), l = S.field.lots[id], k = l && LAND[l.k].kind; return !f && !l ? 0 : Math.round(LOT_CARRY[f || k === 'tower' ? 2 : k === 'shop' || k === 'house' ? 0 : 1] * venCut('haul', 0.5)); }
-const lotByCo = id => { const f = landFirm(id), l = S.field.lots[id]; return !!S.biz && (f === S.biz || !!l && !!LAND[l.k].co && (S.biz.ven || []).some(v => v.lot === id)); };
+const lotByCo = id => { const f = landFirm(id), l = S.field.lots[id]; return !!S.biz && (f === S.biz || !!f && inGroup(coByFirm(f)) || !!l && !!LAND[l.k].co && (S.biz.ven || []).some(v => v.lot === id)); };
 const allVens = () => (S.biz ? S.biz.ven || [] : []).concat(S.firms.flatMap(f => f.keep && f.keep.ven || []));
 function swapLots(a, b) {
   const F = S.field, flip = x => x === a ? b : x === b ? a : x; [F.lots, F.build].forEach(M => { const p = M[a], q = M[b]; delete M[a]; delete M[b]; if (p) M[b] = p; if (q) M[a] = q; });
@@ -45,7 +45,7 @@ const BREAK_COST = 3e6;
 const breakOpt = b => ({ label: 'とりこわして空き地にする', note: lotIn() || (S.field.lots[b.id].o ? '先に、前の主人公から買いとる' : bigYen(BREAK_COST)), off: !!lotIn() || !!S.field.lots[b.id].o || S.money < BREAK_COST, on: () => sure('「' + ownName(b) + '」をとりこわす？', '自分のお金から ' + bigYen(BREAK_COST) + ' を使います。\n建てたときのお金（' + bigYen(S.field.lots[b.id].v) + '）は、もどりません。もとにはもどせません。', 'とりこわす', () => { const n = ownName(b); pay(BREAK_COST); delete S.field.lots[b.id]; S.log.push(FIELD_NAME + 'の「' + n + '」をとりこわした'); updateHud(); showField(); toast('空き地になった'); lotCard(b); }) });
 // 自社ビルごと、オフィス街とのどか野のあいだも引っこせる
 const hqCost = (from, to) => Math.round((from === 'cown' || to === 'cown' ? HQ_FAR : LOT_CARRY[2]) * venCut('haul', 0.5));
-function hqMove() {
-  const b = S.biz, at = lotOf(b), l = (at !== 'cown' && !landFirm('cown') ? [byId('cown')] : []).concat(freeLots());
-  sheet('本社ビルを引っこしする', 'いまのビルを、そのまま運びます。広さも階の数も変わりません。\n会社のお金：' + bigYen(b.cash), l.map(x => { const c = hqCost(at, x.id), name = x.id === 'cown' ? 'オフィス街の広場' : FIELD_NAME + '\n' + x.spotName; return { label: name.replace('\n', '・'), note: bigYen(c), off: b.cash < c, on: () => sure('本社を動かす？', '会社のお金から ' + bigYen(c) + ' を使います。' + (x.id === 'cown' ? '' : '\n会社へは、駅から電車で行きます。'), '動かす', () => { b.cash -= c; b.cur.o += c; b.lot = x.id; S.carAt = 'home'; syncBiz(); showField(); S.log.push('本社ビルを「' + name.replace('\n', '・') + '」へ動かした'); updateHud(); toast('本社の引っこしが終わった！'); bizHome('co'); }) }; }).concat({ label: 'もどる', on: bizOffice }), l.length ? null : el('p', 'gift', '空いている土地がありません。' + FIELD_NAME + '役場の「建物を引っこしする」なら、ほかの建物と入れかえられます。')); setFree('オフィス', bizOffice);
+function hqMove(co) {
+  const b = S.biz, h = co ? firmOf(coNew(co)) : b, end = () => co ? groupCard(co) : bizHome('co'), up = () => co ? coOffice(co) : bizOffice(), at = lotOf(h), l = (at !== 'cown' && !landFirm('cown') ? [byId('cown')] : []).concat(freeLots());
+  sheet(co ? '「' + h.name + '」のビルを引っこしする' : '本社ビルを引っこしする', 'いまのビルを、そのまま運びます。広さも階の数も変わりません。\n会社のお金：' + bigYen(b.cash), l.map(x => { const c = hqCost(at, x.id), name = x.id === 'cown' ? 'オフィス街の広場' : FIELD_NAME + '\n' + x.spotName; return { label: name.replace('\n', '・'), note: bigYen(c), off: b.cash < c, on: () => sure('ビルを動かす？', '会社のお金から ' + bigYen(c) + ' を使います。' + (x.id === 'cown' ? '' : '\n会社へは、駅から電車で行きます。'), '動かす', () => { b.cash -= c; b.cur.o += c; h.lot = x.id; if (!co) S.carAt = 'home'; syncBiz(); showField(); S.log.push('「' + h.name + '」のビルを「' + name.replace('\n', '・') + '」へ動かした'); updateHud(); toast('ビルの引っこしが終わった！'); end(); }) }; }).concat({ label: 'もどる', on: up }), l.length ? null : el('p', 'gift', '空いている土地がありません。' + FIELD_NAME + '役場の「建物を引っこしする」なら、ほかの建物と入れかえられます。')); setFree('オフィス', up);
 }

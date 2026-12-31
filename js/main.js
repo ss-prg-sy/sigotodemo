@@ -103,7 +103,7 @@ function tick(dt) {
     if (working() && S.t >= endAt()) { me.path = []; endWork(); return; }
     if (!me.path.length && wantPlace) { const b = wantPlace; wantPlace = null; enterPlace(b); }
     updateHud(); updateFoot();
-  } else if (!playing) stepPeople(dt, S.t);
+  } else if (!playing) stepPeople(dt, S.t); else if (desk.on && S.biz) deskTick(dt);
 }
 // 重い機械では、絵の細かさを自動で下げてなめらかさを守る
 let slow = 0, frames = 0, lastAvg = 0, speedDone = false;

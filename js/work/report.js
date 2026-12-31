@@ -12,11 +12,11 @@ function coTone(c, m) {       // 調子：1がふつう。ゆっくりした波�
   const s = c.firm ? S.firms[c.id - BASE_CO].born + 500 : c.id + 1, w = CO_WAVE[c.type] || 0.3;
   return Math.max(0.15, 1 + w * (Math.sin(m * (0.8 + rnd(s, 3) * 0.5) + rnd(s, 7) * 6.28) * 0.65 + (rnd(s, m) - 0.5) * 0.7));
 }
-function menAt(c, ago) { const l = c.firm && S.firms[c.id - BASE_CO].men || []; return !ago || !c.firm ? c.people : l[l.length - ago] || Math.max(1, Math.round(c.people / Math.pow(1.05, ago))); }
+function menAt(c, ago) { const m = grpMonth() - ago; if (ago && !c.firm) return Math.max(1, c.people - Object.entries(aidOf(c).hire || {}).reduce((a, [k, n]) => a + (+k > m ? n : 0), 0)); const l = c.firm && S.firms[c.id - BASE_CO].men || []; return !ago || !c.firm ? c.people : l[l.length - ago] || Math.max(1, Math.round(c.people / Math.pow(1.05, ago))); }
 function coMonth(c, ago) {
   const m = grpMonth() - (ago || 0), n = c.firm && m < Math.floor((S.firms[c.id - BASE_CO].born - 1) / 28) ? 0 : menAt(c, ago || 0),       // できる前の月は0
-    tone = coTone(c, m), gain = n * GAIN * tone, pay = n * c.pay * 1e4 / 12 * 1.16, etc = pay * 0.25 + n * 80000;       // 1.16=会社がはらう保険料など
-  return { m, tone, gain, pay, etc, sales: gain + pay + etc };
+    tone = coTone(c, m) + adUp(c, m), job = jobGain(c, m), gain = n * GAIN * tone * (1 + gearUp(c, m) + ownUp(c)) + job, pay = n * c.pay * 1e4 / 12 * 1.16, etc = pay * 0.25 + n * 80000;       // 1.16=会社がはらう保険料など
+  return { m, tone, gain, job, pay, etc, sales: gain + pay + etc };
 }
 const coDay = c => Math.round(coMonth(c).gain * SHARE / SHARE_DAYS / 100) * 100, toneWord = t => t > 1.25 ? '絶好調' : t > 1.07 ? '好調' : t > 0.9 ? 'ふつう' : t > 0.65 ? 'ひと休み' : '苦戦中';
 const grpGain = (gid, ago) => grpList(gid).reduce((a, c) => a + coMonth(c, ago).gain, 0);
@@ -32,6 +32,6 @@ const gainRows = c => { const a = coMonth(c), b = coMonth(c, 1); return [['今�
 function coReport(c) {
   const a = coMonth(c), body = el('div'), news = CO_NEWS[c.type] || CO_NEWS.sier;
   body.append(el('p', 'say', '「' + (a.tone > 1.07 ? news[0] : a.tone > 0.9 ? 'いつもどおり、落ちついて仕事ができています。' : news[1]) + '」'), el('h3', 'part', '6か月の利益（円）'), gainBars(k => coMonth(c, k).gain), el('h3', 'part', '今月の内わけ（見こみ）'),
-    listBox([['売上', bigYen(a.sales)], ['人にかかるお金', '-' + bigYen(a.pay)], ['家賃や機械など', '-' + bigYen(a.etc)], ['のこる利益', bigYen(a.gain) + '\n売上の' + Math.round(a.gain / a.sales * 100) + '%'], ['社員1人あたりの利益', bigYen(a.gain / c.people)], ['グループに入るお金（1日）', '+' + bigYen(coDay(c)) + '\n利益の3割']]));
+    listBox([['売上', bigYen(a.sales)], ...(a.job ? [['うち、わたした仕事の利益', bigYen(a.job)]] : []), ['人にかかるお金', '-' + bigYen(a.pay)], ['家賃や機械など', '-' + bigYen(a.etc)], ['のこる利益', bigYen(a.gain) + '\n売上の' + Math.round(a.gain / a.sales * 100) + '%'], ['社員1人あたりの利益', bigYen(a.gain / c.people)], ['グループに入るお金（1日）', '+' + bigYen(coDay(c)) + '\n利益の3割']]));
   sheet(c.name + 'の業績', '調子：' + toneWord(a.tone), [{ label: '見学にもどる', main: 1, on: tourCard }], body); setFree(c.name, tourCard);
 }

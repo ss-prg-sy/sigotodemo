@@ -13,7 +13,12 @@ function toast(s) {
 // ・中身が変わっていなければ、前の画面をそのまま出す
 // ・応募した・時間が進んだなどで変わっていたら、MENU の画面だけ新しく開き直す（答えた問題や払った画面へは、もどれない）
 let card = null, from = null;       // card=いまのカード { title, prev, out:自分で決めた出口, close:閉じてよい, hold:もどれない知らせ, again:開き直し方, lock }
-const stamp = () => JSON.stringify([S, scene, overview, lookout]);
+// 「経営」を開いているあいだは、時計がゆっくり進む（1秒で1分）。進んだ分は、ボタンを押したときと閉じたときに S.t へ入れる。定時か22時で止まる
+const desk = { on: 0, add: 0, sum: 0 }, clockNow = () => clockText(S.t + desk.add);
+function deskPay() { const n = Math.floor(desk.add); if (n > 0) { desk.add -= n; S.t += n; desk.sum += n; } }
+function deskSet(on) { deskPay(); desk.on = on; if (!on) desk.add = 0; }
+function deskTick(dt) { const max = working() ? endAt() : 22 * 60; if (S.t + desk.add < max) desk.add = Math.min(max - S.t, desk.add + dt); const t = clockNow(), c = $('sheet').querySelector('.now'); setText($('hTime'), t); if (c) setText(c, t); }
+const stamp = () => JSON.stringify([Object.assign({}, S, { t: Math.round((S.t - desk.sum) * 10) }), scene, overview, lookout]);       // 経営中に進んだ時間だけなら、前の画面へそのままもどれる
 const placeKey = () => [S.day, scene, shopIn && shopIn.id, shopF, offF, tour, S.phase, S.visit, S.company, S.worked, !!S.work].join();
 const usable = p => { for (const now = stamp(), key = placeKey(); p; p = p.prev) if (!p.skip && (p.at === now || p.again && p.key === key)) return p; return null; };
 const above = () => card && !card.hold ? card.prev = usable(card.prev) : null;       // 1つ上の画面
@@ -39,10 +44,10 @@ function goBack() {
 }
 // いつ開き直しても損も得もしない画面。TOP は道のはじまり（ここより上はない）
 const TOP = ['enterHome', 'enterBuilding', 'huntNote', 'careerNote', 'placeList', 'bizHome'];
-const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'schoolHome', 'kidList', 'kidCard', 'enterEstate', 'enterCarShop', 'carDetail', 'sellList', 'parkHome', 'garageHome', 'betHome', 'betTable', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'moveMap', 'plotHome', 'splitList', 'enterOwn', 'rentPick', 'reqHome', 'timeline', 'feteHome', 'bossHome', 'salesHome', 'venHome', 'venPick', 'venCard', 'subHome', 'treeHome', 'lotMove', 'hqMove', 'groupHome', 'groupCard', 'groupAsk', 'groupRename'];
+const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'schoolHome', 'kidList', 'kidCard', 'enterEstate', 'enterCarShop', 'carDetail', 'sellList', 'parkHome', 'garageHome', 'betHome', 'betTable', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'moveMap', 'plotHome', 'splitList', 'enterOwn', 'rentPick', 'reqHome', 'timeline', 'feteHome', 'bossHome', 'salesHome', 'venHome', 'venPick', 'venCard', 'subHome', 'treeHome', 'lotMove', 'hqMove', 'groupHome', 'groupCard', 'groupAsk', 'groupRename', 'passHome', 'fundHome', 'fundPlan', 'coOffice', 'coOfficeList', 'coLand'];
 function setMenus() {
   MENU.forEach(n => { const f = window[n]; window[n] = (...a) => {
-    if (TOP.includes(n)) from = null;
+    if (TOP.includes(n)) { from = null; deskSet(n === 'bizHome' && S.biz ? 1 : 0); }
     const was = card; f(...a);
     if (card && card !== was) { card.again = () => window[n](...a); card.key = placeKey(); card.free = 1; card.hold = 0; showExit(); }
   }; });
@@ -57,6 +62,7 @@ function stepCard(...a) { sheet(...a); lockCard(); }
 let downOut = false;
 $('back').addEventListener('pointerdown', e => { downOut = e.target === $('back'); });
 $('back').addEventListener('click', e => {
+  deskPay();
   if (e.target === $('back')) { const x = exitOf(); if (downOut && x) x(); downOut = false; e.stopPropagation(); return; }     // カードの外をタップ＝もどる
   if (card) { card.nodes = [...$('sheet').childNodes]; card.top = $('sheet').scrollTop; card.cls = $('sheet').className; card.at = stamp(); from = card; }
 }, true);
@@ -69,7 +75,7 @@ function sheet(title, lead, opts, body) {
   card = { title, prev, hold, close: !!opts && opts.some(o => o.on === closeSheet && !o.off) };
   const s = $('sheet'), top = el('div', 'top'), x = el('button', 'exit'), bk = el('button', 'bk'); bk.onclick = () => { const f = exitOf(); if (f) f(); };
   x.onclick = () => { if (canShut() && (!above() || !$('sheet').querySelector('.steps'))) return closeSheet(); const f = exitOf(); if (f) f(); };
-  top.append(bk, el('h2', '', title), x); s.className = ''; s.replaceChildren(top); s.scrollTop = 0;
+  top.append(bk, el('h2', '', title)); if (desk.on) top.append(el('span', 'now', clockNow())); top.append(x); s.className = ''; s.replaceChildren(top); s.scrollTop = 0;
   if (lead) s.append(el('p', 'lead', lead));
   if (body) s.append(body);
   if (opts && opts.length) {
@@ -87,7 +93,7 @@ function sheet(title, lead, opts, body) {
   return s;
 }
 let waiting = [];         // 朝の知らせが重なったとき、閉じるたびに次を出す
-function closeSheet() { $('back').hidden = true; sheetOpen = false; card = from = null; if (waiting.length) waiting.shift()(); }
+function closeSheet() { deskSet(0); $('back').hidden = true; sheetOpen = false; card = from = null; if (waiting.length) waiting.shift()(); }
 // タブ：1つのカードを何枚かに分ける。list = [[名前, 見出し, しるし]]
 function tabBar(list, now, go) {
   const d = el('div', 'tabs'); list.forEach(([k, name, mark]) => { const b = el('button', (k === now ? 'on' : '') + (mark ? ' mark' : ''), name); b.setAttribute('aria-pressed', k === now); b.onclick = () => go(k); d.append(b); }); return d;
@@ -112,7 +118,7 @@ function setText(e, s) { if (e.textContent !== s) e.textContent = s; }
 const barWas = {};
 function setBar(id, n) { const v = Math.round(n * 2) / 2 + '%'; if (barWas[id] !== v) $(id).style.width = barWas[id] = v; }
 function updateHud() {
-  setText($('hTime'), clockText(S.t));
+  setText($('hTime'), clockNow());
   setText($('hDay'), dayText(S.day) + '（' + WEEK[weekIdx()] + '）' + (S.rain ? '雨' : '晴れ'));
   setText($('hMoney'), yen(S.money));
   const r = rankIdx(), a = RANKS[r], b = RANKS[r + 1];
