@@ -206,6 +206,17 @@ function trainX(now) {
   return null;
 }
 
+// 町の絵（drawWorld）と、1枚の絵（still.js の drawStill）で共通の準備
+function sunlight(sun, tint, dark, time, gloom) {
+  const L = Math.hypot(...sun); gl.useProgram(prog); gl.uniformMatrix4fv(U.VP, false, view.m); gl.uniform3f(U.sun, sun[0] / L, sun[1] / L, sun[2] / L); gl.uniform3fv(U.tint, tint); gl.uniform3f(U.mul, 1, 1, 1); gl.uniform1f(U.dark, dark); gl.uniform1f(U.time, time); gl.uniform1f(U.gloom, gloom);
+}
+function shadeOn() {       // ここからは、影の地図に描く
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, smapF); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.pass, 1); gl.uniform1i(U.mode, 2);
+}
+function shadeOff() { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, smapT); gl.activeTexture(gl.TEXTURE0); }
+function paintSky() { gl.uniform1i(U.pass, 2); gl.uniform1i(U.mode, 3); gl.depthMask(false); draw(skyQ); gl.depthMask(true); }
+
 function drawWorld(now, dt, me, target, overview) {
   // sc = 移動の場面。カメラと、走る電車や車だけを入れかえる
   const sc = shot && shot(now), keep = [Object.assign({}, cam), TAN]; if (sc) { me = null; target = null; TAN = tanOf(48) * Math.min(1, Math.sqrt(0.85 / (vw / vh))); Object.assign(cam, sc.see, { s: vh / 2 / (sc.see.dist * TAN) }); }
@@ -216,12 +227,12 @@ function drawWorld(now, dt, me, target, overview) {
   tint = mix(tint, [1.1, 0.8, 0.63], sky.dusk * 0.85); tint = mix(tint, [0.3, 0.36, 0.66], sky.dark);
   if (room) tint = [1, 1, 1];             // 会社の中は、いつも明るい
   // 太陽の向き。朝は東から、夕方は西から。影の長さと向きもこれで決まる
-  const sx = room ? 0.12 : clamp((h - 10.4) / 6.5, -1, 1), shx = sky.dark > 0.95 ? 0.5 : sx * 1.05, shz = room ? -0.12 : -0.55, sun = [-shx, 1.05, -shz + 0.1], L = Math.hypot(...sun);
+  const sx = room ? 0.12 : clamp((h - 10.4) / 6.5, -1, 1), shx = sky.dark > 0.95 ? 0.5 : sx * 1.05, shz = room ? -0.12 : -0.55, sun = [-shx, 1.05, -shz + 0.1];
   const gloom = rain ? 1 : 0, low = mix(mix([0.7, 0.87, 0.98], [0.72, 0.77, 0.83], gloom), [1, 0.78, 0.55], sky.dusk * 0.8), top = mix([0.07, 0.36, 0.86], [0.5, 0.57, 0.67], gloom);
   const bg = room ? [0.74, 0.84, 0.93] : low.map((c, i) => c * tint[i]), power = (rain ? 0.3 : 1) * (1 - sky.dark * 0.55);
   // 影の地図がおおう広さ。いま見ている場所のまわり
   const far = overview || !playing, R = sc ? sc.R : room ? (overview ? Math.max(16, MAP_W * 0.62) : 16) : far ? 62 : 24, fwd = far ? 16 : 3, px = R / 1024, cx = Math.round((cam.x - Math.sin(cam.yaw) * fwd) / px) * px, cz = Math.round((cam.z - Math.cos(cam.yaw) * fwd) / px) * px, D = vh / 2 / (cam.s * TAN);
-  gl.useProgram(prog); gl.uniformMatrix4fv(U.VP, false, view.m); gl.uniform3f(U.sun, sun[0] / L, sun[1] / L, sun[2] / L); gl.uniform3fv(U.tint, tint); gl.uniform3f(U.mul, 1, 1, 1); gl.uniform1f(U.dark, sky.dark); gl.uniform1f(U.time, now / 1000 % 3600); gl.uniform1f(U.gloom, gloom);
+  sunlight(sun, tint, sky.dark, now / 1000 % 3600, gloom);
   gl.uniform4f(U.sh, shx, shz, cx, cz); gl.uniform1f(U.shR, R); gl.uniform3fv(U.eye, view.E); gl.uniform3fv(U.fogCol, bg); gl.uniform3fv(U.skyTop, top.map((c, i) => c * tint[i])); gl.uniform2f(U.fog, room ? 1e5 : D * 1.5, 330);
   gl.uniform3fv(U.amb, room ? [0.8, 0.8, 0.82] : rain ? [0.78, 0.8, 0.84] : [0.62, 0.67, 0.77]); gl.uniform3fv(U.sunc, (room ? [0.3, 0.29, 0.27] : [0.52, 0.48, 0.39]).map(c => c * power));
   gl.uniformMatrix3fv(U.ray, false, [...view.R.map(c => c * TAN * view.a), ...view.Up.map(c => c * TAN), ...view.F]);
@@ -237,14 +248,12 @@ function drawWorld(now, dt, me, target, overview) {
   hole(0); if (me) gl.uniform2f(U.who, me.x + 0.5, me.y + 0.62);
   const lit = inShade(shx, shz, cx, cz, R), near = crowd.filter(([w]) => { const x = w.x + 0.5, z = w.y + 0.6; return lit([x - 1, 0, z - 1], [x + 1, 2, z + 1]); }), seenCrowd = crowd.filter(([w]) => { const x = w.x + 0.5, z = w.y + 0.6; return inView([x - 1, 0, z - 1], [x + 1, 2.2, z + 1]); });
   // 1回目：太陽から見た「影の地図」
-  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST);
-  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, smapF); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.pass, 1); gl.uniform1i(U.mode, 2);
+  shadeOn();
   if (here) drawParts(town, lit); if (out && (far || sc || quality > 1)) drawParts(out.m, lit); if (tm) draw(train, tm); drawCars(); near.forEach(([w, p]) => drawBody(w, p, k)); if (rain) near.forEach(([w, p]) => drawUmbrella(w, p, k));
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, smapT); gl.activeTexture(gl.TEXTURE0);
+  shadeOff();
   // 2回目：画面に描く
   gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-  if (!room && Math.tan(cam.pitch) / TAN < 1) { gl.uniform1i(U.pass, 2); gl.uniform1i(U.mode, 3); gl.depthMask(false); draw(skyQ); gl.depthMask(true); }
+  if (!room && Math.tan(cam.pitch) / TAN < 1) paintSky();
   gl.uniform1i(U.pass, 0); if (out) { if (out.w) { gl.uniform1i(U.mode, 4); draw(out.w); } gl.uniform1i(U.mode, 0); bind(texOut, texOutLit); draw(out.f); hole(1); drawParts(out.m, inView); hole(0); }
   bind(texWall, texWallLit); gl.uniform1i(U.mode, 0); if (here) draw(flatM);
   bind(texGround, texGroundLit); gl.uniform1i(U.mode, 1); if (here) draw(ground);

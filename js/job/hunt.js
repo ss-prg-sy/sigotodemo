@@ -2,7 +2,7 @@
 // S.hunt = { self, study, talk: 実力の3つの柱, know: 会社ごとの理解, apps: 応募のようす, mail: 朝に届く知らせ }
 const HUNT_DAYS = 28;
 const hunting = () => S.phase === 'hunt';
-const newHunt = () => ({ self: 12, study: 14, talk: 10, know: {}, apps: {}, mail: [], fails: 0 });
+const newHunt = () => ({ self: 12, study: 14, talk: 10, know: {}, apps: {}, fails: 0 });
 const power = () => Math.round((S.hunt.self + S.hunt.study + S.hunt.talk) / 3);
 const needOf = c => Math.round(8 + c.need / 1900 * 72);           // 新卒に求められる実力（8〜80）
 const STRETCH = 6;                                                 // 実力が少し足りなくても応募できる幅

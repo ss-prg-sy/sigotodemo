@@ -27,8 +27,8 @@ function autoSlot(jobs, tough) {
   S.sk[k] = sk(k) + n; addSta(-Math.round(tough * (0.7 + myCo().busy * 0.1))); addMood(-5); addExp(n * 10); return n;
 }
 function autoWork(all) {
-  const w = S.work, e0 = S.exp; let sum = 0, count = 0; me.path = []; wantPlace = null;
-  do { const n = autoSlot(w.task ? [w.task] : Object.keys(roleJobs()), isRemote() ? 11 : 14); w.stars.push(n); sum += n; count++; w.task = null; w.opts = null; S.t = Math.max(S.t, slotEnd(w.slot)); w.slot++; } while (all && w.slot < SLOTS.length);
+  const w = S.work, e0 = S.exp; let sum = 0; me.path = []; wantPlace = null;
+  do { const n = autoSlot(w.task ? [w.task] : Object.keys(roleJobs()), isRemote() ? 11 : 14); w.stars.push(n); sum += n; w.task = null; w.opts = null; S.t = Math.max(S.t, slotEnd(w.slot)); w.slot++; } while (all && w.slot < SLOTS.length);
   syncPeople(true); updateHud(); closeSheet();
   if (w.slot >= SLOTS.length) return endWork();
   toast('仕事が終わった。星' + sum + 'こ・経験+' + (S.exp - e0));

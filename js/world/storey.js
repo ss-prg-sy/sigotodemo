@@ -87,10 +87,10 @@ function paintHall(c) {
   c.fillStyle = food ? 'rgba(255,255,255,.5)' : '#ddd2bd'; if (food) c.fillRect(0, 2, p.w, 1.4); else [[0, 13, 22, 1], [4, 1, 1, 13], [4, 1, 17, 1], [20, 1, 1, 13], [12, 1, 1, 13]].forEach(r => c.fillRect(...r)); if (food) c.fillRect(0, 13, 5, 1);
 }
 function makeHallMesh(uv) {
-  const m = new Mesh(), f = new Mesh(), p = floor, food = p.hall === 'food', W = p.w, H = p.h, wall = food ? [0.95, 0.92, 0.86] : [0.86, 0.91, 0.94], wood = [0.86, 0.66, 0.42], leg = [0.45, 0.48, 0.54], leaf = [0.36, 0.66, 0.26], e = p.at[0], z = e.y + e.h;
-  const pic = (k, x, y, z, w, h) => m.quad([x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [0, 0, 1], ONE, uv[k]);
+  const m = new Mesh(), f = new Mesh(), p = floor, food = p.hall === 'food', W = p.w, H = p.h, wall = food ? [0.95, 0.92, 0.86] : [0.86, 0.91, 0.94], wood = [0.86, 0.66, 0.42], leg = [0.45, 0.48, 0.54], leaf = [0.36, 0.66, 0.26], e = p.at[0];
+  const pic = picOn(m, uv);
   f.box(-0.25, -0.5, -0.25, W + 0.25, -0.02, H + 0.25, [0.62, 0.6, 0.58]); f.box(-0.25, 0, -0.25, W + 0.25, 2.36, -0.01, wall); m.quad([0, 0, 0], [W, 0, 0], [W, 2.3, 0], [0, 2.3, 0], [0, 0, 1], ONE, uv.sky); [[-0.25, 0], [W, W + 0.25]].forEach(([a, b]) => f.box(a, 0, -0.01, b, food ? 1.25 : 0.7, H, wall));
-  m.box(0, 0, e.y, e.w, 1.9, z - 0.02, [0.9, 0.92, 0.94]); pic('elev', 0, 0, z, e.w, 1.9); m.box(0, 1.9, z - 0.12, e.w, 2.52, z - 0.02, [0.2, 0.23, 0.31]); pic('logo', 0.04, 1.94, z, e.w - 0.08, 0.54);
+  liftMesh(m, e, pic);
   if (food) {
     m.box(8, 0, 1, 20, 0.8, 1.9, [0.94, 0.9, 0.83]); m.box(7.95, 0.8, 0.95, 20.05, 0.88, 2, wood);
     for (let i = 0; i < 9; i++) { const x = 8.8 + i * 1.3, c = [[0.85, 0.45, 0.3], [0.95, 0.8, 0.45], [0.5, 0.7, 0.35]][i % 3]; m.tube(x, 0.88, 1.5, 0.98, 0.26, 0.3, [0.8, 0.83, 0.86], 10); m.tube(x, 0.98, 1.5, 1.02, 0.25, 0.2, c, 10); }

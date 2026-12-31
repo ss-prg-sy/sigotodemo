@@ -102,7 +102,7 @@ function stepShop(dt) {
 function paintShop(c) {
   const p = shopMap, [a, b, plank] = p.rug, mid = Math.floor(p.w0 / 2);
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { c.fillStyle = (plank ? y : x + y) % 2 ? a : b; c.fillRect(x, y, 1, 1); }
-  if (plank) { c.fillStyle = 'rgba(70,40,15,.2)'; for (let y = 0; y < p.h; y += 0.5) { c.fillRect(0, y, p.w, 0.03); for (let x = rnd(y * 2, 3) * 3; x < p.w; x += 3) c.fillRect(x, y, 0.03, 0.5); } }
+  if (plank) plankLines(c, p, 'rgba(70,40,15,.2)');
   const gr = c.createLinearGradient(0, 0, 0, 1.2); gr.addColorStop(0, 'rgba(40,30,40,.28)'); gr.addColorStop(1, 'rgba(40,30,40,0)'); c.fillStyle = gr; c.fillRect(0, 0, p.w, 1.2);
   p.at.filter(t => t.clerk).forEach(t => { rr(c, t.door.x - 0.35, t.door.y + 0.12, 1.7, 0.8, 0.15, 'rgba(255,255,255,.35)'); });
   if (p.many) { c.fillStyle = '#aab2bb'; c.fillRect(p.w0, 0, 2, p.h); c.fillStyle = '#bcc4cc'; c.fillRect(p.w0 + 0.12, 0.1, 1.76, p.h - 0.2); }
@@ -143,7 +143,7 @@ function makeShopMesh(uv) {
     },
     table(x, y) { m.tube(x + 0.5, 0, y + 0.5, 0.4, 0.06, 0.06, leg, 5); m.tube(x + 0.5, 0.4, y + 0.5, 0.46, 0.42, 0.42, top, 12); [[-0.5, [0.8, 0.42, 0.28]], [1.5, [0.8, 0.42, 0.28]]].forEach(([a, c]) => stool(x + a, y + 0.55, c)); m.tube(x + 0.42, 0.46, y + 0.5, 0.56, 0.05, 0.06, white, 7); },
     stool(x, y) { stool(x + 0.5, y + 0.55, [0.72, 0.28, 0.22]); },
-    plant(x, y) { m.tube(x + 0.5, 0, y + 0.5, 0.32, 0.17, 0.22, white, 9); [[0, 0.75, 0], [0.16, 0.6, 0.1], [-0.17, 0.62, 0.05], [0.03, 0.58, -0.17]].forEach(([a, h, b]) => m.ball(x + 0.5 + a, h, y + 0.5 + b, 0.17, 0.28, 0.17, leaf, 7, 5)); },
+    plant(x, y) { plantMesh(m, x, y, white, leaf); },
     pole(x) { B(x + 0.3, 0, 0, 0.4, 2.4, 0.4, white); B(x + 0.2, 0, 0.4, 0.6, 1.2, 1.6, wall); },
     pot(x, y) { B(x + 0.05, 0, y + 0.1, 0.9, 0.6, 0.7, [0.7, 0.72, 0.75]); m.tube(x + 0.5, 0.6, y + 0.45, 1, 0.3, 0.32, [0.55, 0.57, 0.6], 12); m.tube(x + 0.5, 0.98, y + 0.45, 1.01, 0.28, 0.28, [0.9, 0.72, 0.4], 12); [[0, 1.25], [0.08, 1.5], [-0.06, 1.75]].forEach(([a, h], i) => m.ball(x + 0.5 + a, h, y + 0.45, 0.13 - i * 0.02, 0.09, 0.1, white, 6, 4)); },
     lantern(x) { m.ball(x, 1.75, 0.35, 0.24, 0.32, 0.24, [0.88, 0.24, 0.18], 10, 7); [2.05, 1.42].forEach(h => m.tube(x, h, 0.35, h + 0.06, 0.13, 0.13, [0.15, 0.13, 0.13], 8)); },

@@ -19,7 +19,7 @@ function feteDone(x) {
 }
 const FETE_SAY = ['「この会社に来て、よかったです」', '「つぎの記念日も、いっしょにお祝いしましょう」', '「はじめのころの話、また聞かせてください」', '「おかわりしてもいいですか？」'];
 function feteShow(x) {
-  const b = S.biz, old = elderFolk(), crew = hereNow().filter(s => !old.some(p => p.name === s.p.name)).map(s => s.p), name = feteDone(x), body = el('div'), guests = old.slice(-4).concat(shuffle(crew).slice(0, 7 - Math.min(4, old.length))); updateHud();
+  const old = elderFolk(), crew = hereNow().filter(s => !old.some(p => p.name === s.p.name)).map(s => s.p), name = feteDone(x), body = el('div'), guests = old.slice(-4).concat(shuffle(crew).slice(0, 7 - Math.min(4, old.length))); updateHud();
   body.append(fetePicture(name, guests, FETES.indexOf(x))); old.slice(-2).forEach(p => body.append(el('p', 'say', p.name + '（' + p.job.split('・')[0] + '）「あのころの町に、この会社を見せてやりたいよ。おめでとう」'))); guests.filter(p => !p.elder).slice(0, 2).forEach((p, i) => body.append(el('p', 'say', p.name + FETE_SAY[(i * 2 + Math.floor(Math.random() * 2)) % 4])));
   sheet(name + 'パーティー', x.t, [{ label: 'かんぱい！', main: 1, on: closeSheet }], body);
 }

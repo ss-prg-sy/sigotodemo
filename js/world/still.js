@@ -6,16 +6,15 @@ function drawStill(cvs, w, h, parts, see, opt) {
   const keep = [Object.assign({}, cam), TAN, vw, vh, view], k = Math.min(1, cv.width / w, cv.height / h), pw = Math.floor(w * k), ph = Math.floor(h * k), night = opt.night ? 1 : 0;
   vw = w; vh = h; TAN = see.tan || 0.25; Object.assign(cam, { x: see.x, y: see.y || 0, z: see.z, yaw: see.yaw, pitch: see.pitch, s: h / 2 / (see.dist * TAN) }); setCamera();
   const mine = [], list = parts.map(p => { if (p.o instanceof Mesh) { const o = upload(p.o); mine.push(o); return Object.assign({}, p, { o }); } return p; });
-  const sh = opt.sh || [-0.45, -0.55], sun = [-sh[0], 1.05, -sh[1]], L = Math.hypot(...sun), R = opt.R || 9, bg = opt.bg || [0.86, 0.92, 0.97], tint = opt.tint || [1, 1, 1];
-  gl.useProgram(prog); gl.uniformMatrix4fv(U.VP, false, view.m); gl.uniform3f(U.sun, sun[0] / L, sun[1] / L, sun[2] / L); gl.uniform3fv(U.tint, tint); gl.uniform3f(U.mul, 1, 1, 1); gl.uniform1f(U.dark, night); gl.uniform1f(U.time, 20); gl.uniform1f(U.gloom, 0);
+  const sh = opt.sh || [-0.45, -0.55], sun = [-sh[0], 1.05, -sh[1]], R = opt.R || 9, bg = opt.bg || [0.86, 0.92, 0.97], tint = opt.tint || [1, 1, 1];
+  sunlight(sun, tint, night, 20, 0);
   gl.uniform4f(U.sh, sh[0], sh[1], see.x, see.z); gl.uniform1f(U.shR, R); gl.uniform3fv(U.eye, view.E); gl.uniform3fv(U.fogCol, bg); gl.uniform3fv(U.skyTop, opt.top || bg); gl.uniform2f(U.fog, 1e5, 330); gl.uniform4f(U.hole, 0, 0, 0, 0);
   gl.uniform3fv(U.amb, opt.amb || [0.66, 0.69, 0.75]); gl.uniform3fv(U.sunc, opt.sunc || [0.46, 0.42, 0.35]); gl.uniformMatrix3fv(U.ray, false, [...view.R.map(v => v * TAN * view.a), ...view.Up.map(v => v * TAN), ...view.F]);
-  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); bind(texWall, texWallLit);
+  bind(texWall, texWallLit);
   const all = () => list.forEach(p => { gl.uniform3fv(U.mul, p.mul || ONE); draw(p.o, p.M); });
-  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, smapF); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.pass, 1); gl.uniform1i(U.mode, 2); all();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, smapT); gl.activeTexture(gl.TEXTURE0);
+  shadeOn(); all(); shadeOff();
   gl.viewport(0, 0, pw, ph); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  if (opt.top) { gl.uniform1i(U.pass, 2); gl.uniform1i(U.mode, 3); gl.depthMask(false); draw(skyQ); gl.depthMask(true); }
+  if (opt.top) paintSky();
   gl.uniform1i(U.pass, 0); gl.uniform1i(U.mode, 0); all();
   c.drawImage(cv, 0, cv.height - ph, pw, ph, 0, 0, w, h);
   const vm = view.m; cvs.at = p => { const f = i => vm[i] * p[0] + vm[i + 4] * p[1] + vm[i + 8] * p[2] + vm[i + 12], q = f(3); return [(f(0) / q + 1) * 50, (1 - f(1) / q) * 50]; };   // 立体の点が、絵の何%の場所か
@@ -35,7 +34,7 @@ function drawRoom(cvs) {
   const win3 = (x, y, w, h, kind) => {
     B(x - 0.06, y - 0.06, 0, w + 0.12, h + 0.12, 0.05, white); m.quad([x, y, 0.055], [x + w, y, 0.055], [x + w, y + h, 0.055], [x, y + h, 0.055], [0, 0, 1], night ? [0.1, 0.14, 0.32] : [0.52, 0.79, 0.98]);
     const q = (a, b, a1, b1, z, c, g2) => { a = Math.max(a, x); a1 = Math.min(a1, x + w); b1 = Math.min(b1, y + h); if (a1 > a && b1 > b) m.quad([a, b, z], [a1, b, z], [a1, b1, z], [a, b1, z], [0, 0, 1], c, g2 ? [GLOW, GLOW, GLOW, GLOW] : null); };
-    if (kind === 'garden') { q(x, y, x + w, y + h * 0.42, 0.057, night ? [0.1, 0.22, 0.18] : [0.5, 0.78, 0.3]); [0.2, 0.55, 0.85].forEach((a, i) => m.ball(x + w * a, y + h * 0.45, 0.06, 0.2, 0.24, 0.012, night ? [0.12, 0.28, 0.18] : [0.3, 0.62, 0.18], 10, 6)); }
+    if (kind === 'garden') { q(x, y, x + w, y + h * 0.42, 0.057, night ? [0.1, 0.22, 0.18] : [0.5, 0.78, 0.3]); [0.2, 0.55, 0.85].forEach(a => m.ball(x + w * a, y + h * 0.45, 0.06, 0.2, 0.24, 0.012, night ? [0.12, 0.28, 0.18] : [0.3, 0.62, 0.18], 10, 6)); }
     else { q(x, y, x + w, y + h * 0.3, 0.057, night ? [0.07, 0.14, 0.34] : [0.13, 0.45, 0.76]); for (let i = 0; i < w / 0.24; i++) { const bx = x + i * 0.24, bh = h * (0.25 + rnd(i, 7 + x) * 0.5); q(bx, y, bx + 0.2, y + bh, 0.06, night ? [0.2, 0.25, 0.45] : rnd(i, 2) > 0.5 ? [0.9, 0.93, 0.96] : [0.32, 0.55, 0.8]); for (let r = 0.06; r < bh - 0.04; r += 0.1) [0.03, 0.12].forEach(a => { if (!night || rnd(i + r * 50, a * 90) > 0.4) q(bx + a, y + r, bx + a + 0.05, y + r + 0.05, 0.063, night ? ONE : [0.35, 0.5, 0.68], night); }); } }
     B(x + w / 2 - 0.02, y, 0.05, 0.04, h, 0.03, white);
   };

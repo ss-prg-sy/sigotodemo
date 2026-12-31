@@ -16,7 +16,7 @@ function bizFrom(f) {
 function takeBack() {
   const i = S.company - BASE_CO, f = S.firms[i], b = bizFrom(f), fix = l => l.filter(id => id !== BASE_CO + i).map(id => id > BASE_CO + i ? id - 1 : id);
   S.hist.push({ c: -1, n: f.name, d: tenure(), role: S.role }); S.firms.splice(i, 1); S.ng = fix(S.ng); S.likes = fix(S.likes); S.biz = b;
-  Object.assign(S, { company: -1, role: 'ceo', roleDay: S.day, sal: 1, coDay: S.day, proj: null, move: null, ot: null, rem: null, duty: null, solo: 0, kept: 0, trust: 0, carAt: 'home' }); S.ch = { apps: {}, scouts: [], plan: null };
+  newPost({ company: -1, role: 'ceo', sal: 1, duty: null, trust: 0 });
   syncBiz(); addMood(30); S.log.push('「' + b.name + '」の社長にもどった！'); remember('「' + b.name + '」の社長にもどった', 'work'); updateHud();
   sheet('おかえりなさい、社長！', '社員のみんなが、大きな拍手でむかえてくれた。\n今日からまた、あなたが社長です。', [{ label: '経営を見る', main: 1, on: () => bizHome() }, { label: 'とじる', on: closeSheet }], listBox([['会社', b.name], ['社員', menText(b.n + 1)], ['会社のお金', bigYen(b.cash)], ['オフィス', OWN.bld.name + ' ' + OWN.floor + '階'], ['社長の年収', bigYen(b.sal * 1e4)]])); setFree();
 }

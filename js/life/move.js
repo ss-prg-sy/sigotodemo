@@ -20,7 +20,7 @@ const SPOTS = {};
 function spotsFor(b) {
   const k = b.w + 'x' + b.h; if (SPOTS[k]) return SPOTS[k]; const l = SPOTS[k] = [];
   for (let y = 0; y < TOWN_H; y++) for (let x = 0; x < TOWN_W; x++) {
-    const [dx, dy] = frontOf(b, [x, y]); let ok = dy < TOWN_H - 1 && !(dy >= RIVER[0] && dy < RIVER[1]);
+    const [, dy] = frontOf(b, [x, y]); let ok = dy < TOWN_H - 1 && !(dy >= RIVER[0] && dy < RIVER[1]);
     for (let j = 0; ok && j < b.h; j++) for (let i = 0; ok && i < b.w; i++) ok = landAt(x + i, y + j);
     if (ok) l.push([x, y]);
   }

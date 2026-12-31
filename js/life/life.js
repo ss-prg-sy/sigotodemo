@@ -166,9 +166,9 @@ function driveWork() {
 }
 function driveHome() { const c = CARS[S.car.kind]; pay(c.gas); addMood(c.mood); drive('家へ', pick(['夜の道に、街の明かりが流れていく。', 'ラジオから、なつかしい曲。', '満員電車を思い出して、にっこり。']), c.min, () => { S.carAt = 'home'; goScene('town', doorOf(homeB())); }); }
 const TRIPS = [
-  { name: '海', min: 180, cost: 0, mood: 24, sta: -6, sky: [150, 205, 235], far: [70, 140, 185], text: '砂浜を歩いて、貝がらをひろった。' },
-  { name: '山の展望台', min: 240, cost: 500, mood: 27, sta: -8, sky: [170, 214, 235], far: [96, 140, 104], text: '雲が下に見えた。おにぎりがおいしい。' },
-  { name: '温泉', min: 300, cost: 2600, mood: 18, sta: 30, sky: [214, 206, 214], far: [130, 118, 128], text: '露天風呂で、肩まであったまった。' },
+  { name: '海', min: 180, cost: 0, mood: 24, sta: -6, text: '砂浜を歩いて、貝がらをひろった。' },
+  { name: '山の展望台', min: 240, cost: 500, mood: 27, sta: -8, text: '雲が下に見えた。おにぎりがおいしい。' },
+  { name: '温泉', min: 300, cost: 2600, mood: 18, sta: 30, text: '露天風呂で、肩まであったまった。' },
 ];
 function carMenu() {
   const c = CARS[S.car.kind], opts = [];

@@ -70,7 +70,7 @@ function estimateStage(q, order, how) {
   return stage(720, 330, parts, { x: 0, y: 1.08, z: 0, yaw: 0, pitch: 0.12, dist: 6.9, tan: 0.2 }, inLight(), [[[-1.63, 1.93, -1.9], '作業 ' + all + '日ぶん', 'flat'], [[0.75, 1.93, -1.9], men + '人', 'flat'], [[2.05, 1.93, -1.9], '予備 ' + spare + '日', 'flat']]);
 }
 // 自分の机：書類・電卓・パソコン。slips があれば領収書がならぶ
-function deskStage(slips, how, far) {
+function deskStage(slips, how) {
   const m = new Mesh(), B = jobRoom(m, 1), tags = []; B(-2.7, 0.62, -0.75, 5.4, 0.1, 2.2, DESK);
   B(-0.95, 0.72, -0.55, 1.9, 0.03, 0.4, INK); B(-0.06, 0.72, -0.42, 0.12, 0.25, 0.08, INK); B(-0.85, 0.92, -0.42, 1.7, 0.98, 0.07, INK); B(-0.78, 0.99, -0.35, 1.56, 0.84, 0.01, [0.9, 0.95, 1], true); B(-0.78, 1.7, -0.34, 1.56, 0.13, 0.01, SKYB, true);
   [0, 1, 2, 3].forEach(i => { B(-0.68, 1.55 - i * 0.14, -0.34, 0.12, 0.07, 0.01, [[1, 0.76, 0.25], SKYB, [0.45, 0.78, 0.4], [1, 0.6, 0.6]][i], true); B(-0.5, 1.57 - i * 0.14, -0.34, 0.55 + rnd(i, 3) * 0.5, 0.035, 0.01, [0.5, 0.6, 0.74], true); });
@@ -121,7 +121,7 @@ function talkStage(how, fresh) {
   if (fresh) talkNo = Math.floor(Math.random() * 14); const home = inHouse(), name = home ? '社員さん' : craftOf() ? craftOf().who : 'お客さま', p = guest(talkNo);
   return isRemote() ? callView(myCo(), p, name) : meetStage([{ p, name }], how);
 }
-const pickStage = (q, order, how) => { const at = NAME_POOL; return meetStage(order.map(t => { const n = t.split('さん')[0]; return { p: guest(Math.max(0, at.indexOf(n)) % 14), name: n + 'さん' }; }), 0); };
+const pickStage = (q, order) => { const at = NAME_POOL; return meetStage(order.map(t => { const n = t.split('さん')[0]; return { p: guest(Math.max(0, at.indexOf(n)) % 14), name: n + 'さん' }; }), 0); };
 const checkStage = (q, order, how) => { const s = order.map(t => t.split(' ')[0]); s.bad = order.indexOf(q.a[0]); return deskStage(s, how); };
 // 面接：相手の会社の面接官
 const ivStage = (p, name) => (q, order, how) => meetStage([{ p, name }], how);

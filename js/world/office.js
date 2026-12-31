@@ -55,7 +55,7 @@ function paintOffice(c) {
   const area = (x, y, w, h, a, b) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { c.fillStyle = (i + j) % 2 ? a : b; c.fillRect(x + i, y + j, 1, 1); } };
   const p = floor, look = OFFICE_LOOK[lookType()], ZONE = { meet: ['#dcd3c2', '#d6ccba'], board: ['#bcd0e4', '#b4cade'], server: ['#8c96a3', '#86909d'], rest: ['#dcc096', '#d5b88c'] };
   area(0, 0, p.w, p.h, tone(look.rug[0], 0.1), tone(look.rug[1], 0.12));                               // じゅうたん
-  if (look.plank) { c.fillStyle = 'rgba(120,80,40,.16)'; for (let y = 0; y < p.h; y += 0.5) { c.fillRect(0, y, p.w, 0.03); for (let x = rnd(y * 2, 3) * 3; x < p.w; x += 3) c.fillRect(x, y, 0.03, 0.5); } }
+  if (look.plank) plankLines(c, p, 'rgba(120,80,40,.16)');
   p.rooms.forEach(([a, b, k]) => { const x0 = a ? a - 0.5 : 0, x1 = Math.min(p.w, b + (b === p.w - 1 ? 1 : 0.5)); c.save(); c.beginPath(); c.rect(x0, 0, x1 - x0, 4.5); c.clip(); area(Math.floor(x0), 0, Math.ceil(x1 - x0) + 1, 5, ...ZONE[k]); c.restore(); });
   c.fillStyle = 'rgba(255,255,255,.62)'; if (p.tier) { c.fillRect(0, 13, 9, 1); c.fillRect(8, 5, 1, 9); c.fillRect(0, 5, p.w, 1); } if (p.tier > 2) { c.fillRect(8, 15, p.w - 8, 1); c.fillRect(23, 5, 1, p.h - 5); }      // 通路
   c.fillStyle = 'rgba(40,50,70,.13)'; p.isl.forEach(([x, y]) => c.fillRect(x - 0.1, y - 0.9, 3.2, 3.8));
@@ -87,10 +87,14 @@ function officeCells() {
     { key: 'rack', w: 0.9, h: 1.6, paint(c) { c.fillStyle = '#23283a'; c.fillRect(0, 0, 0.9, 1.6); for (let i = 0; i < 9; i++) { rr(c, 0.07, 0.08 + i * 0.165, 0.76, 0.13, 0.015, '#363d54'); for (let k = 0; k < 4; k++) { c.fillStyle = rnd(i, k) > 0.8 ? '#f0a94a' : '#66e0a0'; c.fillRect(0.5 + k * 0.075, 0.125 + i * 0.165, 0.04, 0.04); } } } },
   ];
 }
+const picOn = (m, uv) => (k, x, y, z, w, h) => m.quad([x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [0, 0, 1], ONE, uv[k]);
+function liftMesh(m, e, pic) { const z = e.y + e.h; m.box(0, 0, e.y, e.w, 1.9, z - 0.02, [0.9, 0.92, 0.94]); pic('elev', 0, 0, z, e.w, 1.9); m.box(0, 1.9, z - 0.12, e.w, 2.52, z - 0.02, [0.2, 0.23, 0.31]); pic('logo', 0.04, 1.94, z, e.w - 0.08, 0.54); }
+function plantMesh(m, x, y, pot, leaf) { m.tube(x + 0.5, 0, y + 0.5, 0.32, 0.17, 0.22, pot, 9); [[0, 0.75, 0], [0.16, 0.6, 0.1], [-0.17, 0.62, 0.05], [0.03, 0.58, -0.17]].forEach(([a, h, b]) => m.ball(x + 0.5 + a, h, y + 0.5 + b, 0.17, 0.28, 0.17, leaf, 7, 5)); }
+function plankLines(c, p, col) { c.fillStyle = col; for (let y = 0; y < p.h; y += 0.5) { c.fillRect(0, y, p.w, 0.03); for (let x = rnd(y * 2, 3) * 3; x < p.w; x += 3) c.fillRect(x, y, 0.03, 0.5); } }       // 板ばりの線
 function makeOfficeMesh(uv) {
   if (floor.hall) return makeHallMesh(uv);
   const m = new Mesh(), f = new Mesh(), p = floor, look = OFFICE_LOOK[lookType()], W = p.w, H = p.h, wall = [0.95, 0.96, 0.97], wood = look.wood, leg = [0.45, 0.48, 0.54], dark = [0.2, 0.23, 0.31];
-  const pic = (k, x, y, z, w, h) => m.quad([x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [0, 0, 1], ONE, uv[k]);
+  const pic = picOn(m, uv);
   f.box(-0.25, -0.5, -0.25, W + 0.25, -0.02, H + 0.25, [0.62, 0.6, 0.58]);
   for (let x = 0; x < W; x += 24) { const w = Math.min(24, W - x), [a, b, c, d] = uv.sky, k = a[0] + (b[0] - a[0]) * w / 24; m.quad([x, 0, 0], [x + w, 0, 0], [x + w, 2.3, 0], [x, 2.3, 0], [0, 0, 1], ONE, [a, [k, b[1]], [k, c[1]], d]); }
   f.box(-0.25, 0, -0.25, W + 0.25, 2.36, -0.01, wall); f.box(-0.25, 0, -0.01, 0, 1.25, H, wall); f.box(W, 0, -0.01, W + 0.25, 1.25, H, wall);
@@ -124,14 +128,14 @@ function makeOfficeMesh(uv) {
   if (p.lounge) { const [x, z, w, h] = p.lounge, cx = x + w / 2, cz = z + h / 2, big = h > 2; [[x + 0.1, z + 0.15, 1.8, h - 0.3], [x + w - 1.9, z + 0.15, 1.8, h - 0.3]].forEach(([a, b, v, u], i) => { m.box(a, 0.06, b, a + v, 0.3, b + u, [0.93, 0.62, 0.33]); m.box(i ? a + v - 0.3 : a, 0.3, b, i ? a + v : a + 0.3, 0.66, b + u, [0.85, 0.52, 0.26]); });
     m.tube(cx, 0, cz, 0.42, 0.75, 0.85, [0.93, 0.9, 0.85], 12); m.tube(cx, 0.4, cz, big ? 1.7 : 1.1, 0.09, 0.07, [0.5, 0.36, 0.24], 6); [[0, 0, 0], [0.42, -0.2, 0.2], [-0.4, -0.15, 0.1], [0.05, -0.2, -0.42]].forEach(([a, b, d]) => m.ball(cx + a, (big ? 2 : 1.35) + b, cz + d, 0.5, 0.42, 0.5, [0.36, 0.66, 0.26], 8, 6)); if (big) { round(x + 2.6, cz, 0.4); round(x + w - 2.6, cz, 0.4); } }
   // エレベーター・受付・部長席・コピー機
-  { const e = p.at[0], z = e.y + e.h; m.box(0, 0, e.y, e.w, 1.9, z - 0.02, [0.9, 0.92, 0.94]); pic('elev', 0, 0, z, e.w, 1.9); m.box(0, 1.9, z - 0.12, e.w, 2.52, z - 0.02, dark); pic('logo', 0.04, 1.94, z, e.w - 0.08, 0.54); }
+  liftMesh(m, p.at[0], pic);
   if (p.front) { m.box(5, 0, 13.05, 7, 0.62, 13.7, [0.75, 0.6, 0.45]); m.box(4.95, 0.62, 13, 7.05, 0.68, 13.78, [0.95, 0.93, 0.88]); m.ball(6.6, 0.84, 13.4, 0.14, 0.14, 0.14, [0.85, 0.5, 0.6], 7, 5); }
   if (p.boss) { const [x, z] = p.boss; desk(x, z, 2, 1); pc(x + 0.5, z + 0.4, 'down', 'code'); chair(x + 0.5, z - 0.38, 'down', [0.25, 0.22, 0.24]); m.box(x + 1.3, 0.46, z + 0.3, x + 1.8, 0.6, z + 0.7, [0.96, 0.96, 0.93]); }
   { const [x, z] = p.copy, d = p.tier ? 1.8 : 0.9; m.box(x + 0.1, 0, z + 0.1, x + 0.95, 0.75, z + d, [0.9, 0.91, 0.92]); m.box(x + 0.05, 0.75, z + 0.2, x + 0.95, 0.95, z + d - 0.2, [0.35, 0.38, 0.45]); }
   officeDeco(m, pic, lookType(), ...p.deco);
   if (p.ceo) ceoMesh(m, f, pic, chair, pc);
   // 観葉植物
-  p.plants.forEach(([x, y]) => { m.tube(x + 0.5, 0, y + 0.5, 0.32, 0.17, 0.22, [0.92, 0.9, 0.86], 9); [[0, 0.75, 0], [0.16, 0.6, 0.1], [-0.17, 0.62, 0.05], [0.03, 0.58, -0.17]].forEach(([a, h, b]) => m.ball(x + 0.5 + a, h, y + 0.5 + b, 0.17, 0.28, 0.17, [0.38, 0.7, 0.2], 7, 5)); });
+  p.plants.forEach(([x, y]) => plantMesh(m, x, y, [0.92, 0.9, 0.86], [0.38, 0.7, 0.2]));
   return { m, f };
 }
 
