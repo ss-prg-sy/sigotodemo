@@ -17,7 +17,7 @@ function remoteDesk(at) {
   const w = S.work; w.place = at; if (at === 'cafe') w.cafe = true;
   if (w.task) return runJob(w.task);
   if (lunchTime()) return sheet('お昼休み', '13:00まで自由時間。町のお店へ食べに行ってもいい。', [
-    { label: 'ここで軽く食べて、午後へ', note: '体力+5', main: 1, on: () => { addSta(5); S.t = 13 * 60; updateHud(); chooseJob(); } }, { label: '町へ出かける', on: closeSheet }]);
+    { label: 'ここで軽く食べて、午後へ', note: '体力+5', main: 1, on: () => { addSta(5); S.t = 13 * 60; updateHud(); chooseJob(); } }, { label: '町へ出かける', on: at === 'home' ? leaveShop : closeSheet }]);
   chooseJob();
 }
 function remoteOption(at) {

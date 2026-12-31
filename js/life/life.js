@@ -90,8 +90,8 @@ const HOME_FUN = {
   lounge: ['住人用ラウンジで本を読む', '気分+8 体力+3\n40分', 40, 8, 3, 'ラウンジで本を読んだ'], nap: ['ハンモックでひるねする', '気分+6 体力+10\n45分', 45, 6, 10, 'ハンモックでひるねした'],
   tea: ['縁側でお茶を飲む', '気分+10 体力+4\n30分', 30, 10, 4, '縁側でお茶を飲んだ'], art: ['アトリエで絵をかく', '気分+15 体力-5\n90分', 90, 15, -5, 'アトリエで絵をかいた'],
 };
-function homeFun() {
-  const o = [], once = (key, label, note, min, mood, sta, log) => o.push({ label, note: S.visited[key] ? '今日はもうした' : note, off: !!S.visited[key], on: () => { S.visited[key] = 1; S.t += min; addMood(mood); addSta(sta); S.log.push(log); updateHud(); toast(label + '：' + note.split('\n')[0]); enterHome(); } });
+function homeFun(again) {
+  const o = [], once = (key, label, note, min, mood, sta, log) => o.push({ label, note: S.visited[key] ? '今日はもうした' : note, off: !!S.visited[key], on: () => { S.visited[key] = 1; S.t += min; addMood(mood); addSta(sta); S.log.push(log); updateHud(); toast(label + '：' + note.split('\n')[0]); again(); } });
   const fun = homeNow().fun; if (HOME_FUN[fun]) once(fun, ...HOME_FUN[fun]);
   if ((S.home === 'house' || fun === 'garden') && !S.rain && skyTint(S.t).dark < 0.5) once('garden', '庭しごとをする', '気分+12\n60分', 60, 12, -4, '庭に花を植えた');
   if (S.home === 'tower') { o.push({ label: '窓から町をながめる', note: skyTint(S.t).dark > 0.4 ? '夜景' : '32階から', on: lookOut }); once('gym', '住人用ジムで体を動かす', '気分+8 体力-6\n40分', 40, 8, -6, 'ジムでひと汗かいた'); }
@@ -99,6 +99,7 @@ function homeFun() {
 }
 let lookout = false;
 function lookOut() {
+  if (shopIn) return goScene('town', doorOf(homeB()), lookOut);
   closeSheet(); if (!S.visited.view) { S.visited.view = 1; addMood(skyTint(S.t).dark > 0.4 ? 12 : 8); S.log.push('タワーの窓から町をながめた'); }
   lookout = overview = true; spin = 0; snapCamera(); updateHud(); updateFoot();
 }
@@ -189,5 +190,5 @@ function goTrip(t, cost) {
 function drive(title, text, min, then, trip) {
   travel(title, text, min >= 120 ? min / 60 + '時間' : min + '分', 3.8, carShot(trip), () => { S.t = Math.min(S.t + min, 24 * 60 - 2); updateHud(); then(); });
 }
-Object.assign(ACTS, { home: () => S.home === 'apart' ? enterHome() : visitHome('apart'), estate: enterEstate, carshop: enterCarShop });
-['mansion', 'house', 'tower', 'gran'].forEach(k => { ACTS[HOMES[k].b] = () => S.home === k ? enterHome() : visitHome(k); });
+Object.assign(ACTS, { home: () => S.home === 'apart' ? goHome() : visitHome('apart'), estate: enterEstate, carshop: enterCarShop });
+['mansion', 'house', 'tower', 'gran'].forEach(k => { ACTS[HOMES[k].b] = () => S.home === k ? goHome() : visitHome(k); });

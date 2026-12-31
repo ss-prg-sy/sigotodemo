@@ -112,6 +112,6 @@ function enterHall() {
   if (S.elders.length) o.push({ label: '歴代の記録', note: S.elders.length + '人', on: () => album(enterHall) });
   sheet('みなと町役場', '壁に「町のこれから」が貼ってある。\n' + (rows.length ? '町がにぎわうと、空き地に新しい建物ができます。' + (lv >= TOWN_LEVELS.length ? 'いまある建物も、レベルが上がるたびに大きくなります。' : '') : 'これからは、レベルが上がるたびに、いまある建物が大きくなります。よく行く場所ほど、早く育ちます。'), o.concat({ label: 'もどる', main: o.some(x => x.main) ? 0 : 1, on: closeSheet }), listBox(info.concat(rows)));
 }
-const ACTS = { home: () => enterHome(), furn: b => enterFurniture(b), cityhall: enterHall, cstation: enterCityStation, fstation: enterFieldStation, foffice: () => fieldHall(), elev: useElevator, lift: useElevator, desk: () => atSpot('desk'), meet: () => atSpot('meet'), board: () => atSpot('board'), server: () => atSpot('server') };
+const ACTS = { furn: b => enterFurniture(b), cityhall: enterHall, cstation: enterCityStation, fstation: enterFieldStation, foffice: () => fieldHall(), elev: useElevator, lift: useElevator, desk: () => atSpot('desk'), meet: () => atSpot('meet'), board: () => atSpot('board'), server: () => atSpot('server') };
 CITY.filter(b => b.rooms).forEach(b => { ACTS[b.id] = enterBuilding; });
 byId('cown').co = []; ACTS.cown = b => b.co.length ? enterBuilding(b) : toast('自社ビルを建てています。できあがりまで、あと' + Math.max(1, S.biz.site.d - S.day) + '日');

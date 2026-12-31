@@ -9,7 +9,7 @@ function webHome() {
   opts.push(...esOption(iv.length ? 0 : 1), ...bulkOption());
   opts.push({ label: 'いま応募できる会社', note: openCount() + '社', on: () => webList('open') });
   opts.push({ head: '業界でさがす（応募できる数）' }, ...kindRows(FIELDS, l => l.filter(canApply).length, webList));
-  sheet('就活サイト', '家のパソコンで会社をさがせます。ES、説明会、最終より前の面接はオンラインでOK。最終面接は会社へ行きます。\n一度落ちた会社には、もう応募できません。', opts.concat({ label: 'パソコンを閉じる', on: () => enterHome() })); setFree('わが家', enterHome);
+  sheet('就活サイト', '家のパソコンで会社をさがせます。ES、説明会、最終より前の面接はオンラインでOK。最終面接は会社へ行きます。\n一度落ちた会社には、もう応募できません。', opts.concat({ label: 'パソコンを閉じる', on: pcClose })); setFree('わが家', pcClose);
 }
 function webList(k) {
   if (k === 'it') { sheet('IT企業', FIELD_ABOUT, kindRows(IT_TYPES, l => l.filter(canApply).length, webList).concat({ label: '就活サイトにもどる', main: 1, on: webHome })); return setFree('就活サイト', webHome); }

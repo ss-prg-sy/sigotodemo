@@ -119,22 +119,22 @@ function enterFurniture(b) {
       if (up) showTownUp(up); else { toast(f.name + 'を部屋に届けてもらった'); enterFurniture(b); }
     } })).concat(outRow()));
 }
+const sleepRow = () => ({ label: S.food ? '自炊して寝る' : 'カップめんを食べて寝る', note: S.food ? '体力しっかり回復' : '自炊なら回復アップ', main: !hunting() && !(bossFree() && S.t < 18 * 60) || S.t >= 18 * 60 || S.visited.self, on: () => S.t < 20 * 60 ? sure('もう寝る？', 'まだ' + clockText(S.t) + 'です。寝ると、明日の朝になります。', '寝る', () => sleep(false)) : sleep(false) });
+// パソコンですること：就活中は自己分析と就活サイト、働いているあいだは転職サイト
+function pcRows() {
+  if (hunting()) return [{ label: '自己分析をする', note: S.visited.self ? '今日はもうやった' : '自己理解アップ\n60分 / 体力-5', main: S.t < 18 * 60 && !S.visited.self, off: !!S.visited.self || S.sta < 5, on: selfStudy }, { label: 'パソコンで就活をする', note: esTodo().length ? 'やること：ES ' + esTodo().length + '社' : 'エントリー・説明会・面接', on: webHome }];
+  if (homeFar() || homeMust()) return [];
+  const net = chOpen().some(c => chIv(c) && chOnline(c)); return [{ label: 'パソコンで転職サイトを見る', note: S.ch.plan ? '入社まであと' + (S.ch.plan.day - S.day) + '日' : net ? 'オンライン面接あり' : S.ch.scouts.length ? 'スカウト' + S.ch.scouts.length + '通' : '職務経歴書・応募', main: chTime() && net, on: chHome }];
+}
+// 家でできることの一覧（歩かずにえらびたいとき用）。部屋の中は homeroom.js
 function enterHome() {
-  S.stay = null; S.homeDay = S.day;       // 仕事のあとに一度帰ったら、つぎに出かけるときはふだん着
-  const room = document.createElement('canvas'); drawRoom(room);
-  const far = isRemote() && !S.worked, must = far || !S.biz && !hunting() && !isHoliday() && !S.worked && S.t < 16 * 60, opts = remoteOption('home');
-  if (hunting()) opts.push({ label: '自己分析をする', note: S.visited.self ? '今日はもうやった' : '自己理解アップ\n60分 / 体力-5', main: S.t < 18 * 60 && !S.visited.self, off: !!S.visited.self || S.sta < 5, on: selfStudy }, { label: 'パソコンで就活をする', note: esTodo().length ? 'やること：ES ' + esTodo().length + '社' : 'エントリー・説明会・面接', on: webHome });
+  const far = homeFar(), must = far || homeMust(), opts = remoteOption('home').concat(hunting() ? pcRows() : []);
   if (!far) opts.push({ label: '家ですごす', note: '休む・勉強・家事など\nのこり' + homeLeft() + 'つ', on: homeLife });
-  if (must) {
-    opts.push({ label: far ? '町へ出る' : canRemote() ? '会社へ出かける' : '出かける', main: opts.some(o => o.main) ? 0 : 1, on: closeSheet });
-    if (!far) opts.push(...restOptions());
-  } else {
-    opts.push({ label: S.food ? '自炊して寝る' : 'カップめんを食べて寝る', note: S.food ? '体力しっかり回復' : '自炊なら回復アップ', main: !hunting() && !(bossFree() && S.t < 18 * 60) || S.t >= 18 * 60 || S.visited.self, on: () => S.t < 20 * 60 ? sure('もう寝る？', 'まだ' + clockText(S.t) + 'です。寝ると、明日の朝になります。', '寝る', () => sleep(false)) : sleep(false) });
-    opts.push({ label: bossFree() ? '出かける' : 'まだ出かける', main: bossFree() && !isHoliday() && S.t < 18 * 60, on: closeSheet });
-  }
-  if (!far && !hunting() && !must) opts.push({ label: 'パソコンで転職サイトを見る', note: S.ch.plan ? '入社まであと' + (S.ch.plan.day - S.day) + '日' : chOpen().some(c => chIv(c) && chOnline(c)) ? 'オンライン面接あり' : S.ch.scouts.length ? 'スカウト' + S.ch.scouts.length + '通' : '職務経歴書・応募', main: chTime() && chOpen().some(c => chIv(c) && chOnline(c)), on: chHome });
-  if (!far) { if (S.car) opts.push({ label: '車に乗る', note: S.carAt === 'home' ? CARS[S.car.kind].short : '会社の近くに置いてきた', off: S.carAt !== 'home', on: carMenu }); if (!must) opts.push(...homeFun()); }
-  sheet(S.home === 'house' ? 'わが家（一軒家）' : 'わが家（' + homeNow().name + '）', far ? '在宅勤務中。' + clockText(endAt()) + 'まで。' : must && S.duty ? DUTY[S.duty] + '。会社へ行こう。' : must && canRemote() ? '今日は会社へ行く？ それとも家で働く？' : must ? '仕事の時間が近い。どうする？' : bossFree() && !isHoliday() && !S.worked && S.t < 12 * 60 ? '社長の朝は、いそがなくて大丈夫。会社へ行っても、家ですごしてもいい。' : 'ただいま。やっぱり家は落ち着く。', opts, room);
+  if (!must) opts.push(sleepRow()); else if (!far) opts.push(...restOptions());
+  if (!hunting()) opts.push(...pcRows());
+  if (!far) { if (S.car) opts.push({ label: '車に乗る', note: S.carAt === 'home' ? CARS[S.car.kind].short : '会社の近くに置いてきた', off: S.carAt !== 'home', on: carMenu }); if (!must) opts.push(...homeFun(enterHome)); }
+  opts.push({ label: far ? '町へ出る' : must && canRemote() ? '会社へ出かける' : '外へ出る', on: leaveShop });
+  sheet(S.home === 'house' ? 'わが家（一軒家）' : 'わが家（' + homeNow().name + '）', far ? '在宅勤務中。' + clockText(endAt()) + 'まで。' : must && S.duty ? DUTY[S.duty] + '。会社へ行こう。' : must && canRemote() ? '今日は会社へ行く？ それとも家で働く？' : must ? '仕事の時間が近い。どうする？' : bossFree() && !isHoliday() && !S.worked && S.t < 12 * 60 ? '社長の朝は、いそがなくて大丈夫。会社へ行っても、家ですごしてもいい。' : '家具をタップしても、できることが出ます。', opts);
 }
 
 function sleep(forced) {

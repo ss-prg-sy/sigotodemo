@@ -44,6 +44,7 @@ function mallRoom(b) {
 }
 PUT_SIZE.pole = [1, 2];
 function makeRoom(b, f) {
+  if (b === homeB()) return homeRoom(b);
   const all = shopFloors(b), fl = all[f || 0], who = fl.shop || b, base = b.id === 'mall' ? mallRoom(b) : ROOMS[roomKind(who)], p = fl.up ? upRoom(base, fl) : base, many = all.length > 1, tills = p.tills || (p.till ? [{ shop: who, till: p.till, at: p.at, clerk: p.clerk }] : []), mid = Math.floor(p.w / 2), seats = [];
   p.put.forEach(([k, x, y, w]) => { if (k === 'table') seats.push([x - 1, y, 'right', 1], [x + 1, y, 'left', 1]); if (k === 'stool') seats.push([x, y, 'up', 1]); if (k === 'desk') seats.push([x, y + 1, 'up', 1]); if (k === 'seats') for (let i = 0; i < w; i += 2) seats.push([x + i, y, 'up', 1]); });
   const at = tills.map((t, i) => ({ id: 'till', shop: t.shop, info: t.info, name: t.name || (t.shop || b).name, x: t.till[0], y: t.till[1], w: t.till[2], h: 1, tall: 0.8, door: { x: t.at[0], y: t.at[1] }, face: 'up', verb: t.verb || p.tills && '「' + PLACE_TAG[t.shop.id] + '」を見る' || p.verb, clerk: t.clerk, sign: t.sign, lv: 1, spot: 1, i }));
@@ -68,10 +69,12 @@ ACTS.bet = () => betHome(1);
 const outRow = () => !shopIn ? { label: '店を出る', on: closeSheet } : shopIn.id === 'mall' ? { label: 'もどる', on: closeSheet } : { label: shopMap.out || '店を出る', on: leaveShop };
 const mainTill = () => shopMap.at.find(t => t.info) || shopMap.at[0];
 function shopGo() {       // 下の大きなボタン：カウンターまで歩いて、用件を聞く
+  if (shopMap.home) return enterPlace(nearDoor());
   const near = nearDoor(), t = near && /till|nap/.test(near.id) ? near : mainTill(); if (t === near || t.info) return enterPlace(t);
   if (walkTo(me, t.door.x, t.door.y)) wantPlace = t; else enterPlace(t);
 }
 function shopGoal() {
+  if (shopMap.home) return homeGoal();
   if (working() && !isRemote() && !S.biz && S.t >= 12 * 60 + 40 && S.t < 13 * 60) return ['午後の仕事は13:00から。そろそろ、もどろう。', null];
   if (shopF) return [(shopF + 1) + '階　' + shopMap.fl.name, shopUsed ? null : mainTill()];
   return [shopIn.id === 'mall' ? 'お店の前まで行くか、「お店をえらぶ」から。' : SHOPS[shopIn.id] ? SHOPS[shopIn.id].lead : shopMap.hello || '「いらっしゃいませ！」', shopUsed ? null : mainTill()];
@@ -81,6 +84,7 @@ function shopGoal() {
 const CLERKS = ['#3f7f6d', '#b5563f', '#4a6fa5', '#8a6a3c'].map((c, i) => ({ mob: 1, name: '店員さん', job: 'お店の人', c, hair: ['#3a2c28', '#4a3026', '#2b2623', '#6b4028'][i], lines: ['いらっしゃいませ！'] }));
 const GUESTS = ['#7a8fb0', '#c98a6a', '#6a9a7d', '#a07ab0', '#d0a24a', '#5f7f9a', '#b5606f', '#5a5f6b'].map((c, i) => ({ mob: 1, name: 'お客さん', job: '買い物や休けいに来た人', c, hair: ['#2b2623', '#5a3524', '#8a8580', '#3a2c28'][i % 4], lines: [''] }));
 function syncShop(jump) {
+  if (shopMap.home) { npcs = []; return; }
   if (!jump && npcs.length) return;
   const m = shopMap, shops = m.at.filter(t => t.shop).map(t => t.shop.id).concat(m.b.id), many = shopFloors(shopIn).length, kid = shopIn.id === 'school', town = kid ? schoolFolk() : scene === 'town' ? townFolk().filter(p => (p.lv || 1) <= townLv() && !p.cat).map((p, i) => ({ p, plan: planOf({ p, off: i * 7 % 50 }, S.t) })).filter(o => shops.includes(o.plan)).map(o => o.p).filter((p, i) => shopMap.fl.shop || (shops.includes(p.work) || i % many === 0 ? !shopF : i % many === shopF)) : [], add = (p, x, y, o) => npcs.push(Object.assign(makeWalker(x, y, 1.5), { p, wait: 4 + Math.random() * 10 }, o));
   npcs = []; const busy = new Set();
@@ -104,9 +108,10 @@ function paintShop(c) {
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { c.fillStyle = (plank ? y : x + y) % 2 ? a : b; c.fillRect(x, y, 1, 1); }
   if (plank) plankLines(c, p, 'rgba(70,40,15,.2)');
   const gr = c.createLinearGradient(0, 0, 0, 1.2); gr.addColorStop(0, 'rgba(40,30,40,.28)'); gr.addColorStop(1, 'rgba(40,30,40,0)'); c.fillStyle = gr; c.fillRect(0, 0, p.w, 1.2);
+  if (p.home) homeRug(c);
   p.at.filter(t => t.clerk).forEach(t => { rr(c, t.door.x - 0.35, t.door.y + 0.12, 1.7, 0.8, 0.15, 'rgba(255,255,255,.35)'); });
   if (p.many) { c.fillStyle = '#aab2bb'; c.fillRect(p.w0, 0, 2, p.h); c.fillStyle = '#bcc4cc'; c.fillRect(p.w0 + 0.12, 0.1, 1.76, p.h - 0.2); }
-  if (!shopF) rr(c, mid - 0.45, p.h - 0.95, 1.9, 0.85, 0.1, '#3f6f62'); if (!shopF) rr(c, mid - 0.33, p.h - 0.84, 1.66, 0.63, 0.06, '#4f8574'); if (!shopF) label(c, '出口', mid + 0.5, p.h - 0.52, 1.2, 0.36, '#fff');
+  if (!shopF) rr(c, mid - 0.45, p.h - 0.95, 1.9, 0.85, 0.1, '#3f6f62'); if (!shopF) rr(c, mid - 0.33, p.h - 0.84, 1.66, 0.63, 0.06, '#4f8574'); if (!shopF) label(c, p.home ? '玄関' : '出口', mid + 0.5, p.h - 0.52, 1.2, 0.36, '#fff');
 }
 function shopCells() {
   const p = shopMap, b = p.b, items = (SHOPS[b.id] ? scene === 'town' ? menuOf(b) : SHOPS[b.id].items : []).slice(0, 4), out = [];
@@ -165,7 +170,7 @@ function makeShopMesh(uv) {
     statue(x, y, k) { B(x + 0.2, 0, y + 0.2, 0.6, 0.55, 0.6, white); const c = [0.8, 0.72, 0.5], X = x + 0.5, Z = y + 0.5; if (k === 0) m.ball(X, 0.95, Z, 0.24, 0.4, 0.24, c, 10, 8); else if (k === 1) { m.tube(X, 0.55, Z, 0.95, 0.12, 0.2, [0.4, 0.58, 0.72], 10); m.tube(X, 0.95, Z, 1.2, 0.2, 0.08, [0.4, 0.58, 0.72], 10); } else if (k === 2) [0, 1, 2].forEach(i => m.ball(X, 0.72 + i * 0.27, Z, 0.2 - i * 0.05, 0.16, 0.2 - i * 0.05, [0.35, 0.36, 0.4], 9, 6)); else { B(x + 0.32, 0.55, y + 0.35, 0.36, 0.36, 0.3, [0.78, 0.36, 0.3]); B(x + 0.38, 0.91, y + 0.4, 0.24, 0.34, 0.2, [0.86, 0.5, 0.36]); } },
     car(x, y, k, c) { B(x + 0.05, 0, y + 0.05, 2.9, 0.06, 1.9, [0.62, 0.67, 0.73]); const t = rgb(c), d = makeCarMesh(k).d, s = 1.75; for (let i = 0; i < d.length; i += 11) m.d.push(x + 1.5 + d[i] * s, 0.06 + d[i + 1] * s, y + 1 + d[i + 2] * s, d[i + 3], d[i + 4], d[i + 5], d[i + 6] * t[0], d[i + 7] * t[1], d[i + 8] * t[2], d[i + 9], d[i + 10]); },
   };
-  p.put.forEach(([k, ...a]) => DRAW[k](...a));
+  p.put.forEach(([k, ...a]) => DRAW[k](...a)); if (p.home) homeMesh(m, B);
   p.at.filter(t => t.clerk).forEach(t => {
     B(t.x + 0.02, 0, t.y + 0.12, t.w - 0.04, 0.52, 0.72, wood); B(t.x - 0.03, 0.52, t.y + 0.05, t.w + 0.06, 0.07, 0.86, top); B(t.x + 0.1, 0.1, t.y + 0.84, t.w - 0.2, 0.32, 0.02, low);
     const rx = t.x + t.w - 0.75; B(rx, 0.59, t.y + 0.25, 0.42, 0.16, 0.4, leg); B(rx + 0.05, 0.75, t.y + 0.28, 0.32, 0.2, 0.06, [0.55, 0.8, 0.9]);
@@ -173,7 +178,7 @@ function makeShopMesh(uv) {
     if (t.sign) pic('sign' + t.i, t.x, 1.8, 0.62, 3, 0.55);
   });
   if (p.many) { B(p.w0 + 0.05, 0, 0.05, 1.9, 1.95, 0.85, [0.85, 0.84, 0.8]); pic('lift', p.w0 + 0.1, 0, 0.91, 1.8, 1.9); }
-  const mid = p.w0 / 2; if (!p.pic || !/fuji|screen|mirror|black/.test(p.pic[0][0])) pic('sign', mid - 1.5, shopIn.id === 'mall' && !shopF ? 2.7 : 1.82, 0.06, 3, 0.55);
+  const mid = p.w0 / 2; if (!p.home && (!p.pic || !/fuji|screen|mirror|black/.test(p.pic[0][0]))) pic('sign', mid - 1.5, shopIn.id === 'mall' && !shopF ? 2.7 : 1.82, 0.06, 3, 0.55);
   (p.pic || []).forEach(([k, x, y, w, h]) => pic(k, x, y, 0.05, w, h));
   if (uv.menu) { const back = p.put.find(a => a[0] === 'back' && a[1] <= mid && a[1] + a[3] >= mid); if (!p.pic && back && p.w0 - back[1] - back[3] > 1.2) pic('menu', Math.min(p.w0 - 1.9, back[1] + back[3] + 0.02), 1.05, 0.05, Math.min(1.8, p.w0 - back[1] - back[3] - 0.05), 1); }
   return { m, f };

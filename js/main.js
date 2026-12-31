@@ -57,7 +57,7 @@ function goalInfo() {
 }
 const nearDoor = () => { const t = tileOf(me); return places().find(b => built(b) && canEnter(b) && doorOf(b).x === t.x && doorOf(b).y === t.y); };
 function updateFoot() {
-  if (shopIn) { const t = nearDoor(); setText($('goal'), shopGoal()[0]); $('btnEnter').hidden = false; setText($('btnEnter'), t && t.id === 'till' ? t.verb : mainTill().verb); setText($('btnView'), shopIn.id === 'mall' ? 'モールを出る' : shopMap.out || '店を出る'); ['btnGo', 'btnFast', 'btnNote'].forEach(id => { $(id).hidden = true; }); $('btnTime').hidden = !shopMap.many; setText($('btnTime'), '階をうつる'); return; }
+  if (shopIn) { const t = nearDoor(), home = inHome(); setText($('goal'), shopGoal()[0]); $('btnEnter').hidden = home && (!t || t.id === 'out' || me.moving); setText($('btnEnter'), t && (home || t.id === 'till') ? t.verb : mainTill().verb); setText($('btnView'), shopIn.id === 'mall' ? 'モールを出る' : shopMap.out || '店を出る'); ['btnGo', 'btnFast', 'btnNote'].forEach(id => { $(id).hidden = true; }); $('btnTime').hidden = !home && !shopMap.many; setText($('btnTime'), home ? 'できること' : '階をうつる'); return; }
   setText($('btnTime'), 'スキップ');
   const n = !overview && !me.path.length && !me.moving && nearDoor();
   setText($('goal'), lookout ? '32階の窓から。横になぞると向きが変わります。' : overview ? '名札や建物をタップすると、そこへ行けます。横になぞると回ります。' + (scene === 'town' ? '（町レベル' + townLv() + '・住人' + npcs.filter(n => !n.fix).length + '人）' : scene === 'field' ? '（' + FIELD_RANK[fieldLv() - 1] + '・人口' + Math.floor(S.field.pop).toLocaleString('ja-JP') + '人）' : '') : goalInfo()[0]);
@@ -101,7 +101,7 @@ function tick(dt) {
   if (playing && !sheetOpen) {
     const sp = overview && fast ? 5 : 1;
     S.t += dt * MIN_PER_SEC * sp;
-    if (S.t >= 24 * 60) { S.t = 24 * 60 - 1; updateHud(); sleep(true); return; }
+    if (S.t >= 24 * 60) { S.t = 24 * 60 - 1; updateHud(); sleep(!inHome()); return; }
     stepWalker(me, dt); steer(dt); stepPeople(dt * sp, S.t); if (!shopIn && (scene === 'city' || scene === 'field')) stepCars(dt * sp);
     if (working() && S.t >= endAt()) { me.path = []; endWork(); return; }
     if (!me.path.length && wantPlace) { const b = wantPlace; wantPlace = null; enterPlace(b); }

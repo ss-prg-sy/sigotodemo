@@ -10,6 +10,7 @@ function makeLooks(h) {
 // いまの場面に合う服
 function outfit() {
   const job = !hunting() && FREE_WEAR.includes(myCo().type) ? 'work' : 'suit';
+  if (inHome()) return 'room';
   if (S.visit != null) return 'suit';                                     // よその会社の面接
   if (hunting()) return scene === 'town' ? 'plain' : 'suit';               // 就活で行くオフィス街はスーツ
   if (scene === 'office') return job;

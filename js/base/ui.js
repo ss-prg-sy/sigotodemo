@@ -46,7 +46,7 @@ function goBack() {
   card = p; $('sheet').className = p.cls; $('sheet').replaceChildren(...p.nodes); $('sheet').scrollTop = p.top; showExit();
 }
 // いつ開き直しても損も得もしない画面。TOP は道のはじまり（ここより上はない）
-const TOP = ['enterHome', 'enterBuilding', 'huntNote', 'careerNote', 'placeList', 'bizHome'];
+const TOP = ['enterHome', 'homeDesk', 'enterBuilding', 'huntNote', 'careerNote', 'placeList', 'bizHome'];
 const MENU = [...TOP, 'webHome', 'webList', 'chHome', 'chList', 'chNote', 'directory', 'coDetail', 'wordBook', 'esTasks', 'homeLife', 'compareOffers', 'recruit', 'batonHome', 'heirList', 'album', 'schoolHome', 'kidList', 'kidCard', 'enterEstate', 'enterCarShop', 'carDetail', 'sellList', 'parkHome', 'garageHome', 'betHome', 'betTable', 'enterFurniture', 'foundHome', 'raiseHome', 'aplHome', 'enterHall', 'growList', 'growCard', 'fieldHall', 'lotCard', 'enterMall', 'mallCard', 'enterShared', 'councilHome', 'capZones', 'keepList', 'mergeList', 'moveMap', 'plotHome', 'splitList', 'enterOwn', 'rentPick', 'reqHome', 'timeline', 'feteHome', 'bossHome', 'salesHome', 'venHome', 'venPick', 'venCard', 'subHome', 'treeHome', 'lotMove', 'hqMove', 'groupHome', 'buyHome', 'groupCard', 'groupAsk', 'groupRename', 'passHome', 'fundHome', 'fundPlan', 'helpHome', 'coOffice', 'coOfficeList', 'coLand'];
 function setMenus() {
   MENU.forEach(n => { const f = window[n]; window[n] = (...a) => {

@@ -15,21 +15,23 @@ function studyHome(n) { if (hunting()) return gain('study', n * 0.45); return '�
 const val = v => typeof v === 'function' ? v() : v;
 const homeLeft = () => HOME_DO.filter(h => (!h.show || h.show()) && !S.visited['h_' + h.k]).length + (canRehearse() && !S.visited.h_talk ? 1 : 0);
 const canRehearse = () => hunting() || chOpen().some(chIv);
-function homeLife() {
-  const opts = HOME_DO.filter(h => !h.show || h.show()).map(h => {
+// できること1つぶんのボタン。again=したあとに開く画面（家具からのときは、カードを閉じて部屋にもどる）
+function homeRow(h, again) {
     const sta = val(h.sta) || 0, no = S.visited['h_' + h.k] ? '今日はもうした' : h.off && h.off() || (S.t + h.min > 24 * 60 - 10 ? 'もうおそい' : S.sta < -sta ? '体力が足りない' : '');
     return { label: val(h.name), note: no || val(h.note) + '\n' + h.min + '分', off: !!no, on: () => {
-      S.visited['h_' + h.k] = 1; S.t += h.min; addSta(sta); addMood(val(h.mood) || 0); const said = h.do && h.do(); S.log.push(h.log); updateHud(); toast(h.log + (said ? '　' + said : '')); homeLife();
+      S.visited['h_' + h.k] = 1; S.t += h.min; addSta(sta); addMood(val(h.mood) || 0); const said = h.do && h.do(); S.log.push(h.log); updateHud(); toast(h.log + (said ? '　' + said : '')); again();
     } };
-  });
-  if (canRehearse()) { const no = S.visited.h_talk ? '今日はもうした' : S.sta < 6 ? '体力が足りない' : S.t > 23 * 60 ? 'もうおそい' : ''; opts.unshift({ label: '面接の練習をする', note: no || '質問2つ 体力-6\n40分', off: !!no, on: rehearse }); }
-  opts.sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0));
-  const work = !S.biz && !hunting() && !isHoliday() && !S.worked && S.t < 16 * 60;
-  if (!hunting()) opts.push({ label: '起きる時間を決める', note: (S.biz ? '社長の日と、お休みの朝' : 'お休みの日の朝') + '\nいま ' + S.wake + ':00', on: wakePick });
-  sheet('家ですごす', work ? 'いま ' + clockText(S.t) + '。仕事は' + startText(myCo()).replace('までに', '') + 'からなので、のんびりしすぎに注意。' : 'いま ' + clockText(S.t) + '。何をしよう？', opts.concat({ label: '家の画面にもどる', main: 1, on: enterHome })); setFree('わが家', enterHome);
 }
-function wakePick() {
-  sheet('何時に起きる？', S.biz ? '社長の日と、お休みの日の朝に使います。お店は、10時ごろにはだいたい開いています。' : 'お休みの日の朝に使います。仕事の日は、7:00に起きます。', [7, 8, 9, 10].map(h => ({ label: h + ':00', note: h === S.wake ? 'いまの時間' : '', main: h === S.wake, on: () => { S.wake = h; toast('明日から、' + h + ':00に起きます'); homeLife(); } })).concat({ label: 'もどる', on: homeLife })); setFree('家ですごす', homeLife);
+const talkRow = () => { const no = S.visited.h_talk ? '今日はもうした' : S.sta < 6 ? '体力が足りない' : S.t > 23 * 60 ? 'もうおそい' : ''; return { label: '面接の練習をする', note: no || '質問2つ 体力-6\n40分', off: !!no, on: rehearse }; };
+const wakeRow = again => ({ label: '起きる時間を決める', note: (S.biz ? '社長の日と、お休みの朝' : 'お休みの日の朝') + '\nいま ' + S.wake + ':00', on: () => wakePick(again) });
+function homeLife() {
+  const opts = HOME_DO.filter(h => !h.show || h.show()).map(h => homeRow(h, homeLife)); if (canRehearse()) opts.unshift(talkRow());
+  opts.sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0));
+  if (!hunting()) opts.push(wakeRow(homeLife));
+  sheet('家ですごす', homeMust() ? 'いま ' + clockText(S.t) + '。仕事は' + startText(myCo()).replace('までに', '') + 'からなので、のんびりしすぎに注意。' : 'いま ' + clockText(S.t) + '。何をしよう？', opts.concat({ label: '家の画面にもどる', main: 1, on: enterHome })); setFree('わが家', enterHome);
+}
+function wakePick(again) {
+  sheet('何時に起きる？', S.biz ? '社長の日と、お休みの日の朝に使います。お店は、10時ごろにはだいたい開いています。' : 'お休みの日の朝に使います。仕事の日は、' + clockText(wakeAt()) + 'に起きます。', [7, 8, 9, 10].map(h => ({ label: h + ':00', note: h === S.wake ? 'いまの時間' : '', main: h === S.wake, on: () => { S.wake = h; toast('明日から、' + h + ':00に起きます'); again(); } })).concat({ label: 'もどる', on: again })); setFree();
 }
 // 鏡の前で練習。本番と同じ問題が出るので、答え方の理由をおぼえられる
 function rehearse() {

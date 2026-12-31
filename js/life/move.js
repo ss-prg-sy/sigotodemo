@@ -152,7 +152,7 @@ const PLOT_HOME = [
   { type: 'アトリエつき借家', first: 800000, rent: 180000, park: 10000, slots: 2, sta: 9, big: 1, fun: 'art', like: 'mansion', about: '天井の高いアトリエがついた、おしゃれな家。', good: 'アトリエで絵がかける' },
   { type: '縁側つきの家', first: 9800000, rent: 60000, park: 0, slots: 3, sta: 15, big: 1, buy: 1, fun: 'tea', like: 'house', loan: { first: 1500000, per: 460000, n: 20, need: 980 }, about: '大工さんがていねいに建てた、縁側のある家。夜は、虫の声がよく聞こえる。', good: '町でいちばんよく休める・縁側でお茶' },
 ];
-BUILDINGS.filter(b => b.plotOf).forEach(b => { b.name = b.sign = PLOT_NAME[b.plotNo % 14]; HOMES[b.id] = Object.assign({ b: b.id, name: b.name }, PLOT_HOME[b.plotNo % 4]); ACTS[b.id] = () => S.home === b.id ? enterHome() : visitHome(b.id); });
+BUILDINGS.filter(b => b.plotOf).forEach(b => { b.name = b.sign = PLOT_NAME[b.plotNo % 14]; HOMES[b.id] = Object.assign({ b: b.id, name: b.name }, PLOT_HOME[b.plotNo % 4]); ACTS[b.id] = () => S.home === b.id ? goHome() : visitHome(b.id); });
 // 空き地の家に引っこしてくる人。その家に自分が住むと、ひだまり荘に移る
 const NEW_NAMES = ['みずきさん', 'こうたさん', 'さなえさん', 'いつきさん', 'まひろさん', 'とおるさん', 'ちかさん', 'あきらさん', 'のぞみさん', 'けいさん', 'ゆずさん', 'わたるさん', 'すずさん', 'なおさん'];
 const NEW_LOOK = [['庭師', 'park', 'flower', '#6a9a5a', '#4a3026'], ['会社員', 'station', 'bakery', '#5b7fae', '#2f2622'], ['作家', 'cafe', 'park', '#8b6fa0', '#77736f'], ['音楽の先生', 'school', 'cafe', '#d08a5a', '#5a3524'], ['料理人', 'super', 'park', '#c86a5a', '#2b2623']];

@@ -145,7 +145,7 @@ function chMails(mails) {
   sheet(win ? '内定が出ました！' : 'メールが届いています', '', [{ label: win ? '転職ノートを見る' : 'わかった', main: 1, on: win ? () => chNote() : closeSheet }].concat(win ? { label: 'あとで見る', on: closeSheet } : []), body);
 }
 function chNote(web) {
-  const back = { label: web ? 'パソコンを閉じる' : 'キャリアノートにもどる', on: web ? () => enterHome() : careerNote }, p = S.ch.plan;
+  const back = { label: web ? 'パソコンを閉じる' : 'キャリアノートにもどる', on: web ? pcClose : careerNote }, p = S.ch.plan;
   if (p) return sheet('転職ノート', 'つぎの会社が決まっています。それまでは、引きつぎをしっかり。', [Object.assign(back, { main: 1 })], listBox([['つぎの会社', COMPANIES[p.c].name], ['職種', roleIn(p.role, COMPANIES[p.c]).name.replace(/（.*/, '')], ['年収', yearPay(COMPANIES[p.c], p.role, p.sal) + '万円'], ['入社日', dayText(p.day) + '（あと' + (p.day - S.day) + '日）'], ['引きつぎ', handText(p)]]));
   const list = chOpen().filter(c => chOf(c).st !== 'no').concat(S.ch.scouts.map(s => COMPANIES[s.c]));
   sheet('転職ノート', list.length ? '会社をタップすると、くわしく見られます。' : S.cv ? '応募は、家のパソコンの転職サイトから。' : 'まずは家のパソコンで、職務経歴書を書いてみよう。', list.map(c => ({ label: c.name, note: chState(c) + '\n' + c.bld.name + ' ' + c.floor + '階', main: !!chOf(c) && chOf(c).st === 'offer', on: () => coDetail(c, { note: 1 }) })).concat(compareOption(), back), cvBody());

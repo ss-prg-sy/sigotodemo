@@ -103,7 +103,7 @@ function interview(online) {
 function selfStudy() { sure('自己分析をする？', '60分かけて、自分のことをノートに書き出します。\n体力-5 / 自己理解アップ', 'はじめる', doSelfStudy); }
 function doSelfStudy() {
   S.visited.self = 1; S.t += 60; addSta(-5); S.log.push('自己分析をした'); const r = gain('self', 9); updateHud();
-  sheet('自己分析ノート', pick(['「好きで続いたことは何？」と書いてみた。', '友だちに聞いた「自分のいいところ」を書きとめた。', 'うれしかった日を10こ、思い出してみた。', '苦手なことの、うらがわを考えてみた。']), [{ label: 'ノートを閉じる', main: 1, on: () => enterHome() }], el('p', 'gift', r));
+  sheet('自己分析ノート', pick(['「好きで続いたことは何？」と書いてみた。', '友だちに聞いた「自分のいいところ」を書きとめた。', 'うれしかった日を10こ、思い出してみた。', '苦手なことの、うらがわを考えてみた。']), [{ label: 'ノートを閉じる', main: 1, on: pcClose }], el('p', 'gift', r));
 }
 function mockInterview() {
   playQuiz('模擬面接', '役場の相談員さんが、面接官の役をしてくれる。', shuffle(IV_QS).slice(0, 3), 34, pts => {
