@@ -26,7 +26,7 @@ const siteNext = (b, i) => b.bld ? SITES[b.bld].max >= i ? b.bld : 'c3' : null; 
 const MILES = [[10, '全員の名前と顔が、まだわかる人数。'], [30, '「部署」ができて、会社らしくなってきた。'], [100, '知らない社員に、あいさつされるようになった。'], [300, '株式を上場できる大きさになった。'], [1000, 'テレビで、会社の名前を聞くようになった。'], [3000, '町のみんなが知っている大企業。ここまで来た。']];
 // 100万円からは、短く1つの単位で（1.23億円・46.3億円・463億円・2,345万円）。端数は切りすてる
 const bigYen = n => { const a = Math.abs(n), short = v => { const k = v < 10 ? 100 : v < 100 ? 10 : 1; return (Math.floor(v * k + 1e-6) / k).toLocaleString('ja-JP'); }, t = a >= 1e12 ? short(a / 1e12) + '兆円' : a >= 1e8 ? short(a / 1e8) + '億円' : a >= 1e6 ? Math.floor(a / 1e4).toLocaleString('ja-JP') + '万円' : yen(Math.round(a)); return (n < 0 ? '-' : '') + t; };
-const bizKind = () => BIZ_KIND[S.biz.kind], bizDemand = b => 1.6 * Math.pow(1 + b.f / 10, 2), bizLoad = b => b.work / (b.n + 1);
+const bizKind = () => BIZ_KIND[S.biz.kind], bizDemand = b => 1.6 * Math.pow(1 + b.f / 10, 2), bizLoad = b => b.work / (b.n + 1 - awayOf(b));
 // 会社の決まり。b.days=週に何日まで在宅できるか（0〜5） / b.flex=フレックスか / b.wage=社員の平均年収（万円）。どれも自由に決められる
 // work=はかどり方 / fame=評判ののび方 / hire=人の集まりやすさ / quit=やめやすさ / rent=オフィス代 / seat=オフィスに来る人の割合
 const between = (xs, ys, x) => { if (x <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[ys.length - 1]; };
@@ -141,7 +141,7 @@ function bizDay(stars) {
   if (!b.cur || b.cur.m !== otMonth()) { b.prev = b.cur; b.cur = { m: otMonth(), i: 0, o: 0 }; }
   out += dayPay(rankIdx()) + skillPay(dayPay(rankIdx()), stars);              // 社長の給料も、会社のお金から。出社しない日も、きほん給は出る
   b.work += bizDemand(b) * (1 - k.wave / 2 + Math.random() * k.wave) * (0.8 + stars * 0.04);
-  const cap = (b.n + raiseOf(b, 'w') + (stars ? 1 : 0)) * (0.82 + stars * 0.032) * styleOf(b).work * payOf(b).work, done = Math.min(b.work, cap); b.work -= done; let inn = done * bizUnit(b) + grpIn(b) + cusIn(b) + venIn(b);
+  const cap = (b.n - awayOf(b) + raiseOf(b, 'w') + (stars ? 1 : 0)) * (0.82 + stars * 0.032) * styleOf(b).work * payOf(b).work, done = Math.min(b.work, cap); b.work -= done; let inn = done * bizUnit(b) + grpIn(b) + cusIn(b) + venIn(b);
   b.f += stars * 0.1 * k.fame * styleOf(b).fame * payOf(b).fame; if (b.pass && bizLoad(b) > PASS_FULL) inn += passAll(b, Math.floor(b.work - men * PASS_FULL * 0.75)); const busy = bizLoad(b);
   if (busy > 15) { b.f = Math.max(1, b.f - 0.25); b.work = Math.min(b.work, men * 20); if (Math.random() < 0.15) text = '\n仕事が多すぎて、納期におくれが出た。評判が少し下がった。'; }
   if (!text && Math.random() < 0.09) {
@@ -168,7 +168,7 @@ function bizMorning() {
   if (b.red >= 15) { const name = b.name; grpFree(b.gid); venOf(b).forEach(venClose); endBiz(); showField(); addMood(-30); remember('「' + name + '」が店じまいした', 'work'); return Object.assign(() => sheet('「' + name + '」は、店じまい', '会社のお金がつづかず、倒産しました。\n社員たちは「楽しかったです」と言って、つぎの場所へ。\n\n' + myCo().name + 'が「もどっておいで」と声をかけてくれました。身についた経験は、なくなりません。', [{ label: 'また、がんばろう', main: 1, on: closeSheet }]), { t: '「' + name + '」が倒産して、' + myCo().name + 'にもどった', stop: 1 }); }
   if (b.site && S.day >= b.site.d) { const bigger = b.own; b.own = b.off = b.site.i; b.site = null; b.f += 5; S.carAt = 'home'; syncBiz(); addMood(30); S.log.push('「' + b.name + '」の自社ビルが完成した！'); remember('「' + b.name + '」の自社ビルが' + (bigger ? '大きくなった' : '完成した'), 'work'); b.say.push([bigger ? '自社ビルが大きくなりました！' : '自社ビルが完成しました！', (b.lot && b.lot !== 'cown' ? FIELD_NAME + 'に' : 'オフィス街の広場に') + '、「' + b.name + ' 本社」ができました。\n' + FLOOR_CAP[b.off].toLocaleString('ja-JP') + '人まで働けます。社員がふえるほど、ビルも高くなっていきます。評判+5']); }
   if (weekIdx() === 0) { newAppeals(skipping); salesWeek(); }
-  venMorning(); groupPaper(b);
+  venMorning(); groupPaper(b); helpBack(b);
   if (!b.say.length) return null; const say = b.say; b.say = [];
   return Object.assign(() => sheet(say.length > 1 ? '会社の知らせ' : say[0][0], say.length > 1 ? '' : say[0][1], [{ label: '経営を見る', main: 1, on: () => bizHome() }, { label: 'とじる', on: closeSheet }], say.length > 1 ? (() => { const d = el('div'); say.forEach(x => { const p = el('p', 'say'); p.append(el('b', '', x[0]), el('br'), x[1]); d.append(p); }); return d; })() : null), { t: say.map(x => x[0]).join('。'), stop: say.some(x => x[2]) });
 }
@@ -214,7 +214,7 @@ const optAd = b => ({ label: '広告を出す', note: b.ad === weekNo() ? '今�
 const optApl = b => ({ label: '社員のアピールを聞く', note: aplList(b).length ? '待っている人 ' + aplList(b).length + '人' : 'いまはいない', main: aplList(b).length > 0, on: () => aplHome() });
 const optMove = b => ({ label: b.own ? '自社ビルを大きくする' : 'オフィスを移る・建てる', note: b.site ? '工事中 あと' + Math.max(1, b.site.d - S.day) + '日' : b.off < 4 ? 'つぎは「' + FLOOR_NAMES[b.off + 1] + '」' : 'いちばん広い', on: () => bizOffice() });
 function bizNow(b, body) {
-  body.append(el('p', 'say', bizTip()), statBox([['社員', menText(b.n + 1), '席は' + menText(FLOOR_CAP[b.off])], ['会社のお金', bigYen(b.cash), '1日に -' + bigYen(bizDayCost(b))], ['評判', String(Math.floor(b.f)), '上がると仕事がふえる'], ['仕事の量', loadWord(b).split('（')[0], loadWord(b).split('（')[1].replace('）', '')]]));
+  body.append(el('p', 'say', bizTip()), statBox([['社員', menText(b.n + 1), awayOf(b) ? 'うち応援 ' + menText(awayOf(b)) : '席は' + menText(FLOOR_CAP[b.off])], ['会社のお金', bigYen(b.cash), '1日に -' + bigYen(bizDayCost(b))], ['評判', String(Math.floor(b.f)), '上がると仕事がふえる'], ['仕事の量', loadWord(b).split('（')[0], loadWord(b).split('（')[1].replace('）', '')]]));
   // いま役に立つものだけ
   const o = []; if (b.fete) o.push(feteOpt(b)); if (aplList(b).length) o.push(optApl(b)); if (hireLeft(b)) o.push(Object.assign(optHire(b), { main: bizLoad(b) > 4 })); else if (b.n + 1 >= FLOOR_CAP[b.off] && b.off < 4) o.push(Object.assign(optMove(b), { main: 1 }));
   if (b.cash < 0) o.unshift({ label: '会社にお金を入れる', main: 1, on: () => bizHome('money') }); if (!b.sell) o.splice(b.fete ? 1 : 0, 0, salesOpt(b)); if (grpList(b.gid).length && passOver(b)) o.push(passOpt(b)); o.push(venOpt(b), optAd(b)); return firstOpt(b).filter(x => !x.off).concat(o);

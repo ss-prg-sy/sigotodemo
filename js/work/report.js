@@ -15,7 +15,7 @@ function coTone(c, m) {       // 調子：1がふつう。ゆっくりした波�
 function menAt(c, ago) { const m = grpMonth() - ago; if (ago && !c.firm) return Math.max(1, c.people - Object.entries(aidOf(c).hire || {}).reduce((a, [k, n]) => a + (+k > m ? n : 0), 0)); const l = c.firm && S.firms[c.id - BASE_CO].men || []; return !ago || !c.firm ? c.people : l[l.length - ago] || Math.max(1, Math.round(c.people / Math.pow(1.05, ago))); }
 function coMonth(c, ago) {
   const m = grpMonth() - (ago || 0), n = c.firm && m < Math.floor((S.firms[c.id - BASE_CO].born - 1) / 28) ? 0 : menAt(c, ago || 0),       // できる前の月は0
-    tone = coTone(c, m) + adUp(c, m), job = jobGain(c, m), gain = n * GAIN * tone * (1 + gearUp(c, m) + ownUp(c)) + job, pay = n * c.pay * 1e4 / 12 * 1.16, etc = pay * 0.25 + n * 80000;       // 1.16=会社がはらう保険料など
+    tone = coTone(c, m) + adUp(c, m) + helpUp(c, m), job = jobGain(c, m), gain = n * GAIN * tone * (1 + gearUp(c, m) + ownUp(c)) + job, pay = n * c.pay * 1e4 / 12 * 1.16, etc = pay * 0.25 + n * 80000;       // 1.16=会社がはらう保険料など
   return { m, tone, gain, job, pay, etc, sales: gain + pay + etc };
 }
 const coDay = c => Math.round(coMonth(c).gain * SHARE / SHARE_DAYS / 100) * 100, toneWord = t => t > 1.25 ? '絶好調' : t > 1.07 ? '好調' : t > 0.9 ? 'ふつう' : t > 0.65 ? 'ひと休み' : '苦戦中';

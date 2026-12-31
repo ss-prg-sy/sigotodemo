@@ -1,5 +1,6 @@
 // グループの経営：予算をわたす・仕事をわたす・子会社のオフィス
 // 会社ごとの記録は、作った会社なら S.firms[i].aid、もとからある会社なら S.aid[会社の番号]。月は grpMonth の番号
+// help: { n: 応援の人数, k: 上がる調子, m: 始めた月, end: 帰る日 } も持つ
 // { p: わたした予算の合計, hire: { 月: ふやした人 }, g: 設備に使ったお金, gp: その前の額, gm: ふえた月, u: { m: 宣伝を始めた月, k: 上がる調子 }, job: { 月: わたした仕事の利益 }, pw: { w: 週, n: わたした仕事の量 } }
 const AID_NONE = {}, aidOf = c => (c.firm ? S.firms[c.id - BASE_CO].aid : S.aid[c.id]) || AID_NONE, firmOf = c => c.firm ? S.firms[c.id - BASE_CO] : null;
 const aidEdit = c => c.firm ? firmOf(c).aid = firmOf(c).aid || {} : S.aid[c.id] = S.aid[c.id] || {};
@@ -10,11 +11,31 @@ const roomy = f => f.n + 1 <= FLOOR_CAP[f.own], ownUp = c => { const f = firmOf(
 const jobGain = (c, m) => (aidOf(c).job || {})[m] || 0, coNew = c => COMPANIES[c.id] || c, inGroup = c => !!S.biz && grpList(S.biz.gid).includes(c);
 const slumps = b => grpList(b.gid).filter(c => coMonth(c).tone <= 0.65), builders = b => grpList(b.gid).filter(c => c.firm);
 
+// ---- 社員の応援 ----
+// 自分の会社の社員が、4週間だけ手つだいに行く。給料は自分の会社がはらい、そのあいだ自分の会社の仕事は進みにくくなる
+const HELP_DAYS = 28, HELP_UP = 2.5, helping = c => { const h = aidOf(c).help; return h && townDay() < h.end ? h : null; };
+const helpUp = (c, m) => { const h = aidOf(c).help; return !h ? 0 : m === grpMonth() ? helping(c) ? h.k : 0 : m >= h.m && m <= Math.floor((h.end - 2) / 28) ? h.k : 0; };
+const awayOf = b => b.gid ? Math.min(b.n, grpList(b.gid).reduce((a, c) => a + (helping(c) ? helping(c).n : 0), 0)) : 0, helpMost = (b, c) => Math.max(0, Math.min(Math.floor(b.n * 0.3) - awayOf(b), Math.ceil(c.people * 0.18)));
+const helpRate = (c, n) => Math.min(coTone(c, grpMonth()) < 0.9 ? 0.6 : 0.45, n / c.people * HELP_UP), helpLeft = c => 'あと' + (helping(c).end - townDay()) + '日';
+const helpOpt = c => ({ label: '社員を応援に送る', note: helping(c) ? menText(helping(c).n) + 'が応援中 ' + helpLeft(c) : '4週間、手つだいに行ってもらう', on: () => helpHome(c) });
+function helpHome(c) {
+  c = coNew(c); const b = S.biz; if (!b || !inGroup(c)) return groupHome(); const h = helping(c), most = helpMost(b, c), tone = coMonth(c).tone, back = { label: '会社の画面にもどる', on: () => groupCard(c) }, add = n => Math.round(c.people * GRP_DAY * helpRate(c, n) * (1 + gearUp(c, grpMonth()) + ownUp(c)));
+  const list = h ? [] : [...new Set([1, Math.ceil(most / 2), most])].filter(n => n > 0 && n <= most), rows = [['いまの調子', toneWord(tone)], ['うちの社員', menText(b.n + 1) + (awayOf(b) ? '\nうち応援 ' + menText(awayOf(b)) : '')], ['うちの仕事', loadWord(b)]];
+  sheet('「' + c.name + '」へ応援', h ? '「みなさんのおかげで、助かっています！」' : '4週間、社員に手つだいに行ってもらいます。相手の会社の調子が上がります。\nそのあいだ、うちは人がへって、仕事がたまりやすくなります。', (h ? [{ label: 'いますぐよびもどす', note: '調子は、もとにもどる', on: () => sure('よびもどす？', menText(h.n) + 'が、うちの会社にもどります。', 'よびもどす', () => { h.end = townDay(); toast(menText(h.n) + 'が帰ってきた'); from = null; groupCard(c); }) }] : list.map((n, i) => ({ label: menText(n) + '送る', note: '調子 ' + toneWord(tone + helpRate(c, n)) + '\n1日 約 +' + bigYen(add(n)), main: i === list.length - 1, on: () => sure(menText(n) + 'を応援に送る？', '4週間後に、自動で帰ってきます。\n給料は、いままでどおり「' + b.name + '」がはらいます。', '送る', () => helpSend(c, n)) }))).concat(back), listBox(h ? [['応援の社員', menText(h.n)], ['帰ってくるまで', helpLeft(c)], ...rows] : rows));
+  if (!h && !list.length) $('sheet').querySelector('.opts').before(el('p', 'gift', b.n < 4 ? '社員が5人になったら、送れるようになります。' : 'いまは、これ以上送れません。うちの社員の3割までです。')); setFree(c.name, () => groupCard(c));
+}
+function helpSend(c, n) {
+  c = coNew(c); const b = S.biz; if (helping(c) || n > helpMost(b, c)) return helpHome(c); aidEdit(c).help = { n, k: helpRate(c, n), m: grpMonth(), end: townDay() + HELP_DAYS };
+  addMood(6); S.log.push('「' + c.name + '」へ、社員' + menText(n) + 'が応援に行った'); updateHud(); toast('「いってきます！」 ' + menText(n) + 'が出発した'); from = null; groupCard(c);
+}
+// 朝：期間がおわった応援の社員が、帰ってくる
+function helpBack(b) { grpList(b.gid).forEach(c => { const h = aidOf(c).help; if (!h || h.end !== townDay()) return; b.f += 1; b.say.push(['応援の社員が帰ってきた', '「' + c.name + '」から、' + menText(h.n) + 'がもどりました。「いい経験になりました！」\n評判+1']); }); }
+
 // ---- 仕事をわたす ----
 const PASS_KEEP = 3, PASS_FULL = 8, sideOf = k => k === 'food' || k === 'build' ? k : 'it';       // 手もとには3日ぶん残す。おまかせは、8日ぶんをこえたとき
 function passRoom(c) { const a = aidOf(c), w = Math.floor(townDay() / 7), all = c.people * (coMonth(c).tone < 0.9 ? 3 : 2) * (sideOf(c.type) === sideOf(S.biz.kind) ? 1 : 0.5); return Math.max(0, Math.floor(all - (a.pw && a.pw.w === w ? a.pw.n : 0))); }
-const passOver = b => Math.max(0, Math.floor(b.work - (b.n + 1) * PASS_KEEP)), passSum = b => grpList(b.gid).reduce((a, c) => a + passRoom(c), 0);
-const passDays = (b, x) => { const d = x / (b.n + 1); return (d < 10 ? Math.round(d * 10) / 10 : Math.round(d)).toLocaleString('ja-JP') + '日ぶん'; };
+const passOver = b => Math.max(0, Math.floor(b.work - (b.n + 1 - awayOf(b)) * PASS_KEEP)), passSum = b => grpList(b.gid).reduce((a, c) => a + passRoom(c), 0);
+const passDays = (b, x) => { const d = x / (b.n + 1 - awayOf(b)); return (d < 10 ? Math.round(d * 10) / 10 : Math.round(d)).toLocaleString('ja-JP') + '日ぶん'; };
 // 仕事をわたして、会社に入る紹介料を返す（お金は、よぶほうで足す）
 function passTo(b, c, x) {
   const a = aidEdit(c), w = Math.floor(townDay() / 7), m = grpMonth(), v = x * bizUnit(b); b.work -= x; a.pw = { w, n: (a.pw && a.pw.w === w ? a.pw.n : 0) + x };
@@ -64,12 +85,13 @@ function fundGive(c, k, n, men, up) {
 // 会社の画面に出す、いまきいていること
 function aidRows(c) {
   const a = aidOf(c), m = grpMonth(), g = gearUp(c, m), o = ownUp(c), r = []; if (a.p) r.push(['いままでの予算', bigYen(a.p)]);
+  if (helping(c)) r.push(['応援の社員', menText(helping(c).n) + '\n' + helpLeft(c)]);
   if (adUp(c, m)) r.push(['宣伝', townMonth((a.u.m + AD_LONG - 1) * 28 + 1) + '月のおわりまで']); if (g) r.push(['設備', '利益 +' + Math.round(g * 100) + '%']); if (o) r.push(['自社ビル', '利益 +' + Math.round(o * 100) + '%' + (o < 0.1 ? '\nいっぱい。大きくできる' : '')]); if (jobGain(c, m)) r.push(['わたした仕事の利益（今月）', '+' + bigYen(jobGain(c, m))]); return r;
 }
 // 月のはじめに、グループの先月をまとめて知らせる
 function groupPaper(b) {
   const l = grpList(b.gid); if (!l.length || (townDay() - 1) % 28) return; const s = l.slice().sort((x, y) => coMonth(y).tone - coMonth(x).tone), bad = s.filter(c => coMonth(c).tone <= 0.65);
-  b.say.push(['グループの' + monthName(grpMonth() - 1) + 'のまとめ', l.length + '社の利益は、あわせて ' + bigYen(grpGain(b.gid, 1)) + '。\n今月、いちばん調子がいいのは「' + s[0].name + '」（' + toneWord(coMonth(s[0]).tone) + '）です。' + (bad.length ? '\n「' + bad[0].name + '」' + (bad.length > 1 ? 'など' + bad.length + '社' : '') + 'が苦戦しています。「経営」の「会社」の「グループ」から、予算をわたして立てなおせます。' : '')]);
+  b.say.push(['グループの' + monthName(grpMonth() - 1) + 'のまとめ', l.length + '社の利益は、あわせて ' + bigYen(grpGain(b.gid, 1)) + '。\n今月、いちばん調子がいいのは「' + s[0].name + '」（' + toneWord(coMonth(s[0]).tone) + '）です。' + (bad.length ? '\n「' + bad[0].name + '」' + (bad.length > 1 ? 'など' + bad.length + '社' : '') + 'が苦戦しています。「経営」の「会社」の「グループ」から、予算をわたしたり、社員を応援に送ったりして立てなおせます。' : '')]);
 }
 
 // ---- 子会社のオフィス ----

@@ -1,21 +1,22 @@
 // お金をかけて遊ぶコーナー（ゲームセンターの奥）。使うのはゲームの中のお金だけ。当たりは回す前にくじで決め、止める場所や玉の動きでは変わらない
-// 1回ごとに、平均で かけたお金の約87〜89%がもどる＝長く遊ぶほど減る。たまに大きく当たる
+// ふつうの日は、平均で かけたお金の約93%がもどる。台ごとに、5日に1日くらい「出やすい日」（約111%）がある。ならすと約96〜97%＝長い目では減るが、勝って帰れる日もある
 const BET_MIN = 100, BET_MAX = 10000000, BET_STEP = [100, 500, 1000, 3000, 5000, 10000, 30000, 50000, 100000, 300000, 1000000, 3000000, 10000000];
-const SLOT_WIN = [['cherry', 'さくらんぼ', 7, 2], ['bell', 'すず', 32, 6], ['cat', 'ねこ', 130, 20], ['fire', '花火', 500, 60], ['seven', '7', 2500, 300]];       // 絵柄・名前・何回に1回・何倍
-const PACHI = { hit: 15, mul: 6, more: 0.55, max: 20 };       // 何回に1回・1回の当たりが何倍・もう1回つづく割合・つづく回数の上限
+const SLOT_WIN = [['cherry', 'さくらんぼ', 10, 2], ['bell', 'すず', 13, 7], ['cat', 'ねこ', 160, 15], ['fire', '花火', 1000, 50], ['seven', '7', 6000, 300]];       // 絵柄・名前・何回に1回・何倍
+const PACHI = { hit: 9, mul: 4, more: 0.52, max: 20 };       // 何回に1回・1回の当たりが何倍・もう1回つづく割合・つづく回数の上限
 const BET_KIND = { pachi: { name: 'パチンコ「夜空の花火」', min: 4, go: '玉をうつ' }, slot: { name: 'スロット「ねこ小町」', min: 2, go: '回す' } };
+const BET_LUCK = 1.2, luckyDay = (kind, d) => rnd(d * 3 + (kind === 'slot' ? 17 : 5), 41) < 0.2, luckOf = kind => luckyDay(kind, townDay()) ? BET_LUCK : 1;       // 出やすい日は、町の暦と台で決まる（遊んでいるときは、どの日かわからない）
 let betNow = 1000;
 
 const betDay = () => S.bet.day === S.day ? S.bet.got1 - S.bet.put1 : 0, plus = n => (n > 0 ? '+' : n < 0 ? '-' : '') + yen(Math.abs(n));
 const betLate = (kind, n) => S.t + BET_KIND[kind].min * n > 24 * 60 - 10;
 // くじ：結果をぜんぶ先に決める
 function drawSlot() {
-  let r = Math.random(); for (const [k, , n, mul] of SLOT_WIN) { if (r < 1 / n) return { k, mul, see: [k, k, k] }; r -= 1 / n; }
+  let r = Math.random() / luckOf('slot'); for (const [k, , n, mul] of SLOT_WIN) { if (r < 1 / n) return { k, mul, see: [k, k, k] }; r -= 1 / n; }
   const see = [0, 1, 2].map(() => pick(REEL)); if (see[0] === see[1] && see[1] === see[2]) see[2] = pick(REEL.filter(k => k !== see[0])); return { k: '', mul: 0, see };
 }
 function drawPachi() {
   const d = () => 1 + Math.floor(Math.random() * 9), a = d(), r = Math.random();
-  if (Math.random() < 1 / PACHI.hit) { let n = 1; while (n < PACHI.max && Math.random() < PACHI.more) n++; return { n, mul: n * PACHI.mul, see: [a, a, a], reach: r < 0.45 ? 3 : r < 0.8 ? 2 : 1 }; }
+  if (Math.random() < luckOf('pachi') / PACHI.hit) { let n = 1; while (n < PACHI.max && Math.random() < PACHI.more) n++; return { n, mul: n * PACHI.mul, see: [a, a, a], reach: r < 0.45 ? 3 : r < 0.8 ? 2 : 1 }; }
   if (Math.random() < 0.18) return { n: 0, mul: 0, see: [a, mod(a - 1 + (Math.random() < 0.6 ? -1 : 1), 9) + 1, a], reach: r < 0.03 ? 3 : r < 0.25 ? 2 : 1 };
   let c = d(); while (c === a) c = d(); return { n: 0, mul: 0, see: [a, d(), c], reach: 0 };
 }
@@ -23,15 +24,15 @@ function drawPachi() {
 // ---- 画面 ----
 function betHome(direct) {
   const all = S.bet.got - S.bet.put, need = hunting() ? 0 : monthlyCosts().reduce((a, r) => a + r[1], 0);
-  sheet('ジャラジャラコーナー', S.money < BET_MIN ? hunting() ? 'さいふが、からっぽ…。\nスーパーのアルバイトで、かせいでこよう。' : 'さいふが、からっぽ…。今日は見るだけ。' : 'じゃらじゃらと、玉の音。\nだいたい減ります。たまに、大きくふえます。' + (S.money < need ? '\n家賃などに、4週ごとに' + yen(need) + 'いります。残しておこう。' : hunting() && S.money < 5000 ? '\n就活中です。つかいすぎに注意！' : ''),
+  sheet('ジャラジャラコーナー', S.money < BET_MIN ? hunting() ? 'さいふが、からっぽ…。\nスーパーのアルバイトで、かせいでこよう。' : 'さいふが、からっぽ…。今日は見るだけ。' : (betDay() > 0 ? '今日は、勝っています！ ここでやめれば、勝ちのまま帰れます。' : 'じゃらじゃらと、玉の音。\n減る日のほうが多いけれど、勝って帰れる日もあります。') + (S.money < need ? '\n家賃などに、4週ごとに' + yen(need) + 'いります。残しておこう。' : hunting() && S.money < 5000 ? '\n就活中です。つかいすぎに注意！' : ''),
     Object.keys(BET_KIND).map(k => ({ label: BET_KIND[k].name, note: (k === 'pachi' ? '当たりがつづくと大きい' : '自分で止める') + '\n1回' + BET_KIND[k].min + '分', off: S.money < BET_MIN || betLate(k, 1), on: () => betTable(k) })).concat({ label: '当たりやすさを見る', on: betOdds }, direct ? { label: 'とじる', on: closeSheet } : []),
-    listBox([['所持金', yen(S.money)], ['今日の差し引き', plus(betDay())], ...(S.bet.n ? [['これまでの差し引き', plus(all) + '（' + S.bet.n.toLocaleString('ja-JP') + '回）'], ['いちばん大きい当たり', S.bet.top ? yen(S.bet.top) : 'まだない']] : [])]));
+    listBox([['所持金', yen(S.money)], ['今日の差し引き', plus(betDay())], ['きのう、出やすかった台', Object.keys(BET_KIND).filter(k => luckyDay(k, townDay() - 1)).map(k => BET_KIND[k].name.split('「')[0]).join('と') || 'なし'], ...(S.bet.n ? [['これまでの差し引き', plus(all) + '（' + S.bet.n.toLocaleString('ja-JP') + '回）'], ['いちばん大きい当たり', S.bet.top ? yen(S.bet.top) : 'まだない']] : [])]));
   if (!direct) setFree('ゲームセンター', () => enterPlace(byId('game'), 1));
 }
 function betOdds() {
   const body = el('div'), h = t => el('h3', 'part', t);
   body.append(h('スロット'), listBox(SLOT_WIN.map(([, name, n, mul]) => [name + 'が3つ', n.toLocaleString('ja-JP') + '回に1回 → ' + mul + '倍'])), h('パチンコ'), listBox([['数字が3つそろう', PACHI.hit + '回に1回 → ' + PACHI.mul + '倍'], ['もう1回つづく', Math.round(PACHI.more * 100) + '%（' + PACHI.max + '回まで）']]), h('倍にする勝負'), listBox([['箱を1つえらぶ', '2回に1回 → 2倍']]));
-  sheet('当たりやすさ', '使うのは、ゲームの中のお金だけです。\n10,000円分遊ぶと、平均で8,700〜8,900円くらいもどります。つまり、長く遊ぶほど減ります。\n止めるタイミングや、前の結果では変わりません。', [{ label: '台をえらぶ', main: 1, on: () => betHome() }], body); setFree('台をえらぶ', betHome);
+  sheet('当たりやすさ', '使うのは、ゲームの中のお金だけです。\n10,000円分遊ぶと、ふつうの日は平均で9,300円くらいもどります。\nどの台にも、5日に1日くらい「出やすい日」があり、当たりが' + BET_LUCK + '倍出ます。その日がいつかは、つぎの日までひみつです。\nそれでもならすと、長く遊ぶほど減ります。止めるタイミングや、前の結果では変わりません。', [{ label: '台をえらぶ', main: 1, on: () => betHome() }], body); setFree('台をえらぶ', betHome);
 }
 function betTable(kind) {
   const K = BET_KIND[kind], body = el('div', 'bet'), cv = el('canvas'), msg = el('p', 'bmsg'), row = el('div', 'bnum'), num = el('input', 'name'), info = el('div', 'binfo'), box = el('div', 'opts'), less = el('button', '', '−'), more = el('button', '', '＋');
@@ -64,7 +65,7 @@ function betTable(kind) {
   function lost() { addMood(-1); playSe('lose'); say(betDay() < -50000 && Math.random() < 0.3 ? 'はずれ。店員さん「今日は、ここまでにしますか？」' : pick(['はずれ', 'はずれ…', 'はずれ。つぎこそ…？'])); idle(); }
   function take(win) { earn(win); S.bet.got += win; S.bet.got1 += win; if (win > S.bet.top) { S.bet.top = win; if (win >= 100000) remember('ジャラジャラコーナーで' + yen(win) + 'を当てた', 'life'); } note(); updateHud(); }
   function won(win, r) {
-    playSe(r.mul >= 20 ? 'jack' : 'good'); addMood(r.mul >= 20 ? 12 : r.mul >= 6 ? 5 : 1); left = 3; say((r.n || r.mul >= 20 ? '大当たり！ ' : '当たり！ ') + r.mul + '倍　+' + yen(win), 1); offer(win);
+    playSe(r.mul >= 15 ? 'jack' : 'good'); addMood(r.mul >= 15 ? 12 : r.mul >= 6 ? 5 : 1); left = 3; say((r.n || r.mul >= 15 ? '大当たり！ ' : '当たり！ ') + r.mul + '倍　+' + yen(win), 1); offer(win);
   }
   function offer(win) {
     if (!left) { take(win); return idle(); }
